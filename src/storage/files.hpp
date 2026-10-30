@@ -5,31 +5,50 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
-#include <vector>
-#include <utility>
 #include <sys/stat.h>
+#include <utility>
+#include <vector>
+
 namespace lab::storage {
 class Fd {
   int fd_ = -1;
+
 public:
-  explicit Fd(int fd=-1) noexcept : fd_(fd) {}
+  explicit Fd(int fd = -1) noexcept : fd_(fd) {
+  }
+
   ~Fd();
-  Fd(Fd&& other) noexcept : fd_(std::exchange(other.fd_,-1)) {}
-  Fd& operator=(Fd&& other) noexcept;
-  Fd(const Fd&)=delete;
-  Fd& operator=(const Fd&)=delete;
-  int get() const noexcept { return fd_; }
+
+  Fd(Fd &&other) noexcept : fd_(std::exchange(other.fd_, -1)) {
+  }
+
+  Fd &operator=(Fd &&other) noexcept;
+  Fd(const Fd &) = delete;
+  Fd &operator=(const Fd &) = delete;
+
+  int get() const noexcept {
+    return fd_;
+  }
 };
-struct Parent { Fd directory; std::string name; };
-struct Fingerprint { std::uint64_t bytes; std::string sha256; };
+
+struct Parent {
+  Fd directory;
+  std::string name;
+};
+
+struct Fingerprint {
+  std::uint64_t bytes;
+  std::string sha256;
+};
+
 [[noreturn]] void fail(std::string_view operation);
-Fd directory(const std::filesystem::path& path);
-Parent parent_at(int root, const std::filesystem::path& relative);
+Fd directory(const std::filesystem::path &path);
+Parent parent_at(int root, const std::filesystem::path &relative);
 Fd file_at(int directory, std::string_view name);
 struct stat stat_fd(int fd);
 void sync(int fd);
-void write_all(int fd, const char* bytes, std::size_t size);
+void write_all(int fd, const char *bytes, std::size_t size);
 std::string read_all(int fd, std::size_t limit);
 Fingerprint fingerprint(int fd);
 std::vector<std::string> entries(int directory);
-}  // namespace lab::storage
+} // namespace lab::storage

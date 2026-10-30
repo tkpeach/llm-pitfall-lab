@@ -28,7 +28,7 @@ int main() {
     const auto w = mx::array({1.f, 2.f, 3.f, 4.f, 5.f, 6.f}, {3, 2});
     const auto expected_y = mx::array({22.f, 28.f, 49.f, 64.f}, {2, 2});
     const auto expected_g = mx::array({109.f, 142.f, 144.5f, 188.f, 180.f, 234.f}, {3, 2});
-    const std::function<mx::array(const mx::array&)> loss = [&](const auto& weights) {
+    const std::function<mx::array(const mx::array &)> loss = [&](const auto &weights) {
       return mx::mean(mx::square(mx::matmul(x, weights)));
     };
     const auto y = mx::matmul(x, w);
@@ -45,10 +45,14 @@ int main() {
     }
     std::println("status: ok\ndevice: GPU\ndevice_name: {}\nmlx_version: {}\ncpp_standard: {}\n"
                  "forward_max_error: {}\ngradient_max_error: {}\npeak_bytes: {}",
-                 runtime->device_name, runtime->mlx_version, __cplusplus,
-                 forward_error, gradient_error, mx::get_peak_memory());
+                 runtime->device_name,
+                 runtime->mlx_version,
+                 __cplusplus,
+                 forward_error,
+                 gradient_error,
+                 mx::get_peak_memory());
     return 0;
-  } catch (const std::exception& error) {
+  } catch (const std::exception &error) {
     std::println(stderr, "GPU smoke test failed: {}", error.what());
     return 1;
   }

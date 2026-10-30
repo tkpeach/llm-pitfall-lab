@@ -15,4 +15,4 @@ struct RuntimeInfo {
 // Initialize at worker startup, before other MLX work or worker threads begin.
 // Selects the GPU and reports its identity; does not execute a numerical test.
 std::expected<RuntimeInfo, std::string> initialize_gpu();
-}  // namespace lab::compute
+} // namespace lab::compute

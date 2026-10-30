@@ -9,7 +9,10 @@
 
 namespace lab::runner {
 
-enum class BoundaryAction { continue_training, paused };
+enum class BoundaryAction {
+  continue_training,
+  paused
+};
 
 struct RunResult {
   std::uint64_t completed_steps;
@@ -17,10 +20,10 @@ struct RunResult {
 };
 
 class PauseControl {
- public:
+public:
   PauseControl() = default;
-  PauseControl(const PauseControl&) = delete;
-  PauseControl& operator=(const PauseControl&) = delete;
+  PauseControl(const PauseControl &) = delete;
+  PauseControl &operator=(const PauseControl &) = delete;
   ~PauseControl();
 
   // Installs SIGINT/SIGTERM handlers. Call once at worker startup, before GPU work.
@@ -29,21 +32,24 @@ class PauseControl {
   bool requested() const noexcept;
 
   // Called only after a complete optimizer update. Save is invoked only when requested.
-  std::expected<BoundaryAction, std::string> at_safe_boundary(
-      const std::function<std::expected<void, std::string>()>& save);
+  std::expected<BoundaryAction, std::string>
+  at_safe_boundary(const std::function<std::expected<void, std::string>()> &save);
 
- private:
+private:
   bool installed_ = false;
   struct sigaction old_sigint_{};
   struct sigaction old_sigterm_{};
 };
 
 using UpdateStep = std::function<std::expected<void, std::string>()>;
-using SaveCheckpoint = std::function<std::expected<void, std::string>(std::uint64_t completed_steps)>;
+using SaveCheckpoint =
+    std::function<std::expected<void, std::string>(std::uint64_t completed_steps)>;
 
 // Checks pause at entry and after each complete update, then saves and returns.
-std::expected<RunResult, std::string> run(
-    PauseControl& control, std::uint64_t completed_steps, std::uint64_t total_steps,
-    const UpdateStep& update, const SaveCheckpoint& save);
+std::expected<RunResult, std::string> run(PauseControl &control,
+                                          std::uint64_t completed_steps,
+                                          std::uint64_t total_steps,
+                                          const UpdateStep &update,
+                                          const SaveCheckpoint &save);
 
-}  // namespace lab::runner
+} // namespace lab::runner

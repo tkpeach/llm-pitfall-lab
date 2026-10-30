@@ -26,11 +26,11 @@ std::expected<RuntimeInfo, std::string> initialize_gpu() {
       return std::unexpected("Metal GPU unavailable; this runtime has no CPU fallback");
     }
     mx::set_default_device(mx::Device(mx::Device::gpu));
-    const auto& info = mx::device_info();
+    const auto &info = mx::device_info();
     const auto device_name = std::get<std::string>(info.at("device_name"));
     return RuntimeInfo{device_name, mx::version()};
-  } catch (const std::exception& error) {
+  } catch (const std::exception &error) {
     return std::unexpected(error.what());
   }
 }
-}  // namespace lab::compute
+} // namespace lab::compute

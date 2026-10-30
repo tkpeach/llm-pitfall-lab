@@ -6,10 +6,12 @@
 #include <stdexcept>
 
 namespace {
-void check(bool condition, const char* message) {
-  if (!condition) throw std::runtime_error(message);
+void check(bool condition, const char *message) {
+  if (!condition) {
+    throw std::runtime_error(message);
+  }
 }
-}
+} // namespace
 
 int main() {
   try {
@@ -20,18 +22,26 @@ int main() {
       int updates = 0;
       int saves = 0;
       std::uint64_t saved_step = 0;
-      const auto result = lab::runner::run(control, 0, 5, [&]() -> std::expected<void, std::string> {
-        ++updates;
-        if (updates == 2) std::raise(SIGINT);
-        return {};
-      }, [&](std::uint64_t step) -> std::expected<void, std::string> {
-        ++saves;
-        saved_step = step;
-        return {};
-      });
+      const auto result = lab::runner::run(
+          control,
+          0,
+          5,
+          [&]() -> std::expected<void, std::string> {
+            ++updates;
+            if (updates == 2) {
+              std::raise(SIGINT);
+            }
+            return {};
+          },
+          [&](std::uint64_t step) -> std::expected<void, std::string> {
+            ++saves;
+            saved_step = step;
+            return {};
+          });
       check(result.has_value(), "paused run returned an error");
       check(result->paused && result->completed_steps == 2, "pause was not reported at step 2");
-      check(updates == 2 && saves == 1 && saved_step == 2, "save did not follow the completed update");
+      check(updates == 2 && saves == 1 && saved_step == 2,
+            "save did not follow the completed update");
     }
 
     for (const auto initial_step : {0ULL, 3ULL, 8ULL}) {
@@ -41,8 +51,14 @@ int main() {
       int updates = 0;
       int saves = 0;
       std::uint64_t saved_step = 99;
-      const auto result = lab::runner::run(control, initial_step, 8,
-          [&]() -> std::expected<void, std::string> { ++updates; return {}; },
+      const auto result = lab::runner::run(
+          control,
+          initial_step,
+          8,
+          [&]() -> std::expected<void, std::string> {
+            ++updates;
+            return {};
+          },
           [&](std::uint64_t step) -> std::expected<void, std::string> {
             ++saves;
             saved_step = step;
@@ -59,8 +75,13 @@ int main() {
       check(control.install().has_value(), "pause control reinstall failed");
       std::raise(SIGTERM);
       int saves = 0;
-      const auto result = lab::runner::run(control, 0, 3,
-          []() -> std::expected<void, std::string> { return {}; },
+      const auto result = lab::runner::run(
+          control,
+          0,
+          3,
+          []() -> std::expected<void, std::string> {
+            return {};
+          },
           [&](std::uint64_t) -> std::expected<void, std::string> {
             ++saves;
             return std::unexpected("simulated storage failure");
@@ -76,9 +97,18 @@ int main() {
       check(control.install().has_value(), "pause control install after failure failed");
       int updates = 0;
       int saves = 0;
-      const auto result = lab::runner::run(control, 0, 4,
-          [&]() -> std::expected<void, std::string> { ++updates; return {}; },
-          [&](std::uint64_t) -> std::expected<void, std::string> { ++saves; return {}; });
+      const auto result = lab::runner::run(
+          control,
+          0,
+          4,
+          [&]() -> std::expected<void, std::string> {
+            ++updates;
+            return {};
+          },
+          [&](std::uint64_t) -> std::expected<void, std::string> {
+            ++saves;
+            return {};
+          });
       check(result.has_value() && !result->paused && result->completed_steps == 4,
             "uninterrupted run did not complete");
       check(updates == 4 && saves == 0, "uninterrupted run used the pause checkpoint callback");
@@ -86,7 +116,7 @@ int main() {
 
     std::cout << "PASS: runner pause boundary, checkpoint failure and uninterrupted control\n";
     return 0;
-  } catch (const std::exception& error) {
+  } catch (const std::exception &error) {
     std::cerr << "runner control test failed: " << error.what() << '\n';
     return 1;
   }
