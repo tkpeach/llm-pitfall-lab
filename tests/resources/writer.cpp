@@ -1,4 +1,4 @@
-// 验证轻量文件会话的相对路径、防覆盖发布和失败清理。
+// 验证写入会话的相对路径约束、不覆盖发布及失败时仅清理本会话目录的行为。
 #include "storage/writer.hpp"
 #include <filesystem>
 #include <fstream>

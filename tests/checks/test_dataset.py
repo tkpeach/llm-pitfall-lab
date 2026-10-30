@@ -1,4 +1,4 @@
-"""Ensure dataset checks reject corruption rather than merely accepting the current seed."""
+"""验证数据检查器能拒绝损坏样例，而非只接受当前候选数据。"""
 import argparse
 import hashlib
 import json

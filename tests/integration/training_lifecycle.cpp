@@ -1,4 +1,4 @@
-// 用确定性小型 LoRA/Adam 更新验证安全边界暂停、检查点恢复和完整状态续接。
+// 用确定性小型 LoRA/Adam 更新验证安全边界暂停、检查点恢复和完整状态续接；不代表目标模型训练验收。
 #include "checkpoint/store.hpp"
 #include "compute/mlx_runtime.hpp"
 #include "compute/tensor.hpp"

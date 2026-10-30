@@ -91,7 +91,7 @@ def audit_sanitization(raw: dict, sanitized: dict, rules: dict) -> dict:
         if actual.shape != expected.shape or actual.dtype != expected.dtype:
             raise ValueError(f"upstream conversion layout differs from rules: {entry['source']}")
         if len(entry["operations"]) == 1:
-            # Renames must preserve the actual array; avoid materializing large matrices.
+            # 改名必须保留原数组对象，避免为大矩阵复制或物化额外内存。
             if actual is not original:
                 raise ValueError(f"unlisted modification to retained tensor: {entry['source']}")
         elif not bool(mx.array_equal(actual, expected).item()):

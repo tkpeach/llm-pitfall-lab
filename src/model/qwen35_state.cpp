@@ -1,4 +1,4 @@
-// Validate request cache variants, completeness, shape, dtype and offset alignment.
+// 检查请求缓存的分支类型、完整性、shape、dtype 与处理进度是否一致；失败时抛出异常。
 #include "model/qwen35.hpp"
 
 #include <stdexcept>
@@ -13,6 +13,7 @@ void validate_state(const Qwen35Config &config, int offset, const std::vector<La
   }
 
   for (int layer = 0; layer < config.layers; ++layer) {
+    // 每个全注意力层必须有累计 K/V；其余层必须有卷积尾部与 GDN 矩阵状态。
     const bool full_attention = (layer + 1) % config.attention_interval == 0;
     const bool cache_required = offset > 0;
     if (full_attention) {

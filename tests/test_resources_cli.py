@@ -1,4 +1,4 @@
-"""Check that native resource preflight is read-only and distinguishes denial from input errors."""
+"""验证原生资源预检只读，并区分资源拒绝与输入错误。"""
 import argparse
 import json
 from pathlib import Path

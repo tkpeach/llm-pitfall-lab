@@ -184,6 +184,7 @@ save(const fs::path &root, const resources::Policy &policy, const Request &reque
       require(file.source.is_absolute() && file.source.native().find('\0') == std::string::npos,
               "artifact source must be an absolute path");
     }
+    // 先校验声明峰值与卷安全线，再创建暂存目录；资源不足时不开始写检查点。
     const auto snapshot = resources::inspect(root, policy);
     if (!snapshot) {
       throw std::runtime_error(snapshot.error());
@@ -208,6 +209,7 @@ save(const fs::path &root, const resources::Policy &policy, const Request &reque
          std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto target = fs::path("runs/checkpoints") / request.name;
     try {
+      // 控制状态与 tensor 文件先写入本次独占的暂存目录，读者不会把未完成目录当作有效版本。
       must(writer.create_directory(stage));
       must(writer.write_file(
           stage / "control.json",
@@ -244,7 +246,7 @@ save(const fs::path &root, const resources::Policy &policy, const Request &reque
       must(writer.write_file(
           stage / "manifest.json",
           Json{{"format_version", 1}, {"identity", identity}, {"files", entries}}.dump()));
-      // 写后回读检查与恢复时使用同一校验逻辑，再发布已完整验证的暂存目录。
+      // 写后用恢复时相同的逻辑核验身份、清单、文件摘要和目录内容；全部通过后才原子发布。
       auto result = verify_directory(stage_directory.get(), request.identity);
       must(writer.publish(stage, target));
       result.directory = writer.root() / target;

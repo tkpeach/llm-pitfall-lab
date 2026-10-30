@@ -16,6 +16,7 @@ using Json = nlohmann::json;
 using Clock = std::chrono::steady_clock;
 
 int main(int argc, char **argv) {
+  // 输入由调用者提供 token ID、分块大小和生成上限；输出中间张量、缓存与资源/时间报告。
   try {
     if (argc != 7) {
       throw std::runtime_error(
@@ -72,7 +73,7 @@ int main(int argc, char **argv) {
       parts.push_back(model.forward(std::vector<int>(tokens.begin() + begin, tokens.begin() + end),
                                     state,
                                     chunk == 0 ? observe : lab::model::Observer{}));
-      // Establish the same materialized boundary for every chunk.
+      // 每个分块后都显式求值 logits 和缓存，令分块执行的物化边界与参考路径一致。
       auto cache = model.state_tensors(state);
       std::vector<mx::Tensor> pending{parts.back()};
       for (auto &[name, tensor] : cache) {

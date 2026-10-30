@@ -1,4 +1,4 @@
-"""Exercise the native CLI from an unrelated working directory."""
+"""从无关工作目录调用原生 CLI，验证帮助、版本和错误参数契约。"""
 import argparse
 from pathlib import Path
 import subprocess

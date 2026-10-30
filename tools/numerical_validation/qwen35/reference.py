@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the fixed MLX-LM reference in its own process; never imported by the C++ worker."""
+"""在独立进程运行固定 MLX-LM 参考实现；C++ worker 不导入或调用本模块。"""
 from __future__ import annotations
 import argparse
 import json

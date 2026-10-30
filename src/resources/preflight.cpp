@@ -119,7 +119,7 @@ std::expected<Snapshot, std::string> inspect(const fs::path &root, const Policy 
         throw std::runtime_error("owned path crosses the project volume: " + path.string());
       }
     }
-    // 只获取卷级可用空间；project 使用量保持未知，不遍历目录树。
+    // 只获取卷级可用空间；项目使用量保持未知，不遍历目录树。
     snapshot.available_bytes = fs::space(project).available;
     if (snapshot.available_bytes == std::numeric_limits<std::uintmax_t>::max()) {
       throw std::runtime_error("volume available space is unknown");
@@ -149,6 +149,7 @@ assess(const Policy &policy, const Snapshot &snapshot, std::uint64_t peak) {
     if (snapshot.available_bytes < policy.min_free_bytes) {
       result.reason = "volume_free_floor_already_violated";
     } else {
+      // 项目用量未知时无法计算软预算告警；仍可用卷空间减安全线判断本次峰值。
       // 项目额度是软预算，只产生提醒；卷剩余空间和本次峰值仍作为写入安全边界。
       const auto volume_room = snapshot.available_bytes - policy.min_free_bytes;
       result.max_growth_bytes = volume_room;

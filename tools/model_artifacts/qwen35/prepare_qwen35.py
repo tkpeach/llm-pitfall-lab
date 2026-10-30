@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit auxiliary preparation of pinned official Qwen3.5-4B and its MLX text artifact."""
+"""显式准备固定官方 Qwen3.5-4B 源文件，并转换为 MLX 文本执行制品。"""
 from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -23,6 +23,7 @@ def digest(path: Path) -> str:
 
 
 def preflight(root: Path, binary: Path, peak: int) -> dict:
+    """调用原生资源预检；返回报告，不自行删除或预留磁盘空间。"""
     result = subprocess.run([str(binary), "resources", "--root", str(root), "--config",
                              str(root / "configs/resources.toml"), "--peak-bytes", str(peak)],
                             capture_output=True, text=True, check=True)
@@ -30,11 +31,12 @@ def preflight(root: Path, binary: Path, peak: int) -> dict:
 
 
 def fetch(url: str, output: Path, size: int, cancelled: threading.Event | None = None) -> None:
+    """下载指定大小的文件；大文件按范围分块并在中断后复用完整分块。"""
     if size < 64 * 1024**2:
         with urllib.request.urlopen(url, timeout=60) as source, output.open("wb") as target:
             shutil.copyfileobj(source, target, 1024**2)
         return
-    # Eight bounded connections; retained chunks can be reused after an interruption.
+    # 最多八个有界分块并行下载；中断后保留并复用已完成的分块。
     chunk_bytes = 32 * 1024**2
     stopping = threading.Event()
     def stopped() -> bool:
@@ -80,12 +82,13 @@ def fetch(url: str, output: Path, size: int, cancelled: threading.Event | None =
         for file in parts:
             with file.open("rb") as source:
                 shutil.copyfileobj(source, target, 1024**2)
-    # These exact temporary files were created by this transfer; no other cleanup.
+    # 只删除本次传输创建并已合并的分块文件，不清理其他路径。
     for file in parts:
         file.unlink()
 
 
 def download(root: Path, binary: Path) -> None:
+    """下载固定 revision 的官方源文件，逐文件核验后记录来源清单。"""
     target = root / "runs/models/qwen35-4b-official"
     retained = sum(p.stat().st_size for p in target.glob("*") if p.is_file())
     report = preflight(root, binary, max(1024**3, 21 * 1024**3 - retained))
@@ -117,7 +120,7 @@ def download(root: Path, binary: Path) -> None:
             partial = path.with_name(name + ".partial")
             print(f"Downloading {name} ({entry['size']} bytes)", flush=True)
             fetch(f"{base}/resolve/{REVISION}/{name}", partial, entry["size"], cancelled)
-            # Verify before replacing an existing complete source.
+            # 校验临时文件大小和摘要后才替换目标，避免失败下载覆盖已有完整源文件。
             if partial.stat().st_size != entry["size"]:
                 raise ValueError(f"download size mismatch: {name}")
             if "lfs" in entry:
@@ -142,7 +145,8 @@ def download(root: Path, binary: Path) -> None:
 
 
 def convert(root: Path, binary: Path, output: Path | None = None) -> None:
-    # Keep the known-good upstream load/sanitize/quantize/save path; add audits.
+    """沿用上游模型转换主路径，审计转换结果并产出带身份清单的文本执行制品。"""
+    # 保持已验证的上游加载、清理、量化、保存主路径，只在关键阶段增加审计。
     from qwen35_conversion import (RULES_FILE, load_rules, converter_identity,
                                    audit_sanitization, audit_quantization)
     rules = load_rules()
@@ -194,7 +198,7 @@ def convert(root: Path, binary: Path, output: Path | None = None) -> None:
     shutil.copyfile(RULES_FILE, target / "conversion-recipe.json")
     (target / "converter-identity.json").write_text(json.dumps(identity, indent=2) + "\n")
     (target / "conversion-audit.json").write_text(json.dumps(audit, indent=2) + "\n")
-    # Recheck source files after preparation to prove this process did not rewrite them.
+    # 转换完成后再次核对源文件摘要，确认准备流程没有改写固定官方源文件。
     for name, record in source_manifest["files"].items():
         if digest(source / name) != record["sha256"]:
             raise ValueError(f"official source changed during conversion: {name}")

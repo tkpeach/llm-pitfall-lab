@@ -1,4 +1,4 @@
-"""Audit small synthetic evaluation seeds; cited evidence checks are not human review."""
+"""审查小型合成评估种子；引用证据的自动检查不能替代人工语义复核。"""
 import argparse
 from collections import Counter, defaultdict
 from datetime import date
@@ -19,8 +19,7 @@ def require(condition, message):
 
 
 def chinese_integer(text):
-    # Only normalize the cited numeral, not the whole order: this is a label audit,
-    # not a second extraction engine or a reference answer generator.
+    # 只归一化被引用的数词，不解析整条订单；这是标注审计，不是第二套抽取器或答案生成器。
     if text.isascii() and text.isdecimal():
         return int(text)
     digits = dict(zip('零一二三四五六七八九两', (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2)))
@@ -53,6 +52,7 @@ def evidence_value(field, quote):
 
 
 def validate_dataset(root):
+    """核对候选评估数据的身份、文件摘要、分组和标注证据；不替代人工语义复核。"""
     root = Path(root)
     manifest = json.loads((root / 'manifest.json').read_text())
     require(manifest['task_version'] == 'chinese-order-v1', 'task identity differs')
@@ -110,7 +110,7 @@ def validate_dataset(root):
 
 
 def exercise_native(root, binary):
-    # Gold echo is a format/aggregation self-check, not evidence of model accuracy.
+    # gold 回显只自检格式和汇总链路，不构成模型准确率证据。
     result = {}
     with tempfile.TemporaryDirectory() as temp:
         for split in ('dev', 'test'):

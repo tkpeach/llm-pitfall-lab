@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Accept the numerical validation capability on the fixed D4 design scenario."""
+"""按固定 D4 场景验收参考与原生模型的数值对照能力。"""
 import argparse
 import json
 from pathlib import Path

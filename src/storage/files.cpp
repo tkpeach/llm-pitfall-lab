@@ -58,6 +58,7 @@ Parent parent_at(int root, const std::filesystem::path &relative) {
     fail("duplicate root descriptor");
   }
   Fd current(copy);
+  // 每一层都相对于已打开的父目录、并以 O_NOFOLLOW 打开，避免中途链接将写入导出根目录。
   for (std::size_t i = 0; i + 1 < parts.size(); ++i) {
     const int fd =
         ::openat(current.get(), parts[i].c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);

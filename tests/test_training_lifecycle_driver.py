@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify lifecycle-driver failure cleanup with real, GPU-free child processes."""
+"""用真实的无 GPU 子进程验证生命周期驱动的超时与失败清理。"""
 from pathlib import Path
 import subprocess
 import sys
@@ -26,7 +26,7 @@ class WorkerCleanupTests(unittest.TestCase):
         self.addCleanup(self.cleanup_workers)
 
     def cleanup_workers(self) -> None:
-        # Keep a failing regression from leaking the worker it is testing.
+        # 即使回归断言失败，也要回收被测 worker，避免测试进程泄漏。
         for process in self.workers:
             if process.poll() is None:
                 process.kill()

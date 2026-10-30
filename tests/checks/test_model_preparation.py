@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise pinned-model transfer integrity and resumable ranges without network access."""
+"""不访问网络，验证固定模型下载的完整性规则与分块续传行为。"""
 import importlib.util
 import io
 from pathlib import Path

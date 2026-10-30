@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Format or check project-owned C++ files with the pinned clang-format release."""
+"""使用固定版本 clang-format 格式化或检查项目自有 C++ 文件。"""
 
 import argparse
 import os

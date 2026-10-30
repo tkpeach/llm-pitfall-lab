@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive separate workers through continuous and pause/new-process/resume paths."""
+"""驱动独立 worker 对照连续运行与暂停后新进程恢复的状态一致性。"""
 from __future__ import annotations
 
 import argparse
@@ -20,8 +20,7 @@ def worker(command: list[str]) -> Iterator[subprocess.Popen[str]]:
     try:
         yield process
     finally:
-        # SIGINT/SIGTERM may be deferred or ignored by a stuck worker. Failure
-        # cleanup must release its resources and reap it before removing files.
+        # 卡住的 worker 可能延迟或忽略 SIGINT/SIGTERM；失败清理必须先终止并回收进程，再移除文件。
         if process.poll() is None:
             process.kill()
         process.communicate()

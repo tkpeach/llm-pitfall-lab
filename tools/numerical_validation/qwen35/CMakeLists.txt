@@ -1,4 +1,4 @@
-# Observe the formal model implementation without linking or importing tests.
+# 构建独立观测探针，调用正式模型实现；不链接测试，也不依赖测试开关。
 add_executable(lab_qwen35_probe probe.cpp)
 target_include_directories(lab_qwen35_probe PRIVATE "${PROJECT_SOURCE_DIR}/third_party/nlohmann/include")
 target_link_libraries(lab_qwen35_probe PRIVATE lab_model lab_compute lab_resources)

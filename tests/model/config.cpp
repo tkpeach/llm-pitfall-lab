@@ -1,4 +1,4 @@
-// 固定模型配置与制品拒绝契约；使用小型配置，不下载或分配目标权重。
+// 验证固定模型配置与制品拒绝契约；使用小型合成输入，不下载或分配目标权重。
 #include "model/qwen35.hpp"
 #include <filesystem>
 #include <fstream>

@@ -1,4 +1,4 @@
-# Test executables and CTest registration; enabled by the root BUILD_TESTING option.
+# 测试可执行文件和 CTest 注册；仅由根 BUILD_TESTING 选项控制。
 find_program(LAB_UV_EXECUTABLE uv REQUIRED)
 add_executable(lab_checkpoint_store checkpoint/store.cpp)
 target_include_directories(lab_checkpoint_store PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -98,7 +98,7 @@ set_tests_properties(${lab_tests} PROPERTIES TIMEOUT 60)
 add_test(NAME training.driver_cleanup COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/test_training_lifecycle_driver.py")
 set_tests_properties(training.driver_cleanup PROPERTIES LABELS "host" TIMEOUT 15)
-# Keep the driver alive long enough to perform its own timeout cleanup.
+# 让驱动超时先发生，以验证驱动自身能终止并回收失控 worker。
 set_tests_properties(training.lifecycle PROPERTIES TIMEOUT 120)
 
 add_executable(lab_gated_delta integration/gated_delta.cpp)
@@ -145,7 +145,7 @@ add_test(NAME checks.model_preparation COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/checks/test_model_preparation.py")
 set_tests_properties(checks.model_preparation PROPERTIES LABELS "host" TIMEOUT 30)
 
-# Large pinned artifacts are prepared explicitly, never downloaded by CTest.
+# 大型固定制品必须显式准备；CTest 不负责下载，也不隐式占用大量磁盘。
 set(LAB_QWEN35_ARTIFACT "" CACHE PATH "Verified Qwen3.5-4B language artifact for D4 reference acceptance")
 if(LAB_QWEN35_ARTIFACT)
   if(NOT EXISTS "${LAB_QWEN35_ARTIFACT}/artifact.json")

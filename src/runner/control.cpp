@@ -97,8 +97,7 @@ std::expected<RunResult, std::string> run(PauseControl &control,
     return std::unexpected("training update callback is empty");
   }
 
-  // The restored/initial state is already a safe boundary. Check it before
-  // starting GPU work, as well as after every complete optimizer update.
+  // 初始或恢复后的状态本身就是安全边界，因此先检查暂停再启动 GPU 工作；之后每个完整更新后再检查。
   for (;;) {
     auto action = control.at_safe_boundary([&]() -> std::expected<void, std::string> {
       if (!save) {

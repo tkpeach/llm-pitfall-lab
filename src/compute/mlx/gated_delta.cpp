@@ -1,4 +1,4 @@
-// Mixed-precision GDN implementation; BF16 uses the attributed forward-only Metal kernel.
+// GDN 混合精度计算实现：FP32 走 MLX 原生算子，BF16 使用有来源记录的 Metal 前向内核。
 #include "compute/gated_delta.hpp"
 #include "compute/mlx/tensor_access.hpp"
 
@@ -20,7 +20,8 @@ GatedDeltaResult gated_delta(const Tensor &query,
   const auto &g = TransformAccess::native(decay);
   const auto &b = TransformAccess::native(beta);
 
-  // Preserve the established native float32 route and its gradient behavior.
+  // 两条路径对应不同精度契约：FP32 复用 MLX 原生 GDN，保留其已有自动微分；
+  // BF16 路径使用下方 Metal 前向内核，目前没有反向定义，不能用于训练梯度。
   if (q.dtype() == mx::float32) {
     std::optional<mx::array> state;
     if (recurrent_state) {
@@ -29,6 +30,7 @@ GatedDeltaResult gated_delta(const Tensor &query,
     const auto result = mx::fast::gated_delta_update(q, k, v, g, b, state);
     return {TransformAccess::wrap(result[0]), TransformAccess::wrap(result[1])};
   }
+
   if (q.dtype() != mx::bfloat16) {
     throw std::invalid_argument("GDN supports float32 or mixed BF16 inputs only");
   }
@@ -41,6 +43,7 @@ GatedDeltaResult gated_delta(const Tensor &query,
   }
   const int batch = q.shape(0), time = q.shape(1), key_heads = q.shape(2), key_dim = q.shape(3),
             value_heads = v.shape(2), value_dim = v.shape(3);
+
   if (batch <= 0 || time <= 0 || key_heads <= 0 || key_dim <= 0 || key_dim % 32 ||
       value_heads <= 0 || value_heads % key_heads || value_dim <= 0 || v.shape(0) != batch ||
       v.shape(1) != time || g.shape() != mx::Shape{batch, time, value_heads} ||
@@ -55,6 +58,9 @@ GatedDeltaResult gated_delta(const Tensor &query,
       initial.dtype() != mx::float32) {
     throw std::invalid_argument("invalid float32 GDN recurrent state");
   }
+
+  // 混合精度约定：Q/K/V、beta 与输出使用 BF16；decay 和递推状态 S 使用 FP32。
+  // S 的布局为 [batch, value_head, value_dim, key_dim]，时间步之间持续传递。
   static const auto operation =
       mx::fast::metal_kernel("lab_gated_delta_bf16",
                              {"q", "k", "v", "g", "beta", "state_in", "T"},
@@ -73,12 +79,14 @@ GatedDeltaResult gated_delta(const Tensor &query,
     auto dv_idx = thread_position_in_grid.y;
     auto i_state = state_in + (n * Dv + dv_idx) * Dk;
     auto o_state = state_out + (n * Dv + dv_idx) * Dk;
+
     float local_state[n_per_t];
     for (int i = 0; i < n_per_t; i++) {
       local_state[i] = static_cast<float>(i_state[n_per_t * dk_idx + i]);
     }
     auto g_ = g + b_idx * T * Hv;
     auto beta_ = beta + b_idx * T * Hv;
+
     for (int t = 0; t < T; t++) {
       float kv_mem = 0.0f;
       for (int i = 0; i < n_per_t; i++) {
@@ -88,6 +96,7 @@ GatedDeltaResult gated_delta(const Tensor &query,
       }
       kv_mem = simd_sum(kv_mem);
       auto delta = (v_[dv_idx] - kv_mem) * beta_[hv_idx];
+
       float out = 0.0f;
       for (int i = 0; i < n_per_t; i++) {
         auto s_idx = n_per_t * dk_idx + i;
@@ -103,10 +112,20 @@ GatedDeltaResult gated_delta(const Tensor &query,
       beta_ += Hv;
       y += Hv * Dv;
     }
+
     for (int i = 0; i < n_per_t; i++) {
       o_state[n_per_t * dk_idx + i] = static_cast<StT>(local_state[i]);
     }
 )MSL");
+  // 对每个时间步 t，按以下顺序更新状态并产生输出：
+  //
+  //   1. 衰减历史：       S_t^- = decay_t × S_(t-1)
+  //   2. 计算 value 残差： delta_t = beta_t × (v_t - S_t^- · k_t)
+  //   3. 写入当前信息：   S_t = S_t^- + k_t ⊗ delta_t
+  //   4. 从状态读出：     y_t = S_t · q_t
+  //
+  // 记号：S 的行沿 value_dim、列沿 key_dim；q/k 属于 key_dim，v/delta/y 属于 value_dim。
+  // “·”表示点积，“⊗”表示外积；每个 value_head 按比例共享一个 Q/K head。
   auto result =
       operation({q, k, v, g, b, initial, mx::array(time)},
                 {{batch, time, value_heads, value_dim}, {batch, value_heads, value_dim, key_dim}},

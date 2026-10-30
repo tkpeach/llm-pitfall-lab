@@ -52,11 +52,12 @@ struct Report {
   std::vector<SampleResult> samples;
 };
 
-// 校验逐级累积：JSON → 六键结构 → 类型/范围 → 日期。不提取原文，也不修复模型答案。
+// 输入：模型输出的原始 JSON 文本。输出：逐层校验状态及合法规范记录；不提取原文，也不修复答案。
+// 校验顺序为 JSON → 六键结构 → 类型/范围 → 日期，失败阶段保留在 Validation 中。
 Validation validate_output(std::string_view output);
-// gold 必须来自成功的契约校验。单条评分与批次汇总分开，便于后续训练/评估复用。
+// 输入：已通过契约校验的 gold 和原始预测文本。输出：单样例字段正确性、精确匹配与 reward。
 SampleResult evaluate_record(const Record &gold, std::string_view output);
-// 文件或 gold 损坏时返回输入错误；答案非法或缺失时仍生成报告，并把该样例计错。
+// 输入：gold 与预测 JSON。输出：批次报告；评估材料损坏返回错误，非法或缺失答案留在报告并计错。
 std::expected<Report, std::string> evaluate_batch(std::string_view gold_json,
                                                   std::string_view predictions_json);
 std::string report_json(const Report &report);

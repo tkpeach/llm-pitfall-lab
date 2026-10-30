@@ -1,4 +1,4 @@
-"""Exercise the native evaluator against hand-auditable task fixtures."""
+"""用可人工审查的任务样例验证原生评估器的文件到报告链路。"""
 import argparse
 import copy
 import json

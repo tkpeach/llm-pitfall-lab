@@ -1,4 +1,4 @@
-// Opaque project tensor values and the finite operations currently used by Qwen3.5.
+// 项目不透明张量句柄及固定模型当前需要的有限运算；模型层不依赖 MLX 原生类型。
 #pragma once
 
 #include <cstddef>
@@ -14,10 +14,9 @@
 
 namespace lab::compute {
 
-// Shapes and axis numbers describe logical row-major tensors, independent of storage
-// strides. Operations are lazy: metadata/handle copies do not evaluate or read data.
-// Arithmetic follows elementwise broadcasting; reductions below reduce all axes.
-// Invalid shapes/dtypes are errors; no operation silently changes device or backend.
+// shape 和轴编号描述逻辑行优先张量，与底层 strides 无关。运算默认惰性；复制句柄或读取元数据不求值。
+// 逐元素运算遵循广播规则；下方归约运算默认对所有轴归约。shape/dtype
+// 不合法时明确报错，不静默换设备或后端。
 using Shape = std::vector<std::int32_t>;
 
 enum class DType {
@@ -30,8 +29,7 @@ enum class DType {
 
 class Tensor {
 public:
-  // Copies share an immutable graph value; replacing a handle does not mutate aliases.
-  // A moved-from handle may only be destroyed or assigned a new value.
+  // 复制共享不可变计算图节点；替换某个句柄不改变其他别名。移动后的空句柄只能销毁或重新赋值。
   Tensor(const Tensor &) noexcept = default;
   Tensor(Tensor &&) noexcept = default;
   Tensor &operator=(const Tensor &) noexcept = default;
@@ -89,10 +87,8 @@ Tensor silu(const Tensor &value);
 Tensor swiglu(const Tensor &gate, const Tensor &value);
 Tensor compute_decay(const Tensor &input, const Tensor &bias, const Tensor &log_rate);
 
-// Affine quantization groups the last dimension: decoded = unpacked_codes * scales + biases.
-// Packed weights use uint32 storage; scales/biases retain floating-point parameters.
-// Current fixed model uses bits=4, group_size=64. The packed layout is an execution
-// format contract, not a promise of cross-backend checkpoint compatibility.
+// 沿最后一维分组做仿射量化：解码值 = 编码值 × scale + bias。编码存于 uint32，scale/bias 保持浮点。
+// 固定模型使用 4 bit、group_size=64；打包布局是当前执行制品契约，不承诺跨后端检查点兼容。
 struct QuantizedWeights {
   Tensor packed_weight;
   Tensor scales;
@@ -101,8 +97,8 @@ struct QuantizedWeights {
 
 QuantizedWeights quantize(const Tensor &input, std::int32_t group_size, std::int32_t bits);
 
-// Input [..., K]; unpacked weights [N, K] when transpose_weight=true, otherwise [K, N].
-// Output [..., N]. Group size, bits and scales/biases must match the packed format.
+// 输入 [...,K]；transpose_weight=true 时逻辑权重为 [N,K]，否则为 [K,N]；输出 [...,N]。
+// group_size、bits、scales 和 biases 必须与权重打包格式一致。
 Tensor quantized_matmul(const Tensor &input,
                         const Tensor &packed_weight,
                         const Tensor &scales,
@@ -116,22 +112,22 @@ Tensor dequantize(const Tensor &packed_weight,
                   std::int32_t group_size,
                   std::int32_t bits);
 Tensor rms_norm(const Tensor &value, const std::optional<Tensor> &weight, float epsilon);
-// Partial, non-traditional RoPE on the last axis; offset is the absolute token position.
+// 在最后一轴的部分维度上应用该模型的 RoPE；offset 是本块首 token 的绝对位置。
 Tensor rotary_embedding(const Tensor &value,
                         std::int32_t rotary_dimensions,
                         float base,
                         float scale,
                         std::int32_t offset);
-// Input [B,T,C], weights [C,K,1], groups=C for the model's depthwise path.
+// 输入 [B,T,C]，卷积权重 [C,K,1]；groups=C 时为模型使用的逐通道深度卷积。
 Tensor depthwise_conv1d(const Tensor &input,
                         const Tensor &weights,
                         std::int32_t stride,
                         std::int32_t padding,
                         std::int32_t dilation,
                         std::int32_t groups);
-// Mask [query_length, offset+query_length] includes keys at or before each absolute query.
+// mask 形状为 [query_length, offset+query_length]，每个 query 只能看到其绝对位置及之前的 key。
 Tensor causal_mask(std::int32_t offset, std::int32_t query_length);
-// Q [B,Hq,T,D], K/V [B,Hkv,S,D]; mask broadcasts over B/Hq. Output [B,Hq,T,D].
+// Q [B,Hq,T,D]、K/V [B,Hkv,S,D]；mask 沿 batch/head 广播，输出 [B,Hq,T,D]。
 Tensor scaled_dot_product_attention(
     const Tensor &query, const Tensor &keys, const Tensor &values, float scale, const Tensor &mask);
 Tensor argmax(const Tensor &value, std::int32_t axis);
@@ -142,18 +138,19 @@ Tensor
 random_normal(Shape shape, const Tensor &key, float mean = 0.0f, float standard_deviation = 1.0f);
 Tensor random_int(std::int32_t low, std::int32_t high, Shape shape, const Tensor &key);
 
+// GDN 对一段序列的计算结果：每个 token 的读出值，以及可供下一段继续计算的末状态。
 struct GatedDeltaResult {
-  Tensor output;
-  Tensor recurrent_state;
+  Tensor output;          // [B,T,Hv,Dv]
+  Tensor recurrent_state; // [B,Hv,Dv,Dk]
 };
 
-// Q/K [B,T,Hk,Dk], V/output [B,T,Hv,Dv], decay/beta [B,T,Hv]. Hv is a multiple
-// of Hk. Q/K are already L2-normalized; the readout scale is folded into Q.
-// Decay is a multiplicative factor, not a log gate. State is [B,Hv,Dv,Dk]; absent
-// state means zeros, and recurrent_state is the new value (input state is unchanged).
-// FP32 uses the established native primitive. Mixed BF16 requires Q/K/V/beta BF16,
-// decay/state FP32 and positive Dk divisible by 32 on GPU; output BF16, new state FP32.
-// BF16 supports forward only: differentiation raises an unsupported-operation error.
+// Gated Delta Rule 的一步序列计算，输入 Q/K/V、逐 token 的 decay/beta 和可选初始递推状态。
+// Q/K: [B,T,Hk,Dk]；V: [B,T,Hv,Dv]；decay/beta: [B,T,Hv]，Hv 必须是 Hk 的整数倍。
+// Q/K 已做 L2 归一化，读取缩放已折入 Q；decay 是乘法衰减因子，不是 log gate。
+// 初始状态为可选的 [B,Hv,Dv,Dk]；缺省视作全零。返回输出 [B,T,Hv,Dv] 和块末状态，输入状态不变。
+// FP32 使用已有原生算子。
+// 混合 BF16 要求 Q/K/V/beta 为 BF16、decay/状态为 FP32，Dk 为正且可被 32 整除。
+// 该路径在 GPU 上执行，输出 BF16、状态 FP32；当前仅支持前向，自动微分会明确报不支持。
 GatedDeltaResult gated_delta(const Tensor &query,
                              const Tensor &key,
                              const Tensor &value,
@@ -161,12 +158,11 @@ GatedDeltaResult gated_delta(const Tensor &query,
                              const Tensor &beta,
                              const std::optional<Tensor> &recurrent_state = std::nullopt);
 
-// Explicit blocking host reads: convert dtype, flatten in logical row-major order,
-// including transposed/sliced views, and return an owning copy (empty for zero size).
+// 显式阻塞式宿主读取：转换 dtype 并按逻辑行优先顺序展平，包括转置/切片视图。
+// 返回拥有数据的副本；空张量返回空向量。
 std::vector<float> read_f32(const Tensor &value);
 std::vector<std::int32_t> read_i32(const Tensor &value);
-// Equality also synchronizes to return a host bool. eval waits for the supplied graph
-// values; ordinary operations and metadata queries do not implicitly synchronize.
+// equal 为返回宿主 bool 会同步；eval 等待所给计算图求值。普通运算和元数据读取不隐式同步。
 bool equal(const Tensor &left, const Tensor &right);
 void eval(std::span<const Tensor> values);
 std::size_t peak_memory();
@@ -179,8 +175,7 @@ TensorMap load_tensors(const std::string &path);
 
 using TensorCallback = std::function<Tensor(std::span<const Tensor>)>;
 using Transform = std::function<std::vector<Tensor>(std::span<const Tensor>)>;
-// Compile a pure single-output callback; the result vector contains that one output.
-// Values that vary across calls must be explicit inputs, not mutated captured state.
+// 编译纯单输出回调，结果向量仅含该输出；跨调用变化的值必须作为显式输入，不能依赖被修改的捕获状态。
 Transform compile(TensorCallback callback);
 
 struct ValueAndGrad {
@@ -189,8 +184,7 @@ struct ValueAndGrad {
 };
 
 using GradientTransform = std::function<ValueAndGrad(std::span<const Tensor>)>;
-// Scalar objective; gradients correspond to argnums in the requested order. Floating
-// differentiable paths only; unsupported primitive derivatives propagate errors.
+// 对标量目标求梯度，返回顺序对应 argnums；仅支持浮点可微路径，底层原语不支持的导数会继续报错。
 GradientTransform value_and_grad(TensorCallback objective, std::vector<std::size_t> argnums);
 
 } // namespace lab::compute

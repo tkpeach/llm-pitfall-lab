@@ -1,4 +1,4 @@
-// Contract tests for the project-owned opaque tensor boundary.
+// 验证项目 Tensor 的公开契约：逻辑 shape、惰性语义、显式宿主读取与梯度入口。
 #include "compute/tensor.hpp"
 
 #include <array>
@@ -15,7 +15,7 @@ void require(bool condition, const char *message) {
 }
 
 int main() {
-  // Host reads follow logical row-major order, including strided views and casts.
+  // 即使底层是转置/切片视图或发生 dtype 转换，宿主读取也按逻辑行优先顺序返回。
   const std::array<float, 6> matrix_values{1, 2, 3, 4, 5, 6};
   const std::array<std::int32_t, 6> integer_values{1, 2, 3, 4, 5, 6};
   const auto matrix = from_f32(matrix_values, {2, 3});

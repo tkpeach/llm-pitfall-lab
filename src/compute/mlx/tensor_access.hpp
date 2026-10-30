@@ -1,4 +1,4 @@
-// Private bridge between project Tensor handles and the MLX implementation files.
+// 项目 Tensor 句柄与 MLX 实现文件之间的私有桥接，不暴露给模型和公共调用方。
 #pragma once
 
 #include "compute/tensor.hpp"

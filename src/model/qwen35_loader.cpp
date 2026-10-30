@@ -1,4 +1,4 @@
-// Verify source, conversion, file digests, shard index and tensor semantics before use.
+// 在正式使用前核对源模型身份、转换记录、文件摘要、分片索引和张量语义。
 #include "model/qwen35_loader.hpp"
 
 #include "storage/files.hpp"

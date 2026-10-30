@@ -1,4 +1,4 @@
-// Fixed Qwen3.5-4B artifact identity and weight verification, separate from forward math.
+// 固定 Qwen3.5-4B 执行制品身份、文件与张量语义校验；与前向计算分离。
 #pragma once
 
 #include "model/qwen35.hpp"
@@ -10,6 +10,7 @@ struct LoadedQwen35 {
   TensorMap weights;
 };
 
+// 输入：执行制品目录。输出：固定配置与已核验权重；身份、摘要、分片或张量语义不符时抛异常。
 LoadedQwen35 load_qwen35_artifact(const std::filesystem::path &directory);
 
 } // namespace lab::model

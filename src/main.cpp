@@ -15,6 +15,7 @@
 #include <string_view>
 
 namespace {
+// 输入：路径。输出：限制在 16 MiB 内的完整二进制文本；打开、读取或大小检查失败时抛出异常。
 std::string read_input(const char *path) {
   std::ifstream input(path, std::ios::binary | std::ios::ate);
   if (!input) {

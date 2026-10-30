@@ -1,4 +1,4 @@
-// Cache type, completeness, shape, dtype and offset rejection contracts.
+// 验证请求缓存的类型、完整性、shape、dtype 与 offset 拒绝契约。
 #include "compute/mlx_runtime.hpp"
 #include "model/qwen35.hpp"
 

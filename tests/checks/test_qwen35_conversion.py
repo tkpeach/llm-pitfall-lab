@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate declared conversion rules against real pinned upstream transformations on tiny tensors."""
+"""用小张量和固定上游转换逻辑核对制品转换规则。"""
 from __future__ import annotations
 import copy
 from pathlib import Path
@@ -15,7 +15,7 @@ from mlx_lm.models.qwen3_5 import Model, TextModel
 
 
 def upstream_sanitize(weights):
-    # Exercise actual upstream sanitizer methods without constructing 4B random weights.
+    # 调用真实上游清理方法验证转换规则，但不构造 4B 随机权重。
     text = SimpleNamespace(args=SimpleNamespace(tie_word_embeddings=True))
     model = SimpleNamespace(language_model=SimpleNamespace(sanitize=lambda w: TextModel.sanitize(text, w)))
     return Model.sanitize(model, weights)

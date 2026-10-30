@@ -1,4 +1,4 @@
-// 验证正式 runner 在完整更新后响应信号、保存成功才暂停，并传播保存错误。
+// 验证 runner 只在完整更新边界响应信号，且只有检查点保存成功才报告暂停；保存错误必须传播。
 #include "runner/control.hpp"
 
 #include <csignal>

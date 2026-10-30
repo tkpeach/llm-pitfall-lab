@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify old/new artifact integrity and byte-exact reproduction of model/config/tokenizer payloads."""
+"""核对新旧制品完整性，并检查模型、配置和 tokenizer 材料能否逐字节复现。"""
 from __future__ import annotations
 import argparse
 import json

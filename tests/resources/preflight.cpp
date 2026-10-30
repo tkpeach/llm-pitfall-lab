@@ -1,4 +1,4 @@
-// 验证轻量资源预检的配置、卷空间判断和明确的项目占用未知状态。
+// 验证资源策略解析、卷空间判定及“项目占用未知”状态，不把未知伪装成已测得用量。
 #include "resources/preflight.hpp"
 #include <fstream>
 #include <limits>

@@ -19,7 +19,7 @@ struct Policy {
 };
 
 struct Snapshot {
-  // Current lightweight inspector leaves project totals unknown instead of walking every file.
+  // 当前轻量检查不遍历文件，因此项目占用未知；卷可用空间仍会读取。
   std::optional<std::uint64_t> allocated_bytes;
   std::uint64_t available_bytes = 0;
 };
@@ -34,11 +34,12 @@ struct Decision {
 
 // 配置无效即拒绝，不用默认阈值掩盖拼写、类型或缺失项错误。
 std::expected<Policy, std::string> parse_policy(std::string_view text);
+// 输入：TOML 文件路径。输出：已校验策略；读取、解析或策略关系错误返回原因。
 std::expected<Policy, std::string> load_policy(const std::filesystem::path &file);
-// 校验项目根、显式外部目录和卷空间；当前实现不递归统计项目文件。
+// 输入：项目根和策略。输出：卷可用空间快照；检查路径归属但不递归统计项目文件。
 std::expected<Snapshot, std::string> inspect(const std::filesystem::path &root,
                                              const Policy &policy);
-// peak 是预计新增占用的临时峰值。项目用量未知时只按卷安全线判断，不预留额度。
+// 输入：策略、只读空间快照和本次预计新增峰值。输出：是否允许及原因；不创建额度预留。
 std::expected<Decision, std::string>
 assess(const Policy &policy, const Snapshot &snapshot, std::uint64_t peak);
 std::string report_json(const Policy &policy, const Snapshot &snapshot, const Decision &decision);

@@ -1,4 +1,4 @@
-// Fixed analytic reference for the public Tensor forward/gradient path on the selected GPU.
+// 在选定 GPU 上用解析可计算的矩阵样例核对项目 Tensor 前向和自动微分路径。
 #include "compute/mlx_runtime.hpp"
 #include "compute/tensor.hpp"
 #include "lab_build_info.hpp"

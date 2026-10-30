@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare native/reference execution per chunking mode and compare their measured BF16 drift."""
+"""逐分块模式比较原生/参考执行，并核对两者测得的 BF16 漂移。"""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -10,12 +10,13 @@ import tempfile
 
 from process import run, require_success
 
-# Established before target execution; retained for corresponding arithmetic paths.
+# 容差在目标执行前确定；对应算术路径的参考对照沿用同一阈值。
 MAX_SCALED_RMSE = 0.01
 MAX_LOGIT_ERROR = 0.5
 
 
 def main() -> None:
+    """固定 tokenizer/template 输入，在参考与原生 worker 间对照张量、生成和分块漂移。"""
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--resource-binary", type=Path, required=True)

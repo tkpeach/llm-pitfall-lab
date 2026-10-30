@@ -1,4 +1,4 @@
-"""D0 repository checks. Static boundaries supplement, not replace, runtime tests."""
+"""D0 仓库检查；静态边界检查用于补充运行验证，不能替代运行测试。"""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from urllib.parse import unquote, urlsplit
 
 
 def source_inventory(root: Path) -> dict[str, str]:
-    """Runtime/build inputs only; formal docs and evidence have separate validation."""
+    """仅收集运行/构建输入；正式文档和验收证据由独立规则检查。"""
     root = root.resolve()
     files = {root / name for name in
              (".clang-format", ".python-version", "CMakeLists.txt", "pyproject.toml", "uv.lock")
@@ -35,7 +35,7 @@ def check_evidence(root: Path):
 
 
 def markdown_targets(text: str):
-    # Code examples are not navigation. Current docs use inline Markdown links.
+    # 代码示例不算导航链接；当前正式文档使用行内 Markdown 链接建立入口。
     text = re.sub(r"^```[^\n]*\n.*?^```\s*$", "", text, flags=re.M | re.S)
     return re.findall(r"\]\(([^)]+)\)", text)
 
@@ -120,9 +120,8 @@ def check_commands(root: Path, commands: list[dict]):
             raise ValueError(f"research source in formal build: {source}")
         args = entry.get("arguments") or shlex.split(entry["command"])
         standards = [a for a in args if a.startswith("-std=")]
-        # CMake uses Clang's c++2b alias for this Apple toolchain. The native
-        # build_info header and production build additionally verify the
-        # actual __cplusplus level; spelling alone is not the language contract.
+        # 本机 CMake 使用 Clang 的 c++2b 别名；原生 build_info 和正式构建还会核对实际 __cplusplus，
+        # 因此只检查标准名称不足以证明最终编译语言级别。
         if not standards or standards[-1] not in ("-std=c++23", "-std=c++2b"):
             raise ValueError(f"formal source not built in strict C++23: {source}")
         for i, arg in enumerate(args):
@@ -170,8 +169,7 @@ def check_build(root: Path, build: Path, binary: Path, gpu_binary: Path):
     commands = json.loads((build / "compile_commands.json").read_text())
     check_commands(root, commands)
     check_compute_boundary(root, commands)
-    # Detect explicit research paths in native source. This is deliberately not
-    # presented as a proof against arbitrary dynamically constructed paths.
+    # 检出原生源码中的显式 research 路径；动态拼接路径不在该静态检查的证明范围内。
     for file in (root / "src").rglob("*"):
         if file.suffix not in (".cpp", ".hpp", ".h"):
             continue

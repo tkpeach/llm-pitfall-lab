@@ -1,4 +1,4 @@
-// MLX implementation of the narrow project Tensor interface.
+// 项目有限 Tensor 接口的 MLX 实现；模型层不直接接触本文件中的原生张量类型。
 #include "compute/tensor.hpp"
 #include "compute/mlx/tensor_access.hpp"
 
@@ -382,8 +382,8 @@ Tensor random_int(std::int32_t low, std::int32_t high, Shape shape, const Tensor
 }
 
 std::vector<float> read_f32(const Tensor &value) {
-  // A same-dtype cast can retain a strided view. Materialize logical row-major order
-  // only at this explicit host-read boundary, never in ordinary tensor operations.
+  // 同 dtype 转换可能仍是跨步视图；只在显式宿主读取边界物化逻辑行优先数据，
+  // 普通张量运算不隐式读取或同步到 CPU。
   auto host = mx::contiguous(mx::astype(native(value), mx::float32), false);
   mx::eval(host);
   if (host.size() == 0) {

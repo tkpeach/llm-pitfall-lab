@@ -1,4 +1,4 @@
-// Fixed Qwen3.5-4B language configuration parser.
+// 解析并严格限制为仓库固定的 Qwen3.5-4B 文本模型结构，不接受近似或部分兼容配置。
 #include "model/qwen35.hpp"
 
 #include <nlohmann/json.hpp>

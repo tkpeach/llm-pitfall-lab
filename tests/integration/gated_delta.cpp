@@ -1,4 +1,4 @@
-// Parse the BF16 GDN recurrence and compare single-step with chunked project-API calls.
+// 用解析算例核对 BF16 GDN 递推，并比较整段执行与分块执行的输出和末状态。
 #include "compute/gated_delta.hpp"
 #include "compute/mlx_runtime.hpp"
 

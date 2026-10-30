@@ -1,4 +1,4 @@
-"""Meaningful refusal cases for navigation and native dependency boundaries."""
+"""用有意义的破坏样例验证文档导航与原生依赖边界检查器会拒绝违规输入。"""
 from pathlib import Path
 import json
 import sys
