@@ -29,6 +29,8 @@ cmake --build runs/d0/build -j 2
 
 构建目录必须独立于源码目录。SDK 路径须显式提供，并与选定 Python 环境中的固定版本一致；不会自动改用系统 MLX 或研究环境。`cmake/mlx/MLXSDK.cmake` 集中处理 SDK 集成及本机 framework 路径，不修改 SDK 包文件。
 
+CMake 配置会在仓库根目录建立 `compile_commands.json` 符号链接，指向当前构建目录导出的编译数据库，供 clangd 自动发现。该文件是本机生成产物，已加入 Git 忽略规则；切换或删除构建目录后重新配置即可更新链接。
+
 构建定义按职责和模块组织，源文件在所属目标中显式列出，不递归扫描整个源码目录：
 
 | 文件 | 职责 |

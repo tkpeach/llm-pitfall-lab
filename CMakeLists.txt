@@ -12,6 +12,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Keep clangd's default workspace lookup pointed at the active build tree.
+set(_compile_commands_link "${PROJECT_SOURCE_DIR}/compile_commands.json")
+if(EXISTS "${_compile_commands_link}" AND NOT IS_SYMLINK "${_compile_commands_link}")
+  message(FATAL_ERROR
+    "${_compile_commands_link} exists and is not a symlink; move it before configuring")
+endif()
+file(CREATE_LINK "${CMAKE_BINARY_DIR}/compile_commands.json"
+     "${_compile_commands_link}" SYMBOLIC RESULT _compile_commands_link_result)
+if(NOT _compile_commands_link_result STREQUAL "0")
+  message(FATAL_ERROR "Could not link root compile_commands.json: ${_compile_commands_link_result}")
+endif()
+
 # Python supplies the SDK and auxiliary checks; it is not linked into the worker.
 find_package(Python3 3.12...<3.13 REQUIRED COMPONENTS Interpreter)
 include(cmake/mlx/MLXSDK.cmake)

@@ -8,3 +8,4 @@ runs/
 core
 *.egg-info/
 build/
+compile_commands.json
