@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gated Delta Network：计算链、状态与 Metal kernel</title>
+<style>
+html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:1080px;margin:auto;padding:24px;background:#fafafa;color:#222}a{color:#205ab1}h1,h2,h3{line-height:1.4;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto;margin:1em 0}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}.figure{overflow-x:auto;margin:1em 0}.figure svg{display:block;min-width:700px;width:100%;height:auto}.node{fill:#edf1f5;stroke:#819cba}.edge{fill:none;stroke:currentColor;stroke-width:1.5}.figure text{fill:currentColor;font-size:15px}figcaption{margin-top:.5em}details{margin:1em 0}nav ul{display:flex;flex-wrap:wrap;gap:.4em 1.4em;padding-left:1.4em}blockquote{border-left:4px solid #bbc4cf;padding-left:1em;margin-left:0}
+@media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th,.node{background:#262c34;fill:#262c34}.node{stroke:#68809d}th,td{border-color:#56616f}}
+</style>
+</head>
+<body>
+<nav><a href="../README.html">学习目录</a> · <a href="model-knowledge-guide.html">模型知识导读</a> · <a href="qwen35-components-and-weight-conversion.html">Qwen 组件概览</a></nav>
+<main>
+<h1 id="gdn">Gated Delta Network：计算链、状态与 Metal kernel</h1>
+<p>GDN 将历史压缩为固定大小的关联记忆矩阵。每个 token 先衰减旧记忆，再根据“当前目标 − 已有预测”修正记忆，最后用 query 读取输出。本页从模型输入走到 GPU 线程，统一解释张量、公式、顺序信息与执行方式。</p>
+<p>具体案例为固定 Qwen3.5-4B 的纯文本实现：调用方 <a href="../../src/model/qwen35.cpp">Qwen35::delta / attention / forward</a>，计算接口 <a href="../../src/compute/gated_delta.hpp">gated_delta.hpp</a>，BF16 内核 <a href="../../src/compute/gated_delta.cpp">gated_delta.cpp</a>。固定数值只适用于该模型；下文线程布局只描述这份 BF16 前向 kernel，不自动适用于原生 float32 路径或其他 GDN 算法。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#pipeline">1. 整体计算链</a></li><li><a href="#tensors">2. 张量与符号</a></li><li><a href="#heads">3. 投影与 head 分组</a></li><li><a href="#convolution">4. 短因果卷积</a></li><li><a href="#recurrence">5. 记忆递推</a></li><li><a href="#position">6. 顺序与位置</a></li><li><a href="#kernel">7. kernel 代码映射</a></li><li><a href="#parallelism">8. 并行维度</a></li><li><a href="#chunks">9. token 块与续接</a></li><li><a href="#boundaries">10. 数值与适用边界</a></li>
+</ul></nav>
+
+<h2 id="pipeline">1. 整体计算链</h2>
+<p>tokenizer 先将文本编码为 IDs，embedding 再按 ID 查出向量。GDN 接收的是当前层经输入归一化后的隐藏向量 x；它可能已经含有前面层提取的上下文，不是原始 ID。</p>
+<pre><code>当前层输入 x：[B,T,2560]
+  ├─ in_proj_qkv → [B,T,8192]
+  │       + 此前 3 个位置的投影向量（卷积缓存）
+  │       → 逐通道因果卷积（窗口 4）→ SiLU
+  │       → 拆分 Q / K / V → Q/K 归一化，并将读取尺度折入 Q
+  ├─ in_proj_a → 结合 A_log、dt_bias → 衰减 g
+  └─ in_proj_b → sigmoid → 修正强度 β
+                      ↓
+            gated_delta(Q,K,V,g,β,S_in)
+                      ↓
+             全部位置的 y + 最终 S_out
+                      ↓
+        RMSNorm(y) × SiLU(in_proj_z(x))
+                      ↓
+             拼接 head → out_proj
+</code></pre>
+<p>kernel 只负责中间的记忆递推。输入投影、短卷积、Q/K 归一化、g/β 生成以及递推后的归一化、输出门控和投影都在调用方。递推后的 z 门控与衰减 g、修正强度 β 是不同的量；GDN 混合模块之后，层外还会执行残差和 MLP。</p>
+
+<h2 id="tensors">2. 张量、状态与符号</h2>
+<p>B 为 batch 大小，T 为本次调用的 token 数，Hk 为 Q/K head 数，Hv 为 value head 数，Dk/Dv 分别为每个 key/value 向量的长度。固定模型 Hk=16、Hv=32、Dk=Dv=128；计算接口允许独立 B，当前模型调用方使用 B=1。</p>
+<table><thead><tr><th>量 / 代码名</th><th>形状</th><th>BF16 路径 dtype</th><th>含义及来源</th></tr></thead><tbody>
+<tr><td>Q / q</td><td>[B,T,Hk,Dk]</td><td>BF16</td><td>查询向量；投影、卷积和归一化等处理后，用于读取更新后的记忆</td></tr>
+<tr><td>K / k</td><td>[B,T,Hk,Dk]</td><td>BF16</td><td>key 向量；用于读出已有预测，并确定修正写入的方向</td></tr>
+<tr><td>V / v</td><td>[B,T,Hv,Dv]</td><td>BF16</td><td>目标内容向量；来自投影和短卷积</td></tr>
+<tr><td>g / g</td><td>[B,T,Hv]</td><td>float32</td><td>每个 token、每个 value head 的乘法衰减系数</td></tr>
+<tr><td>β / beta</td><td>[B,T,Hv]</td><td>BF16</td><td>每个 token、每个 value head 的修正强度</td></tr>
+<tr><td>S / state_in、state_out</td><td>[B,Hv,Dv,Dk]</td><td>float32</td><td>输入记忆与本次处理完后的记忆；未提供输入状态时从零开始</td></tr>
+<tr><td>y / y</td><td>[B,T,Hv,Dv]</td><td>BF16</td><td>每个 token、每个 value head 的递推读取结果，尚未做模块的输出门控和投影</td></tr>
+</tbody></table>
+<p>公式中的下标 t 表示当前 token。省略 batch、head 后，q_t、k_t 为 Dk 维列向量，v_t 为 Dv 维列向量，S_t 为 Dv × Dk 矩阵。由此 S_t k_t 和 S_t q_t 都是 Dv 维向量。Dk 与 Dv 在本模型恰好相等，概念上没有必须相等的要求。</p>
+<p>m_t 是从记忆中读出的预测向量，δ_t 是预测残差经 β 缩放后的修正向量；它们在 kernel 内计算，不是另外的输入投影。代码按行计算，所以 <code>kv_mem</code>、<code>delta</code>、<code>out</code> 分别只表示 m_t、δ_t、y_t 的一个分量。</p>
+<p>S 是随请求输入变化的运行状态，不是优化器直接训练的一块权重。投影、卷积等模型参数在推理时固定；它们和当前输入共同决定每步如何更新 S。向量方向是分布式表示，不能将“key 对应的方向”理解成独占的内存地址。</p>
+
+<h2 id="heads">3. QKV 投影与 head 分组</h2>
+<h3 id="projection">3.1 拼接投影与不同输出宽度</h3>
+<p>“一次 QKV 投影”是把三个不同参数块拼接后一起计算，不表示三者共用同一权重，也不要求输出宽度相同。按列向量记法：</p>
+<pre><code>[Q'; K'; V'] = [W_Q; W_K; W_V] x
+
+W_Q：2048 × 2560 → 16 × 128
+W_K：2048 × 2560 → 16 × 128
+W_V：4096 × 2560 → 32 × 128
+合并 W_QKV：8192 × 2560
+</code></pre>
+<p>这些是逻辑矩阵尺寸，实际权重采用量化存储，不能将 packed weight 的物理形状直接当作上述浮点矩阵形状。Q'/K'/V' 表示刚投影得到的各段；先一起经过逐通道卷积和 SiLU，再拆分并处理 Q/K，才成为递推输入。head 是输出通道的计算分组，不要求投影分成等宽的三份。</p>
+<h3 id="head-sharing">3.2 一组 Q/K 服务两个 value head</h3>
+<p>映射为 <code>hk_idx = hv_idx / (Hv / Hk)</code>，即 value head 0、1 共用 Q/K head 0，value head 2、3 共用 Q/K head 1，依此到 value head 30、31 共用 Q/K head 15。此 kernel 通过索引复用 Q/K，不需要先复制成 32 个物理 head。</p>
+<figure class="figure">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" role="img" aria-labelledby="head-title head-desc">
+<title id="head-title">共享 Q/K 与独立 value 状态</title><desc id="head-desc">2560 维输入经拼接投影、卷积与激活后，得到 16 个 Q/K head 和 32 个 value head。每一组 Q/K 连接两个各有独立 v、g、beta 和记忆的分支。</desc>
+<defs><marker id="head-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="none" stroke="currentColor"/></marker></defs>
+<rect class="node" x="15" y="120" width="160" height="80" rx="6"/><text x="95" y="151" text-anchor="middle"><tspan x="95">2560 维输入</tspan><tspan x="95" dy="24">QKV 拼接投影</tspan></text>
+<rect class="node" x="215" y="120" width="175" height="80" rx="6"/><text x="302" y="151" text-anchor="middle"><tspan x="302">8192 通道</tspan><tspan x="302" dy="24">短卷积 + SiLU</tspan></text>
+<rect class="node" x="435" y="20" width="180" height="80" rx="6"/><text x="525" y="50" text-anchor="middle"><tspan x="525">Q/K 各 16 × 128</tspan><tspan x="525" dy="24">取 q⁽⁰⁾、k⁽⁰⁾</tspan></text>
+<rect class="node" x="435" y="220" width="180" height="80" rx="6"/><text x="525" y="250" text-anchor="middle"><tspan x="525">V 为 32 × 128</tspan><tspan x="525" dy="24">取 v⁽⁰⁾、v⁽¹⁾</tspan></text>
+<rect class="node" x="690" y="25" width="215" height="100" rx="6"/><text x="797" y="54" text-anchor="middle"><tspan x="797">value head 0</tspan><tspan x="797" dy="24">独立 v⁽⁰⁾ / g⁽⁰⁾ / β⁽⁰⁾</tspan><tspan x="797" dy="24">独立 S⁽⁰⁾ → 输出 y⁽⁰⁾</tspan></text>
+<rect class="node" x="690" y="205" width="215" height="100" rx="6"/><text x="797" y="234" text-anchor="middle"><tspan x="797">value head 1</tspan><tspan x="797" dy="24">独立 v⁽¹⁾ / g⁽¹⁾ / β⁽¹⁾</tspan><tspan x="797" dy="24">独立 S⁽¹⁾ → 输出 y⁽¹⁾</tspan></text>
+<g class="edge" marker-end="url(#head-arrow)"><path d="M175,160 H215"/><path d="M390,150 L435,60"/><path d="M390,170 L435,260"/><path d="M615,60 L690,65"/><path d="M615,80 L690,225"/><path d="M615,240 L690,105"/><path d="M615,270 L690,275"/></g>
+</svg>
+<figcaption>只展开第 0 组 Q/K 的两个分支；g/β 由当前层输入的独立投影生成，图中省略其上游线路。其余 15 组对应同样结构。</figcaption>
+</figure>
+<p>共享的是读写方向，各分支的 value、衰减、修正强度与状态均独立，所以输出一般不同；head 也没有预先被指定为“语法头”或“语义头”。</p>
+<h3 id="capacity-cost">3.3 容量与成本的取舍</h3>
+<p>相对 Q/K/V 都为 16 个 head，保持 Q/K 为 16、把 value head 增至 32，会增加 value 输出宽度和独立状态数量，也增加 V 投影、递推和输出处理成本。相对三者都为 32，则共享 Q/K 减少了 Q/K 投影宽度、相关卷积通道和向量存储。两种比较的基线不同，不能混成“增加 value head 会减少总成本”。这说明一种复用读写方向、扩展内容通道的结构取舍；不能据此认定作者为何恰好选择 2:1，或声称该比例总能提升任务效果。</p>
+
+<h2 id="convolution">4. 短因果卷积与局部历史</h2>
+<p>“短”指窗口为 4 个 token 位置；“因果”指只读取当前和过去；“卷积”指同一套可训练权重沿序列滑动。对 QKV 投影结果 z 的一个通道 c，激活前计算为：</p>
+<pre><code>u[t,c] = w[c,0] z[t−3,c] + w[c,1] z[t−2,c]
+       + w[c,2] z[t−1,c] + w[c,3] z[t,c]
+conv[t,c] = SiLU(u[t,c])
+</code></pre>
+<p>固定通道数 C=8192，权重形状 [C,4,1]，调用 <code>conv1d(joined, weight, 1, 0, 1, C)</code> 的分组数等于通道数，因此每个通道使用自己的四个系数，只混合该通道在不同时间的值。这是逐通道（depthwise）时间卷积；通道间的特征混合已经由前面的线性投影完成，卷积本身不混合 Q/K/V 或不同 head。</p>
+<p>首次调用左侧补三个零向量；后续拼接此前三个卷积前投影向量，再做无额外 padding 的卷积。输入 [B,T+3,C]，输出 [B,T,C]。当前块结束保留拼接序列的最后三行作为 <code>state.first</code>，不是保存卷积输出，也不是保存 S。</p>
+<details id="convolution-example"><summary>两通道手算示例：输入窗口、输出与缓存更新</summary>
+<p>用人为构造的两通道向量缩小真实计算：窗口为 4，两个通道从最旧到当前的系数分别为 <code>[0.1, 0.2, 0.3, 0.4]</code> 和 <code>[0.4, 0.3, 0.2, 0.1]</code>；历史初始为三个零向量。每个 token 的卷积输入是一个向量，逐通道分别乘加，下面结果是 SiLU 前的输出：</p>
+<table>
+<thead>
+<tr>
+<th>token</th>
+<th>当前向量</th>
+<th>拼接的窗口（行是时间，列是通道）</th>
+<th>卷积输出向量</th>
+<th>保留的三行历史</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>[1, 2]</code></td>
+<td><code>[[0,0], [0,0], [0,0], [1,2]]</code></td>
+<td><code>[0.4, 0.2]</code></td>
+<td><code>[[0,0], [0,0], [1,2]]</code></td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>[2, 1]</code></td>
+<td><code>[[0,0], [0,0], [1,2], [2,1]]</code></td>
+<td><code>[1.1, 0.5]</code></td>
+<td><code>[[0,0], [1,2], [2,1]]</code></td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>[3, 0]</code></td>
+<td><code>[[0,0], [1,2], [2,1], [3,0]]</code></td>
+<td><code>[2.0, 0.8]</code></td>
+<td><code>[[1,2], [2,1], [3,0]]</code></td>
+</tr>
+<tr>
+<td>D</td>
+<td><code>[4, 1]</code></td>
+<td><code>[[1,2], [2,1], [3,0], [4,1]]</code></td>
+<td><code>[3.0, 1.2]</code></td>
+<td><code>[[2,1], [3,0], [4,1]]</code></td>
+</tr>
+</tbody>
+</table>
+<p>例如 D 的第一通道是 <code>0.1×1 + 0.2×2 + 0.3×3 + 0.4×4 = 3</code>，第二通道是 <code>0.4×2 + 0.3×1 + 0.2×0 + 0.1×1 = 1.2</code>。缓存跨调用保留的是输入向量，不是输出，也不会自行学习。真实路径先对层输入投影得到 8192 通道的 QKV，再逐通道短卷积并经过 SiLU，拆成 q/k/v 进入递推；此处仅缩小通道数以展示结构，数字不是实测值。</p>
+</details>
+<p>卷积权重不是注意力概率；某项实际贡献同时取决于权重和输入，经过后续非线性还会变化。仅观察权重不能直接解释最终预测的因果来源。</p>
+<p>分块边界例如先处理 A/B/C，再处理 D/E：第二块拼接 [A,B,C,D,E]，两个输出窗口分别为 [A,B,C,D] 与 [B,C,D,E]。块内各位置的窗口输入已知，当前卷积输出不依赖前一个卷积输出，因此可以沿位置并行计算。</p>
+
+<h2 id="recurrence">5. 门控与关联记忆递推</h2>
+<h3 id="gates">5.1 衰减与修正强度的生成</h3>
+<pre><code>a_t = in_proj_a(x_t)
+g_t = exp(−exp(A_log) · softplus(a_t + dt_bias))
+β_t = sigmoid(in_proj_b(x_t))
+</code></pre>
+<p>A_log、dt_bias 和投影矩阵是模型参数；g_t 与 β_t 是根据当前输入生成的系数，对每个 value head 各有一个数。有限精确实数下 0&lt;g_t&lt;1、0&lt;β_t&lt;1；浮点可能舍入或下溢到边界。更小的 g 更强地衰减旧状态，更大的 β 更强地修正当前 key 对应的预测。</p>
+<p>g 没有从 g_{t−1} 递推生成，也不在 kernel 内更新。调用方为整块输入算好 g，kernel 每步读取 g_t；<code>g_ += Hv</code> 只是移动到下一 token 的系数。模型训练可以更新生成 g 的参数，这与推理时推进 token 是不同层面的更新。</p>
+<h3 id="equations">5.2 每个 token 的五步计算</h3>
+<pre><code>① 衰减旧记忆：S̃_t = g_t S_{t−1}                  [Dv,Dk]
+② 读取已有预测：m_t = S̃_t k_t                    [Dv]
+③ 计算修正量：  δ_t = β_t (v_t − m_t)             [Dv]
+④ 更新记忆：    S_t = S̃_t + δ_t k_tᵀ             [Dv,Dk]
+⑤ 读取当前输出：y_t = S_t q_t                     [Dv]
+</code></pre>
+<p>m_t 表示“衰减后的记忆已经能预测出什么”，v_t 表示“本次希望记住什么”。目标与预测的差值使更新具有纠错含义；当 m_t=v_t 时，该次修正为零，但此前的衰减仍然发生。δ_t k_tᵀ 是一个外积，使修正沿当前 key 的方向写入矩阵。y_t 使用更新后的状态，包含本次写入的影响。</p>
+<p>即使 β=1，也不能一般性声称一步后 S_t k_t 必然等于 v_t：数学上新预测为 m_t + β_t(v_t−m_t)‖k_t‖²，还依赖 key 范数和数值精度。不同 key 方向也可能重叠，所以这不是互不干扰的键值字典。</p>
+<h3 id="scalar-example">5.3 一个可手算方向</h3>
+<p>取 q=k=[1,0,…]，只观察状态行的第一分量 s，递推退化为 <code>s′ = g·s + β(v−g·s)</code>，输出该行分量等于 s′。假设旧值 0.5、g=0.9、v=2、β=0.25：</p>
+<pre><code>衰减旧值： 0.5 × 0.9 = 0.45
+已有预测： 0.45
+修正量：   (2 − 0.45) × 0.25 = 0.3875
+新值/输出：0.45 + 0.3875 = 0.8375
+</code></pre>
+<p>这是实数手算示意，不是 BF16 输出逐位预期。正式小算例使用 g=0.999，测试入口为 <a href="../../tests/integration/gated_delta.cpp">gated_delta 集成测试</a>；其执行证据和误差分析保留在 <a href="fixed-model-numerical-validation.html#3-一个已验证的小问题bf16-接口不一定保留-float32-衰减">数值对照笔记</a>。</p>
+
+<h2 id="position">6. 顺序、位置与两类历史状态</h2>
+<h3 id="two-memories">6.1 短卷积与 S 的配合</h3>
+<table><thead><tr><th>维度</th><th>短因果卷积</th><th>记忆矩阵 S</th></tr></thead><tbody>
+<tr><td>历史表示</td><td>最近三个卷积前向量，按时间位置直接保存</td><td>此前多步更新积累的固定形状矩阵</td></tr>
+<tr><td>顺序来源</td><td>当前、前一个、前三个位置采用不同权重</td><td>更新操作的先后次序一般不可交换</td></tr>
+<tr><td>历史移出/遗忘</td><td>超出窗口即从此卷积缓存移出</td><td>随 g/k/β 的衰减和修正改变，可能覆盖、干扰</td></tr>
+<tr><td>直接作用</td><td>构造带局部上下文的 q/k/v</td><td>用这些 q/k/v 读写跨步记忆</td></tr>
+<tr><td>当前直接实现的时间计算</td><td>窗口输入已知，可并行计算各位置</td><td>同一状态行逐 token 递推</td></tr>
+</tbody></table>
+<p>例如卷积窗口从 [A,B,C,D] 移到 [B,C,D,E] 后，A 不再保存在该卷积缓存中，但 A 之前对 S 的影响仍可能存在。固定大小的 S 不是无损保存所有历史，不能保证从中恢复 A。这里的四位置范围是当前层卷积的直接输入范围，输入向量本身可能已经含更早上下文。</p>
+<p>顺序差异可用一个递推特例展示：k=1、g=1、β=0.5 时，s_t=0.5s_{t−1}+0.5v_t。从零开始，先输入 1 再输入 2 得到 1.25，反过来得到 1。即使没有短卷积，递推也可对顺序敏感；不是所有输入和参数下交换顺序都必然不同。短卷积也提供顺序敏感性，但它先改变当前 q/k/v，两者在数据流中串联，功能并不相同。</p>
+<h3 id="rope">6.2 embedding、RoPE 与隐式顺序的分工</h3>
+<p>当前文本实现的 embedding 只按 ID 查表并反量化，没有加位置向量；同一 ID 在不同位置的初始 embedding 相同。位置处理不一定发生在 token 编码或 embedding 相加这一步。</p>
+<table><thead><tr><th>位置</th><th>机制</th><th>作用与边界</th></tr></thead><tbody>
+<tr><td>全注意力层的 Q/K</td><td>Q/K 投影与归一化后调用 mx::fast::rope，V 不在这里旋转</td><td>按位置旋转部分成对坐标，使 Q/K 内积可依赖相对位置。256 维 head × 0.25 比例 = 64 个维度参与旋转</td></tr>
+<tr><td>全注意力的因果 mask</td><td>比较 query/key 的位置索引</td><td>限制未来位置不可见，与 RoPE 的距离相关信息职责不同</td></tr>
+<tr><td>GDN 层</td><td>短卷积 + 顺序更新 S；本路径没有调用 RoPE</td><td>能利用局部相对顺序与更新先后，不等于显式附加绝对位置编号</td></tr>
+</tbody></table>
+<p>调用方把已处理 token 数 <code>state.offset</code> 传给 attention 的 RoPE 和 mask。第一块 8 个 token 使用 0～7，下一块从 8 开始；forward 完成后按块长推进 offset。历史 K 在 RoPE 后缓存，下一块只旋转新 Q/K。GDN 层之后也可接收到前面全注意力层形成的位置相关特征。本说明限于仓库的纯文本路径，不描述多模态位置轴。</p>
+
+<h2 id="kernel">7. C++ 包装与 Metal kernel 的逐步映射</h2>
+<h3 id="wrapper">7.1 路径选择与输入契约</h3>
+<p><a href="../../src/compute/gated_delta.cpp">源码第 12～30 行</a> 先按 q dtype 分流：float32 直接使用原生 <code>mx::fast::gated_delta_update</code>；BF16 进入本文的混合精度路径；其他类型拒绝。BF16 路径要求默认设备为 GPU，再检查 rank、形状与 dtype。要求 B/T/Hk/Hv/Dk/Dv 为正，Dk 为 32 的倍数，Hv 为 Hk 的倍数，v/g/β 的 batch 和 token/head 轴与输入相符。未提供 state 则生成 float32 零状态，传入状态必须匹配 [B,Hv,Dv,Dk]。</p>
+<p><code>mx::fast::metal_kernel</code> 接收 kernel 名、输入/输出名称与 MSL 源码字符串，构造可调用操作；<code>static const auto operation</code> 避免每次重新创建该包装对象，但不同模板几何的编译和缓存由 MLX 管理，不能据此声称程序只编译一次。当前 SDK 的创建接口默认要求行连续输入，允许源码按扁平下标定位；非连续切片的布局准备由接口负责。</p>
+<h3 id="indexing">7.2 线程坐标与指针</h3>
+<pre><code>n = grid.z 的当前位置
+b_idx  = n / Hv
+hv_idx = n % Hv
+hk_idx = hv_idx / (Hv / Hk)
+dk_idx = threadgroup.x 的当前位置（0～31）
+dv_idx = grid.y 的当前位置
+n_per_t = Dk / 32
+</code></pre>
+<p>n 把 batch 和 value head 展平；dv_idx 决定状态矩阵的行；dk_idx 决定行内由当前线程负责的片段。第 i 个局部元素的列号为 <code>j=n_per_t*dk_idx+i</code>。固定 Dk=128 时，线程 0 处理列 0～3，线程 1 处理 4～7，依次到线程 31 处理 124～127。</p>
+<p>第 38～45 行将 q_/k_ 定位到当前 batch 的 hk_idx、v_/y 定位到 hv_idx，初始 token 均为本块第一个位置；状态行起点为 <code>(n*Dv+dv_idx)*Dk</code>。每个 SIMD 组合作处理一个状态行，相关输入只读，输出各自写入独立位置。</p>
+<h3 id="kernel-steps">7.3 从局部状态加载到最终写回</h3>
+<table><thead><tr><th>源码行</th><th>关键操作</th><th>计算意义</th></tr></thead><tbody>
+<tr><td>33～45</td><td>计算 batch/head/行/列分工并偏移指针</td><td>找到本协作组负责的状态行和输入向量</td></tr>
+<tr><td>46～49</td><td>将 Dk/32 个元素装入 float local_state</td><td>读取 S_in 的一部分，跨 token 循环保留于线程局部存储；不能未经编译观察断言必定全部驻留寄存器</td></tr>
+<tr><td>50～52</td><td>定位 g/β；for(t=0;t&lt;T;t++)</td><td>开始按 token 顺序推进同一行状态</td></tr>
+<tr><td>53～59</td><td>local_state *= g；累加 local_state*k；simd_sum</td><td>① 衰减；② 各线程算部分点积，再归约成当前行的 m_t</td></tr>
+<tr><td>60</td><td>delta=(v−kv_mem)*beta</td><td>③ 当前行的修正量 δ_{t,d}</td></tr>
+<tr><td>61～67</td><td>local_state += k*delta；累加 local_state*q；simd_sum</td><td>④ 更新该行；⑤ 从更新后的该行读取 y_{t,d}</td></tr>
+<tr><td>68</td><td>SIMD 组第 0 个线程将 out 转成 InT 写入 y</td><td>只写一次当前输出分量；InT 在此是 BF16</td></tr>
+<tr><td>69～74</td><td>q/k += Hk*Dk；v/y += Hv*Dv；g/β += Hv</td><td>按各张量 token 轴跨度移到下一 token；局部状态不重置</td></tr>
+<tr><td>76～78</td><td>将 local_state 写入 state_out</td><td>所有 T 步结束后保存最终状态，StT 为 float32</td></tr>
+</tbody></table>
+<p><code>simd_sum</code> 合并 32 个线程的部分和：第一处用于 key 点积，第二处用于 query 点积。不同状态行无需互相归约；每行可以独自推进到下一 token，不需要每个 token 后对整个状态矩阵做全局屏障。</p>
+<h3 id="launch">7.4 操作调用与输出</h3>
+<pre><code>输入：q,k,v,g,beta,initial,T
+输出形状：[B,T,Hv,Dv]、[B,Hv,Dv,Dk]
+输出 dtype：BF16、float32
+grid：       {32,Dv,B*Hv}
+threadgroup：{32,4,1}
+模板参数：Dk、Dv、Hk、Hv、InT=BF16、StT=float32
+</code></pre>
+<p>一个 threadgroup 有 128 个线程，按此布局形成四个 32 线程的 SIMD 组，分别处理四行。尺寸模板让编译器知道片段长度等几何；T 作为输入标量控制循环长度。第 80～82 行返回的两个数组依次为全部 token 输出 y 和最终状态 S_out；这是 MLX 操作的图构建接口，返回数组不应等同于 GPU 已同步执行完毕。</p>
+
+<h2 id="parallelism">8. 串行时间与并行计算维度</h2>
+<p>当前 kernel 的时间 T 只出现在循环中，没有成为 grid 轴。同一状态行必须使用上一步该行的更新结果，因而按时间串行；这不表示 head 之外都无法并行。</p>
+<pre><code>对同一条状态行：S₀[d,:] → S₁[d,:] → S₂[d,:] → …
+不同 batch / value head / 状态行：各自运行这样的链
+</code></pre>
+<p>按索引展开：<code>m[t,d]=Σ_j g_t*S[t−1,d,j]*k[t,j]</code>，<code>δ[t,d]=β_t*(v[t,d]−m[t,d])</code>，<code>S[t,d,j]=g_t*S[t−1,d,j]+δ[t,d]*k[t,j]</code>。第 d 行不读取其他行的旧状态，因此无需等待其他行完成本 token。</p>
+<table><thead><tr><th>轴</th><th>分工</th><th>独立性或协作</th></tr></thead><tbody>
+<tr><td>B</td><td>grid.z 的 batch 部分</td><td>不同序列持有不同状态</td></tr>
+<tr><td>Hv</td><td>grid.z 的 value head 部分</td><td>状态独立；共享只读 Q/K 不导致互相写入</td></tr>
+<tr><td>Dv</td><td>grid.y</td><td>不同状态行独立更新</td></tr>
+<tr><td>Dk</td><td>grid.x 的 32 个线程</td><td>元素更新拆分执行，点积用 simd_sum 合并</td></tr>
+<tr><td>T</td><td>同一协作组内循环</td><td>沿时间逐步递推</td></tr>
+</tbody></table>
+<p>B=1、Hv=32、Dv=128 时，有 4096 个状态行协作组；Dk=128 时，每组 32 个线程，每线程处理 4 列。这是逻辑工作量，实际并发驻留数量取决于 GPU 资源与调度。不同算法可能重写计算以改变时间执行方式，本文没有实现或评估它们；不能把当前循环泛化为所有等价计算都只能串行。</p>
+
+<h2 id="chunks">9. token 块大小、prefill 与状态续接</h2>
+<h3 id="chunk-kernel">9.1 kernel 内的 T</h3>
+<table><thead><tr><th>同一段已知序列</th><th>状态处理</th><th>直接影响</th></tr></thead><tbody>
+<tr><td>八次调用，每次 T=1</td><td>每次加载状态、更新一步、写回，再传给下次</td><td>更多操作启动和状态读写边界</td></tr>
+<tr><td>一次调用，T=8</td><td>加载一次，连续做八步，最后写回</td><td>grid 不变、循环更长；可摊薄启动和状态读写开销</td></tr>
+</tbody></table>
+<p>相同 q/k/v/g/β 和初始状态下，正确续接表达相同的数学递推，输出都是八个位置的结果，最终状态大小不随 T 增长。T 增大不会创建八条独立状态链；Q/K/V 等输入、输出和整层中间激活则随块长增加。具体性能需要测量，不能把减少调用次数直接当成已验证加速。</p>
+<h3 id="chunk-model">9.2 整层中的跨位置计算</h3>
+<p>给定一个已知输入块，输入投影、局部卷积、归一化、g/β 计算以及输出投影和 MLP 都可以处理多个位置。矩阵运算可复用权重读取和利用批量计算能力；GDN 中间的时间循环并不要求整层逐 token 调用。改变块大小也改变其他算子的运算形状，可能改变浮点归约与舍入。跨方式不应自动要求逐位相等，实际诊断见 <a href="fixed-model-numerical-validation.html#第二处验证问题跨语言误差与分块固有漂移混在了一起">完整与分块数值漂移</a>。</p>
+<h3 id="prefill-decode">9.3 已知输入与自回归生成</h3>
+<p>Prefill 的 prompt 已知，可以整段或分块输入。普通自回归 decode 的下一个新 token 需要根据上一步模型输出选择，因此通常每条序列每步输入一个新 token。增大 T 是让同一序列的状态链多走几步，增大 B 则增加独立序列的状态链，两者并行性不同；此处没有讨论预测式生成等其他方案。</p>
+<h3 id="continuation">9.4 续接所需状态</h3>
+<p>每个 GDN 层要同时保存卷积历史 <code>state.first</code> 和矩阵 <code>state.second</code>：只保留 S 无法补齐下一块的卷积窗口，只保留三个卷积输入无法重建已累积的 S。完整模型还需保存各全注意力层的 KV 与公共 offset。两种层的 <code>first/second</code> 字段含义不同；KV 随历史长度增长，GDN 两份缓存形状固定。</p>
+
+<h2 id="boundaries">10. 数值、来源与适用边界</h2>
+<p>这份 BF16 kernel 的 q/k/v/β 和输出为 BF16，g 与递推状态为 float32，局部状态和点积累加变量使用 float。输入已经具有 BF16 表示误差，输出又会转为 BF16；float32 累加不表示整个计算无误差。接近 1 的 g 及多步状态累积对精度敏感，改变 dtype、运算次序或归约方式需单独对照。</p>
+<p>float32 输入保留原生 SDK 路径；当前混合精度 Metal 路径仅定义前向，没有据此建立 BF16 递推反向。它来自固定 MLX-LM 0.32.2 内核的改编，许可与来源见 <a href="../../third_party/mlx-lm-gdn/README.md">第三方说明</a>。适配背景、失败尝试和真实模型比较统一保留在 <a href="fixed-model-numerical-validation.html">数值对照笔记</a>；本页不把历史测量重标为新验收。</p>
+<p>kernel 不接收 padding mask，本模型当前短验收也不覆盖带 padding 批量、长上下文或目标训练。公式支持某种几何、包装器接受参数、短测试通过是不同层面的事实。更长时间影响、更多 value head 或更大 token 块的效果与速度，都应在指定模型、硬件和负载下观察。</p>
+<p>继续阅读：<a href="qwen35-components-and-weight-conversion.html">模型组件与制品</a>、<a href="fixed-model-numerical-validation.html">数值诊断与证据</a>、<a href="mlx-and-model-execution.html">MLX/Metal 执行分工</a>；工程当前状态见 <a href="../../docs/status.md">仓库现状</a>。</p>
+</main>
+</body>
+</html>

@@ -3,6 +3,7 @@
 <h1 id="固定模型数值对照从执行制品到混合缓存">固定模型数值对照：从执行制品到混合缓存</h1>
 <p>这份笔记记录一次真实模型接入中，如何从分析形成假设、设计验证、解释观察并调整实现。示例使用 Qwen3.5-4B、MLX 0.32.4、MLX-LM 0.32.2 和 Apple M4 / 24 GiB。实验开始于 2026-10-27，仍在推进的验证明确标为待执行；不会把代码已写好等同于已经正确。</p>
 <p>概念背景见 <a href="mlx-and-model-execution.html">MLX、Metal 与模型执行</a>。正式模型身份、操作命令和当前完成情况分别由 <a href="../../docs/model-plan.md">模型路线</a>、<a href="../../docs/model-validation.md">短验证入口</a>、<a href="../../docs/status.md">仓库现状</a> 维护；本页解释验证思路和实验中有学习价值的发现。</p>
+<p>GDN 的计算公式、门控、head 分组与 kernel 步骤集中见 <a href="gated-delta-network.html">GDN 计算专题</a>；与本页实验结论分开维护。</p>
 <p>模型知识的整体阅读路线见 <a href="model-knowledge-guide.html">导读</a>。Qwen 的组件、模块可选性、不同任务路径与转换语义集中见 <a href="qwen35-components-and-weight-conversion.html">Qwen3.5-4B 专题</a>；本页保留这些机制在真实接入中如何被检查和诊断的实验过程。</p>
 <h2 id="1-为什么先固定身份再讨论数值">1. 为什么先固定身份，再讨论数值</h2>
 <p>模型名称只确定大致对象。执行行为还取决于具体权重 revision、量化格式、权重布局、tokenizer、聊天模板，以及计算代码版本。</p>
@@ -47,52 +48,8 @@
 <p>全注意力把当前 token 的 query 与此前各 token 的 key 比较，经因果掩码和 softmax 得到权重，再加权读取对应的 value。增量推理时，每个全注意力层保存此前的 key 和 value，以便新 token 直接读取；缓存沿序列长度增长。这里“全”指可访问此前所有位置，并非允许看到未来 token。</p>
 <p>GatedDeltaNet（GDN）使用另一种历史表示：每个头维护固定形状的递推矩阵，当前输入产生的 key、value 和门控量用来衰减并修正该矩阵，再用 query 从更新后的状态读取输出。直观上它像不断更新的关联记忆，而不是保存每个历史 token 的原始 KV；固定大小也意味着不能简单等同于逐项保留全部历史。GDN 名称中的 delta 体现按预测残差修正关联，门控控制历史保留和写入；具体计算以固定实现为准。</p>
 <p>这份模型的 GDN 路径还在递推前使用因果短卷积。卷积窗口大小为 4，因此跨块继续计算时要保留此前 3 个位置的卷积输入。故 24 个 GDN 层各有卷积历史和递推矩阵；8 个全注意力层各有 key/value 缓存。三类是按用途归类：KV 一类（含两个张量），卷积历史一类，递推矩阵一类；此外还要维护共同的序列位置。并非所有 GDN 模型都必然使用同样的卷积或状态布局。</p>
-<h4 id="逐-token-看卷积历史">逐 token 看卷积历史</h4>
-<p>用人为构造的两通道向量缩小真实计算：窗口为 4，两个通道从最旧到当前的系数分别为 <code>[0.1, 0.2, 0.3, 0.4]</code> 和 <code>[0.4, 0.3, 0.2, 0.1]</code>；历史初始为三个零向量。每个 token 的卷积输入是一个向量，逐通道分别乘加，下面结果是 SiLU 前的输出：</p>
-<table>
-<thead>
-<tr>
-<th>token</th>
-<th>当前向量</th>
-<th>拼接的窗口（行是时间，列是通道）</th>
-<th>卷积输出向量</th>
-<th>保留的三行历史</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>A</td>
-<td><code>[1, 2]</code></td>
-<td><code>[[0,0], [0,0], [0,0], [1,2]]</code></td>
-<td><code>[0.4, 0.2]</code></td>
-<td><code>[[0,0], [0,0], [1,2]]</code></td>
-</tr>
-<tr>
-<td>B</td>
-<td><code>[2, 1]</code></td>
-<td><code>[[0,0], [0,0], [1,2], [2,1]]</code></td>
-<td><code>[1.1, 0.5]</code></td>
-<td><code>[[0,0], [1,2], [2,1]]</code></td>
-</tr>
-<tr>
-<td>C</td>
-<td><code>[3, 0]</code></td>
-<td><code>[[0,0], [1,2], [2,1], [3,0]]</code></td>
-<td><code>[2.0, 0.8]</code></td>
-<td><code>[[1,2], [2,1], [3,0]]</code></td>
-</tr>
-<tr>
-<td>D</td>
-<td><code>[4, 1]</code></td>
-<td><code>[[1,2], [2,1], [3,0], [4,1]]</code></td>
-<td><code>[3.0, 1.2]</code></td>
-<td><code>[[2,1], [3,0], [4,1]]</code></td>
-</tr>
-</tbody>
-</table>
-<p>例如 D 的第一通道是 <code>0.1×1 + 0.2×2 + 0.3×3 + 0.4×4 = 3</code>，第二通道是 <code>0.4×2 + 0.3×1 + 0.2×0 + 0.1×1 = 1.2</code>。缓存跨调用保留的是输入向量，不是输出，也不会自行学习。真实路径先对层输入投影得到 8192 通道的 QKV，再逐通道短卷积并经过 SiLU，拆成 q/k/v 进入递推；此处仅缩小通道数以展示结构，数字不是实测值。</p>
-<p>窗口 4 指当前及此前最多 3 个 token 位置；缓存长度 3 不等于窗口长度，更不等于 3 个字符。token 与字符不一一对应。它只约束该次卷积直接读取的输入位置，不约束整个模型的上下文：GDN 递推状态携带更早历史，全注意力层读取此前 KV，输入向量本身也可能已含前面层的上下文。固定状态对历史有压缩和覆盖风险，但不能仅凭短窗口断言模型会遗忘特定信息；需以长上下文任务和状态观察检验。</p>
-<p>短卷积的缓存大小固定，提供局部顺序混合，但单次卷积窗口不能直接读取更早位置；更长历史还需看递推和其他层。卷积系数可以描述该通道对不同相对位置的固定线性组合，而某次实际贡献还取决于输入及后续非线性；系数不等于注意力概率，也不能单独推断最终预测的因果解释。可观察缓存、各项乘积、卷积输出并通过受控干预比较，但需将观察、解释假设和干预证据分开。</p>
+<h3 id="逐-token-看卷积历史">卷积历史的观察入口</h3>
+<p>短卷积的逐通道公式、两通道手算表、缓存更新和分块续接统一见 <a href="gated-delta-network.html#convolution">GDN 专题的局部历史</a>；<a href="gated-delta-network.html#position">顺序与位置</a>区分卷积缓存和递推矩阵。本页保留下述状态观测点及数值实验，手算示例不作为实测验收证据。</p>
 <p>先看前向的数据流，有助于把后面的观测点放回计算过程：</p>
 <pre><code class="language-text">token IDs → 量化 embedding 查表
           → [GDN 层 → GDN 层 → GDN 层 → 全注意力层] × 8
@@ -105,7 +62,7 @@ h → RMSNorm → gated MLP      → 加回 h
 </code></pre>
 <p>共享 embedding 权重是说输入查表与输出投影使用同一份参数，不是说两次计算相同：前者按 token ID 取出行，后者把 hidden 与整个词表权重相乘。</p>
 <p>阅读固定参考实现时，还要分别追踪各张量的形状。全注意力的 head dimension 为 256，GDN 的 key dimension 为 128，不能因为都叫“head dim”就复用一个配置值。全注意力的 Q 投影同时生成 query 与输出 gate：它先重排成 <code>[batch, tokens, heads, 2 × head_dim]</code>，再在最后一维拆分；直接把未重排的扁平投影分成前后两半，会改变不同 head 的数据归属。这是源码分析得到的实现风险，不是本次已经触发并测得的模型故障。</p>
-<p>这里的维度是单个向量含多少个数，而 head 数量是并行的向量组数：固定模型全注意力的 Q 为 <code>[batch, tokens, 16, 256]</code>、K/V 为 <code>[batch, tokens, 4, 256]</code>（转置前），每个 query head 对应共享的 KV head；256 是每个 Q/K/V 向量的长度。GDN 卷积后 Q/K 为 <code>[batch, tokens, 16, 128]</code>，V 为 <code>[batch, tokens, 32, 128]</code>：key dimension 128 是每个 Q/K 的长度，value dimension 128 是每个 V 的长度；二者恰好相等，不是概念上必须相等。GDN 对应 Q/K 头扩展到 value 头进行计算，其每头递推状态含 value 与 key 两条轴，当前形状 <code>[batch, 32, 128, 128]</code>。两个层使用不同投影和配置，隐藏维度 2560 也不必等于头数乘单头维度。</p>
+<p>这里的维度是单个向量含多少个数，而 head 数量是并行的向量组数：固定模型全注意力的 Q 为 <code>[batch, tokens, 16, 256]</code>、K/V 为 <code>[batch, tokens, 4, 256]</code>（转置前），每个 query head 对应共享的 KV head；256 是每个 Q/K/V 向量的长度。GDN 卷积后 Q/K 为 <code>[batch, tokens, 16, 128]</code>，V 为 <code>[batch, tokens, 32, 128]</code>：key dimension 128 是每个 Q/K 的长度，value dimension 128 是每个 V 的长度；二者恰好相等，不是概念上必须相等。GDN 按分组映射复用 Q/K 供 value head 计算（不要求物理复制），其每头递推状态含 value 与 key 两条轴，当前形状 <code>[batch, 32, 128, 128]</code>。两个层使用不同投影和配置，隐藏维度 2560 也不必等于头数乘单头维度。</p>
 <table>
 <thead>
 <tr>
