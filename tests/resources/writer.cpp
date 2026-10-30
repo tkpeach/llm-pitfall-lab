@@ -1,5 +1,5 @@
 // 验证轻量文件会话的相对路径、防覆盖发布和失败清理。
-#include "resources/writer.hpp"
+#include "storage/writer.hpp"
 #include <filesystem>
 #include <fstream>
 #include <print>
@@ -28,10 +28,10 @@ int main() {
   try {
     fs::create_directory(root / "existing");
     std::ofstream(root / "existing/value") << "user";
-    auto started = lab::resources::WriteSession::begin(root);
+    auto started = lab::storage::WriteSession::begin(root);
     require(started.has_value(), "cannot begin write session");
     auto writer = std::move(*started);
-    require(lab::resources::WriteSession::begin(root).has_value(),
+    require(lab::storage::WriteSession::begin(root).has_value(),
             "concurrent session unexpectedly blocked");
     require(writer.ensure_directory("existing").has_value(), "cannot reuse existing directory");
     require(writer.create_directory("stage").has_value(), "cannot create stage");
@@ -43,16 +43,16 @@ int main() {
 
     fs::create_directory(root / "outside");
     fs::create_directory_symlink(root / "outside", root / "jump");
-    auto paths = lab::resources::WriteSession::begin(root);
+    auto paths = lab::storage::WriteSession::begin(root);
     require(paths.has_value(), "cannot begin path test session");
     for (const auto &unsafe :
          {fs::path("../escape"), fs::path("/absolute"), fs::path("jump/escape")}) {
-      auto attempt = lab::resources::WriteSession::begin(root);
+      auto attempt = lab::storage::WriteSession::begin(root);
       require(attempt && !attempt->create_directory(unsafe), "unsafe controlled path accepted");
     }
     require(!fs::exists(root / "outside/escape"), "followed directory symlink");
 
-    auto publication = lab::resources::WriteSession::begin(root);
+    auto publication = lab::storage::WriteSession::begin(root);
     require(publication.has_value(), "cannot begin publication session");
     auto publisher = std::move(*publication);
     require(publisher.create_directory("publish-stage") &&

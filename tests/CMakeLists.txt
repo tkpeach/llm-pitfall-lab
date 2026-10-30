@@ -44,13 +44,15 @@ add_test(NAME checks.dataset_failure_cases COMMAND "${Python3_EXECUTABLE}"
 set_tests_properties(task.dataset checks.dataset_failure_cases PROPERTIES LABELS "host")
 add_executable(lab_gpu_smoke integration/gpu_smoke.cpp)
 target_include_directories(lab_gpu_smoke PRIVATE "${PROJECT_BINARY_DIR}/generated")
-target_link_libraries(lab_gpu_smoke PRIVATE lab_compute mlx)
+target_link_libraries(lab_gpu_smoke PRIVATE lab_compute)
 target_compile_options(lab_gpu_smoke PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(lab_gpu_smoke PROPERTIES
   BUILD_RPATH "${LAB_MLX_ROOT}/lib"
   RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
 add_test(NAME project.docs COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/checks/check_project.py" docs --root "${PROJECT_SOURCE_DIR}")
+add_test(NAME project.evidence COMMAND "${Python3_EXECUTABLE}"
+  "${PROJECT_SOURCE_DIR}/tests/checks/check_project.py" evidence --root "${PROJECT_SOURCE_DIR}")
 add_test(NAME project.build_boundary COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/checks/check_project.py" build --root "${PROJECT_SOURCE_DIR}"
   --build "${PROJECT_BINARY_DIR}" --binary "$<TARGET_FILE:pitfall-lab>"
@@ -79,7 +81,7 @@ add_executable(lab_training_lifecycle integration/training_lifecycle.cpp)
 target_include_directories(lab_training_lifecycle PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/third_party/nlohmann/include"
   "${PROJECT_BINARY_DIR}/generated")
-target_link_libraries(lab_training_lifecycle PRIVATE lab_compute lab_checkpoint lab_runner mlx)
+target_link_libraries(lab_training_lifecycle PRIVATE lab_compute lab_checkpoint lab_runner)
 target_compile_options(lab_training_lifecycle PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(lab_training_lifecycle PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/lib")
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/test-work/training-lifecycle")
@@ -88,7 +90,7 @@ add_test(NAME training.lifecycle COMMAND "${Python3_EXECUTABLE}"
   --binary "$<TARGET_FILE:lab_training_lifecycle>")
 set_tests_properties(training.lifecycle PROPERTIES LABELS "gpu" RUN_SERIAL TRUE
   WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/test-work/training-lifecycle")
-set_tests_properties(project.docs project.build_boundary dependencies.sdk dependencies.lock
+set_tests_properties(project.docs project.evidence project.build_boundary dependencies.sdk dependencies.lock
   checks.failure_cases cli.contract PROPERTIES LABELS "host")
 get_property(lab_tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${lab_tests} PROPERTIES TIMEOUT 60)
@@ -100,11 +102,26 @@ set_tests_properties(training.driver_cleanup PROPERTIES LABELS "host" TIMEOUT 15
 set_tests_properties(training.lifecycle PROPERTIES TIMEOUT 120)
 
 add_executable(lab_gated_delta integration/gated_delta.cpp)
-target_link_libraries(lab_gated_delta PRIVATE lab_compute mlx)
+target_link_libraries(lab_gated_delta PRIVATE lab_compute)
 target_compile_options(lab_gated_delta PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(lab_gated_delta PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/lib")
 add_test(NAME compute.gated_delta COMMAND "$<TARGET_FILE:lab_gated_delta>")
 set_tests_properties(compute.gated_delta PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 60)
+
+add_executable(lab_compute_tensor integration/compute_tensor.cpp)
+target_include_directories(lab_compute_tensor PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(lab_compute_tensor PRIVATE lab_compute)
+target_compile_options(lab_compute_tensor PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(lab_compute_tensor PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/lib")
+add_test(NAME compute.tensor COMMAND "$<TARGET_FILE:lab_compute_tensor>")
+set_tests_properties(compute.tensor PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 60)
+
+add_executable(lab_compute_public_headers integration/public_headers.cpp)
+target_include_directories(lab_compute_public_headers PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(lab_compute_public_headers PRIVATE lab_model)
+target_compile_options(lab_compute_public_headers PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME compute.public_headers COMMAND "$<TARGET_FILE:lab_compute_public_headers>")
+set_tests_properties(compute.public_headers PROPERTIES LABELS "host")
 
 add_executable(lab_qwen35_config model/config.cpp)
 target_include_directories(lab_qwen35_config PRIVATE "${PROJECT_SOURCE_DIR}/third_party/nlohmann/include")
@@ -113,6 +130,16 @@ set_target_properties(lab_qwen35_config PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/
 add_test(NAME model.config COMMAND "$<TARGET_FILE:lab_qwen35_config>"
   "${PROJECT_SOURCE_DIR}/fixtures/qwen35-4b/config.json")
 set_tests_properties(model.config PROPERTIES LABELS "host" TIMEOUT 30)
+
+add_executable(lab_qwen35_state model/state.cpp)
+target_include_directories(lab_qwen35_state PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/third_party/nlohmann/include")
+target_link_libraries(lab_qwen35_state PRIVATE lab_model)
+target_compile_options(lab_qwen35_state PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(lab_qwen35_state PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/lib")
+add_test(NAME model.state COMMAND "$<TARGET_FILE:lab_qwen35_state>"
+  "${PROJECT_SOURCE_DIR}/fixtures/qwen35-4b/config.json")
+set_tests_properties(model.state PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 60)
 
 add_test(NAME checks.model_preparation COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/checks/test_model_preparation.py")

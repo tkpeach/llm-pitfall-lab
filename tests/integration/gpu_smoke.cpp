@@ -1,14 +1,13 @@
-// 用固定解析参考检验正式 GPU 初始化后的微型前向/反向链路，失败通过退出码报告。
-// 数值样例、容差和观测属于测试，不进入产品初始化，也不替代目标模型验收。
-
+// Fixed analytic reference for the public Tensor forward/gradient path on the selected GPU.
 #include "compute/mlx_runtime.hpp"
+#include "compute/tensor.hpp"
 #include "lab_build_info.hpp"
 
-#include <mlx/mlx.h>
-
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
-#include <functional>
+#include <limits>
 #include <print>
 #include <stdexcept>
 
@@ -19,25 +18,32 @@ int main() {
       std::println(stderr, "GPU initialization failed: {}", runtime.error());
       return 1;
     }
-    namespace mx = mlx::core;
-    if (!(mx::default_device() == mx::Device::gpu)) {
-      throw std::runtime_error("Runtime did not select the GPU");
-    }
-    mx::reset_peak_memory();
-    const auto x = mx::array({1.f, 2.f, 3.f, 4.f, 5.f, 6.f}, {2, 3});
-    const auto w = mx::array({1.f, 2.f, 3.f, 4.f, 5.f, 6.f}, {3, 2});
-    const auto expected_y = mx::array({22.f, 28.f, 49.f, 64.f}, {2, 2});
-    const auto expected_g = mx::array({109.f, 142.f, 144.5f, 188.f, 180.f, 234.f}, {3, 2});
-    const std::function<mx::array(const mx::array &)> loss = [&](const auto &weights) {
-      return mx::mean(mx::square(mx::matmul(x, weights)));
+    using namespace lab::compute;
+    reset_peak_memory();
+    const std::array<float, 6> x_values{1.f, 2.f, 3.f, 4.f, 5.f, 6.f};
+    const std::array<float, 6> weight_values{1.f, 2.f, 3.f, 4.f, 5.f, 6.f};
+    const auto x = from_f32(x_values, {2, 3});
+    const auto weights = from_f32(weight_values, {3, 2});
+    const auto objective = [x](std::span<const Tensor> parameters) {
+      return mean(square(matmul(x, parameters[0])));
     };
-    const auto y = mx::matmul(x, w);
-    const auto gradient = mx::grad(loss)(w);
-    const auto y_error = mx::max(mx::abs(y - expected_y));
-    const auto g_error = mx::max(mx::abs(gradient - expected_g));
-    mx::eval(y_error, g_error);
-    const auto forward_error = y_error.item<float>();
-    const auto gradient_error = g_error.item<float>();
+    const auto y = matmul(x, weights);
+    const std::array<Tensor, 1> parameters{weights};
+    const auto differentiated = value_and_grad(objective, {0})(parameters);
+    const std::array<float, 4> expected_y{22.f, 28.f, 49.f, 64.f};
+    const std::array<float, 6> expected_g{109.f, 142.f, 144.5f, 188.f, 180.f, 234.f};
+    auto max_error = [](const std::vector<float> &actual, auto expected) {
+      if (actual.size() != expected.size()) {
+        return std::numeric_limits<float>::infinity();
+      }
+      float error = 0.f;
+      for (std::size_t i = 0; i < actual.size(); ++i) {
+        error = std::max(error, std::abs(actual[i] - expected[i]));
+      }
+      return error;
+    };
+    const auto forward_error = max_error(read_f32(y), expected_y);
+    const auto gradient_error = max_error(read_f32(differentiated.gradients.at(0)), expected_g);
     constexpr auto tolerance = 1e-5f;
     if (!std::isfinite(forward_error) || !std::isfinite(gradient_error) ||
         forward_error > tolerance || gradient_error > tolerance) {
@@ -50,7 +56,7 @@ int main() {
                  __cplusplus,
                  forward_error,
                  gradient_error,
-                 mx::get_peak_memory());
+                 peak_memory());
     return 0;
   } catch (const std::exception &error) {
     std::println(stderr, "GPU smoke test failed: {}", error.what());

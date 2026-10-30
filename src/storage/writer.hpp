@@ -1,4 +1,4 @@
-// 提供检查点暂存目录、文件写入和不覆盖发布的轻量流程；磁盘盘点由阶段性 preflight 负责。
+// 提供检查点暂存目录、文件写入和不覆盖发布；资源预检由 resources 模块负责。
 #pragma once
 #include <expected>
 #include <filesystem>
@@ -7,7 +7,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lab::resources {
+namespace lab::storage {
 class WriteSession {
   struct Impl;
   std::unique_ptr<Impl> impl_;
@@ -34,4 +34,4 @@ public:
   // 只清理本会话创建且身份未变的目录，不删除先前运行或用户已有目录。
   void discard_directory(const std::filesystem::path &relative) noexcept;
 };
-} // namespace lab::resources
+} // namespace lab::storage

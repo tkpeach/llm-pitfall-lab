@@ -2,6 +2,7 @@
 #include "compute/mlx_runtime.hpp"
 #include "model/qwen35.hpp"
 #include "resources/preflight.hpp"
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -9,7 +10,7 @@
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <sys/resource.h>
-namespace mx = mlx::core;
+namespace mx = lab::compute;
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 using Clock = std::chrono::steady_clock;
@@ -55,7 +56,7 @@ int main(int argc, char **argv) {
     auto state = model.make_state();
     lab::model::TensorMap observations;
     const bool diagnostic = std::getenv("LAB_D4_DIAGNOSTIC") != nullptr;
-    const lab::model::Observer observe = [&](std::string_view name, const mx::array &value) {
+    const lab::model::Observer observe = [&](std::string_view name, const mx::Tensor &value) {
       const bool layer_output =
           name.starts_with("layer.") && name.find('.', 6) == std::string_view::npos;
       if (name == "embedding" || name == "final_hidden" || layer_output ||
@@ -63,7 +64,7 @@ int main(int argc, char **argv) {
         observations.insert_or_assign(std::string(name), value);
       }
     };
-    std::vector<mx::array> parts;
+    std::vector<mx::Tensor> parts;
     auto forward_start = Clock::now();
     const int size = static_cast<int>(tokens.size());
     for (int begin = 0; begin < size;) {
@@ -73,7 +74,7 @@ int main(int argc, char **argv) {
                                     chunk == 0 ? observe : lab::model::Observer{}));
       // Establish the same materialized boundary for every chunk.
       auto cache = model.state_tensors(state);
-      std::vector<mx::array> pending{parts.back()};
+      std::vector<mx::Tensor> pending{parts.back()};
       for (auto &[name, tensor] : cache) {
         (void)name;
         pending.push_back(tensor);
@@ -89,23 +90,23 @@ int main(int argc, char **argv) {
     const double prefill_seconds =
         std::chrono::duration<double>(Clock::now() - forward_start).count();
     std::vector<int> generated;
-    auto next = mx::take(logits, size - 1, 1);
+    auto next = mx::slice(logits, 1, size - 1, size);
     for (int n = 0; n < generation_steps; ++n) {
-      const int id = mx::argmax(next, -1).item<int>();
+      const int id = mx::read_i32(mx::argmax(next, -1)).front();
       generated.push_back(id);
       if (id == 248044 || id == 248046) {
         break;
       }
       next = model.forward({id}, state);
-      mx::eval(next);
+      const std::array<mx::Tensor, 1> next_value{next};
+      mx::eval(next_value);
     }
     if (!generated.empty()) {
-      observations.insert_or_assign(
-          "generated",
-          mx::array(generated.data(), {static_cast<int>(generated.size())}, mx::int32));
+      observations.insert_or_assign("generated",
+                                    mx::from_i32(generated, {static_cast<int>(generated.size())}));
     }
     fs::create_directories(output.parent_path());
-    mx::save_safetensors(output.string(), observations);
+    mx::save_tensors(output.string(), observations);
     struct rusage usage{};
     getrusage(RUSAGE_SELF, &usage);
     Json report{{"device", runtime->device_name},
@@ -113,7 +114,7 @@ int main(int argc, char **argv) {
                 {"chunk", chunk},
                 {"prefill_seconds", prefill_seconds},
                 {"total_seconds", std::chrono::duration<double>(Clock::now() - started).count()},
-                {"mlx_peak_bytes", mx::get_peak_memory()},
+                {"mlx_peak_bytes", mx::peak_memory()},
                 {"max_rss_bytes", usage.ru_maxrss},
                 {"generated", generated},
                 {"final_offset", state.offset}};

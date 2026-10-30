@@ -31,6 +31,7 @@ cmake --build runs/cpp-feasibility/build -j 2
 
 - `probe.cpp`：原生 C++ 计算、量化 LoRA、小型 Adam 更新、原子检查点、信号暂停和恢复。
 - `validate.py`：参考实现与梯度对照、有限差分、跨进程一致性和错误路径。
+- `project_tensor_probe.cpp`：C++23 不透明句柄实验；同一个 Tensor 回调经 MLX compile 使用两组不同输入，输出分别为 42.25 和 5.3125；Tensor 回调自动微分得到三项非零梯度，句柄复制不触发宿主读取，显式 safetensors 往返保留 RNG key 并复现随机输出。此探针只覆盖有限实验接口。
 - `evidence/result.json`：2026-10-22 最终成功报告，含源码、动态库和二进制摘要，完整检查结果与进程输出。
 - `evidence/after-organization.json`：目录整理、移除 Python 应用入口并改为读取统一资源配置后的复现报告；65 项检查再次通过。
 - `evidence/initial-failure.json`：首次检查点路径失败的摘要；原始完整记录仍在本机 `runs/`。

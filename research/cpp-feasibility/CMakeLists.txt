@@ -22,3 +22,8 @@ add_executable(cpp_probe probe.cpp)
 target_compile_features(cpp_probe PRIVATE cxx_std_17)
 target_compile_options(cpp_probe PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(cpp_probe PRIVATE mlx)
+
+add_executable(project_tensor_probe project_tensor_probe.cpp)
+target_compile_features(project_tensor_probe PRIVATE cxx_std_23)
+target_compile_options(project_tensor_probe PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(project_tensor_probe PRIVATE mlx)

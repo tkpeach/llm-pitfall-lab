@@ -1,33 +1,47 @@
-// 固定 Qwen3.5-4B 语言模型：量化权重加载、前向与独立请求的混合缓存。
+// Fixed Qwen3.5-4B language model, expressed through the project compute interface.
 #pragma once
+
+#include "compute/tensor.hpp"
+
 #include <filesystem>
 #include <functional>
-#include <mlx/mlx.h>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_map>
+#include <variant>
 #include <vector>
 
 namespace lab::model {
+
 struct Qwen35Config {
   int hidden, intermediate, layers, heads, kv_heads, head_dim, vocab;
   int key_heads, value_heads, key_dim, value_dim, conv_kernel, attention_interval, max_positions;
   float eps, rope_base, rotary_factor;
+
   static Qwen35Config parse(const std::string &json);
 };
 
-struct LayerState {
-  std::optional<mlx::core::array> first, second;
+struct AttentionState {
+  std::optional<compute::Tensor> keys;
+  std::optional<compute::Tensor> values;
 };
+
+struct DeltaState {
+  std::optional<compute::Tensor> conv_history;
+  std::optional<compute::Tensor> recurrent;
+};
+
+using LayerState = std::variant<AttentionState, DeltaState>;
 
 struct Qwen35State {
   int offset = 0;
   std::vector<LayerState> layers;
 };
 
-using TensorMap = std::unordered_map<std::string, mlx::core::array>;
-using Observer = std::function<void(std::string_view, const mlx::core::array &)>;
+void validate_state(const Qwen35Config &config, int offset, const std::vector<LayerState> &layers);
+
+using TensorMap = compute::TensorMap;
+using Observer = std::function<void(std::string_view, const compute::Tensor &)>;
 
 class Qwen35 {
 public:
@@ -38,19 +52,20 @@ public:
   }
 
   Qwen35State make_state() const;
-  // Nonempty token IDs for one unpadded text request. State belongs to that request.
-  mlx::core::array
+  compute::Tensor
   forward(const std::vector<int> &tokens, Qwen35State &state, const Observer &observer = {}) const;
   TensorMap state_tensors(const Qwen35State &state) const;
 
 private:
   Qwen35Config config_;
   TensorMap weights_;
-  mlx::core::array linear(const mlx::core::array &x, const std::string &name) const;
-  mlx::core::array norm(const mlx::core::array &x, const std::string &name) const;
-  mlx::core::array
-  attention(const mlx::core::array &x, int layer, int offset, LayerState &state) const;
-  mlx::core::array
-  delta(const mlx::core::array &x, int layer, LayerState &state, const Observer &observer) const;
+
+  compute::Tensor linear(const compute::Tensor &input, const std::string &name) const;
+  compute::Tensor norm(const compute::Tensor &input, const std::string &name) const;
+  compute::Tensor
+  attention(const compute::Tensor &input, int layer, int offset, AttentionState &state) const;
+  compute::Tensor
+  delta(const compute::Tensor &input, int layer, DeltaState &state, const Observer &observer) const;
 };
+
 } // namespace lab::model

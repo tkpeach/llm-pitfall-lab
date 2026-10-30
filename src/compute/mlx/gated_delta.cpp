@@ -1,22 +1,33 @@
-// 混合精度 GDN 前向接入：直接保留 BF16 输入与 float32 gate/state。
-// Metal recurrence adapted from MLX-LM 0.32.2, Copyright © 2025 Apple Inc.
-// MIT permission notice and source provenance: third_party/mlx-lm-gdn/{LICENSE,README.md}.
+// Mixed-precision GDN implementation; BF16 uses the attributed forward-only Metal kernel.
 #include "compute/gated_delta.hpp"
+#include "compute/mlx/tensor_access.hpp"
+
 #include <stdexcept>
+#include <utility>
 
 namespace lab::compute {
 namespace mx = mlx::core;
 
-std::vector<mx::array> gated_delta(const mx::array &q,
-                                   const mx::array &k,
-                                   const mx::array &v,
-                                   const mx::array &g,
-                                   const mx::array &beta,
-                                   const std::optional<mx::array> &state) {
-  // Preserve the established native float32 route. The BF16 mixed-precision
-  // contract needs both float32 decay and the reference reduction order.
+GatedDeltaResult gated_delta(const Tensor &query,
+                             const Tensor &key,
+                             const Tensor &value,
+                             const Tensor &decay,
+                             const Tensor &beta,
+                             const std::optional<Tensor> &recurrent_state) {
+  const auto &q = TransformAccess::native(query);
+  const auto &k = TransformAccess::native(key);
+  const auto &v = TransformAccess::native(value);
+  const auto &g = TransformAccess::native(decay);
+  const auto &b = TransformAccess::native(beta);
+
+  // Preserve the established native float32 route and its gradient behavior.
   if (q.dtype() == mx::float32) {
-    return mx::fast::gated_delta_update(q, k, v, g, beta, state);
+    std::optional<mx::array> state;
+    if (recurrent_state) {
+      state = TransformAccess::native(*recurrent_state);
+    }
+    const auto result = mx::fast::gated_delta_update(q, k, v, g, b, state);
+    return {TransformAccess::wrap(result[0]), TransformAccess::wrap(result[1])};
   }
   if (q.dtype() != mx::bfloat16) {
     throw std::invalid_argument("GDN supports float32 or mixed BF16 inputs only");
@@ -25,19 +36,23 @@ std::vector<mx::array> gated_delta(const mx::array &q,
     throw std::runtime_error("mixed-precision GDN requires the GPU");
   }
   if (q.ndim() != 4 || k.shape() != q.shape() || v.ndim() != 4 || g.ndim() != 3 ||
-      beta.shape() != g.shape()) {
+      b.shape() != g.shape()) {
     throw std::invalid_argument("invalid mixed-precision GDN ranks/shapes");
   }
-  const int B = q.shape(0), T = q.shape(1), Hk = q.shape(2), Dk = q.shape(3), Hv = v.shape(2),
-            Dv = v.shape(3);
-  if (B <= 0 || T <= 0 || Hk <= 0 || Dk <= 0 || Dk % 32 || Hv <= 0 || Hv % Hk || Dv <= 0 ||
-      v.shape(0) != B || v.shape(1) != T || g.shape() != mx::Shape{B, T, Hv} ||
+  const int batch = q.shape(0), time = q.shape(1), key_heads = q.shape(2), key_dim = q.shape(3),
+            value_heads = v.shape(2), value_dim = v.shape(3);
+  if (batch <= 0 || time <= 0 || key_heads <= 0 || key_dim <= 0 || key_dim % 32 ||
+      value_heads <= 0 || value_heads % key_heads || value_dim <= 0 || v.shape(0) != batch ||
+      v.shape(1) != time || g.shape() != mx::Shape{batch, time, value_heads} ||
       k.dtype() != mx::bfloat16 || v.dtype() != mx::bfloat16 || g.dtype() != mx::float32 ||
-      beta.dtype() != mx::bfloat16) {
+      b.dtype() != mx::bfloat16) {
     throw std::invalid_argument("unsupported mixed-precision GDN geometry or dtype");
   }
-  auto initial = state ? *state : mx::zeros({B, Hv, Dv, Dk}, mx::float32);
-  if (initial.shape() != mx::Shape{B, Hv, Dv, Dk} || initial.dtype() != mx::float32) {
+
+  auto initial = recurrent_state ? TransformAccess::native(*recurrent_state)
+                                 : mx::zeros({batch, value_heads, value_dim, key_dim}, mx::float32);
+  if (initial.shape() != mx::Shape{batch, value_heads, value_dim, key_dim} ||
+      initial.dtype() != mx::float32) {
     throw std::invalid_argument("invalid float32 GDN recurrent state");
   }
   static const auto operation =
@@ -92,15 +107,22 @@ std::vector<mx::array> gated_delta(const mx::array &q,
       o_state[n_per_t * dk_idx + i] = static_cast<StT>(local_state[i]);
     }
 )MSL");
-  return operation(
-      {q, k, v, g, beta, initial, mx::array(T)},
-      {{B, T, Hv, Dv}, {B, Hv, Dv, Dk}},
-      {q.dtype(), mx::float32},
-      {32, Dv, B * Hv},
-      {32, 4, 1},
-      {{"Dk", Dk}, {"Dv", Dv}, {"Hk", Hk}, {"Hv", Hv}, {"InT", q.dtype()}, {"StT", mx::float32}},
-      std::nullopt,
-      false,
-      {});
+  auto result =
+      operation({q, k, v, g, b, initial, mx::array(time)},
+                {{batch, time, value_heads, value_dim}, {batch, value_heads, value_dim, key_dim}},
+                {q.dtype(), mx::float32},
+                {32, value_dim, batch * value_heads},
+                {32, 4, 1},
+                {{"Dk", key_dim},
+                 {"Dv", value_dim},
+                 {"Hk", key_heads},
+                 {"Hv", value_heads},
+                 {"InT", q.dtype()},
+                 {"StT", mx::float32}},
+                std::nullopt,
+                false,
+                {});
+  return {TransformAccess::wrap(std::move(result[0])), TransformAccess::wrap(std::move(result[1]))};
 }
+
 } // namespace lab::compute

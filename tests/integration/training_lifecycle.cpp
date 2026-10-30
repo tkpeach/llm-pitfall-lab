@@ -1,12 +1,13 @@
 // 用确定性小型 LoRA/Adam 更新验证安全边界暂停、检查点恢复和完整状态续接。
 #include "checkpoint/store.hpp"
 #include "compute/mlx_runtime.hpp"
+#include "compute/tensor.hpp"
 #include "lab_build_info.hpp"
 #include "runner/control.hpp"
 
-#include <mlx/mlx.h>
 #include <nlohmann/json.hpp>
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -20,9 +21,9 @@
 #include <vector>
 
 namespace {
-namespace mx = mlx::core;
+namespace mx = lab::compute;
 namespace fs = std::filesystem;
-using Tensors = std::unordered_map<std::string, mx::array>;
+using Tensors = mx::TensorMap;
 using Json = nlohmann::json;
 
 const lab::checkpoint::Identity identity{
@@ -31,26 +32,40 @@ const lab::resources::Policy policy{1024ULL * 1024 * 1024, 800ULL * 1024 * 1024,
 
 Tensors initial_state() {
   Tensors state;
-  state.emplace("a", mx::random::normal({256, 4}, mx::float32, 0.f, 0.02f, mx::random::key(12)));
-  state.emplace("b", mx::zeros({4, 128}));
+  state.emplace("a", mx::random_normal({256, 4}, mx::random_key(12), 0.f, 0.02f));
+  state.emplace("b", mx::zeros({4, 128}, mx::DType::float32));
   for (const auto *name : {"ma", "va", "mb", "vb"}) {
     state.emplace(
-        name, mx::zeros(std::string_view(name)[1] == 'a' ? mx::Shape{256, 4} : mx::Shape{4, 128}));
+        name,
+        mx::zeros(std::string_view(name)[1] == 'a' ? mx::Shape{256, 4} : mx::Shape{4, 128},
+                  mx::DType::float32));
   }
-  state.emplace("rng_key", mx::random::key(42));
-  state.emplace("losses", mx::zeros({0}));
-  state.emplace("sample_ids", mx::zeros({0}, mx::int32));
+  state.emplace("rng_key", mx::random_key(42));
+  state.emplace("losses", mx::zeros({0}, mx::DType::float32));
+  state.emplace("sample_ids", mx::zeros({0}, mx::DType::int32));
   return state;
 }
 
-std::vector<mx::array> frozen_weights() {
-  return mx::quantize(
-      mx::random::normal({128, 256}, mx::float32, 0.f, 0.05f, mx::random::key(7)), 64, 4);
+mx::QuantizedWeights frozen_weights() {
+  return mx::quantize(mx::random_normal({128, 256}, mx::random_key(7), 0.f, 0.05f), 64, 4);
+}
+
+std::size_t element_count(const mx::Tensor &tensor) {
+  std::size_t count = 1;
+  for (const auto dimension : tensor.shape()) {
+    count *= static_cast<std::size_t>(dimension);
+  }
+  return count;
+}
+
+mx::Tensor key_at(const mx::Tensor &keys, std::int32_t index) {
+  const std::array<std::int32_t, 1> index_value{index};
+  return mx::take(keys, mx::from_i32(index_value, {}), 0);
 }
 
 void save_state(const fs::path &file, const Tensors &state) {
   fs::create_directories(file.parent_path());
-  mx::save_safetensors(file.string(), state);
+  mx::save_tensors(file.string(), state);
 }
 
 void publish_checkpoint(const fs::path &root, std::string name, const Tensors &state, int step) {
@@ -81,16 +96,15 @@ std::pair<Tensors, int> load_checkpoint(const fs::path &root, std::string_view n
       control.at("optimizer_step").get<int>() != step) {
     throw std::runtime_error("checkpoint progress fields disagree");
   }
-  auto tensors =
-      mx::load_safetensors((loaded->directory / "training_state.safetensors").string()).first;
+  auto tensors = mx::load_tensors((loaded->directory / "training_state.safetensors").string());
   for (const auto *required :
        {"a", "b", "ma", "va", "mb", "vb", "rng_key", "losses", "sample_ids"}) {
     if (!tensors.contains(required)) {
       throw std::runtime_error(std::string("checkpoint tensor missing: ") + required);
     }
   }
-  if (tensors.at("sample_ids").size() != static_cast<std::size_t>(step) ||
-      tensors.at("losses").size() != static_cast<std::size_t>(step)) {
+  if (element_count(tensors.at("sample_ids")) != static_cast<std::size_t>(step) ||
+      element_count(tensors.at("losses")) != static_cast<std::size_t>(step)) {
     throw std::runtime_error("checkpoint tensor progress differs from control state");
   }
   return {std::move(tensors), step};
@@ -110,35 +124,40 @@ lab::runner::RunResult train(Tensors &state,
       static_cast<std::uint64_t>(step),
       static_cast<std::uint64_t>(total_steps),
       [&]() -> std::expected<void, std::string> {
-        const auto keys = mx::random::split(state.at("rng_key"), 3);
-        state.at("rng_key") = mx::take(keys, 0, 0);
-        const auto sample = mx::random::randint(0, 17, {1}, mx::int32, mx::take(keys, 1, 0));
-        const auto x = mx::random::normal({4, 256}, mx::float32, mx::take(keys, 2, 0)) +
-                       mx::astype(sample, mx::float32) * mx::array(0.01f);
-        const std::function<mx::array(const std::vector<mx::array> &)> loss = [&](const auto &p) {
-          const auto y = mx::quantized_matmul(x, weights[0], weights[1], weights[2], true, 64, 4) +
-                         mx::matmul(mx::matmul(x, p[0]), p[1]) * mx::array(0.25f);
-          return mx::mean(mx::square(y - mx::array(0.1f)));
+        const auto keys = mx::random_split(state.at("rng_key"), 3);
+        state.at("rng_key") = key_at(keys, 0);
+        const auto sample = mx::random_int(0, 17, {1}, key_at(keys, 1));
+        const auto x = mx::random_normal({4, 256}, key_at(keys, 2)) +
+                       mx::cast(sample, mx::DType::float32) * mx::scalar_f32(0.01f);
+        const auto loss = [&](std::span<const mx::Tensor> parameters) {
+          const auto y =
+              mx::quantized_matmul(
+                  x, weights.packed_weight, weights.scales, weights.biases, true, 64, 4) +
+              mx::matmul(mx::matmul(x, parameters[0]), parameters[1]) * mx::scalar_f32(0.25f);
+          return mx::mean(mx::square(y - mx::scalar_f32(0.1f)));
         };
-        const auto result = mx::value_and_grad(loss, {0, 1})({state.at("a"), state.at("b")});
+        const std::array<mx::Tensor, 2> parameters{state.at("a"), state.at("b")};
+        const auto result = mx::value_and_grad(loss, {0, 1})(parameters);
         for (int i = 0; i < 2; ++i) {
           const std::string parameter = i == 0 ? "a" : "b";
           const std::string moment = "m" + parameter, variance = "v" + parameter;
-          const auto &gradient = result.second[i];
-          state.at(moment) = mx::array(0.9f) * state.at(moment) + mx::array(0.1f) * gradient;
-          state.at(variance) =
-              mx::array(0.999f) * state.at(variance) + mx::array(0.001f) * mx::square(gradient);
+          const auto &gradient = result.gradients[i];
+          state.at(moment) =
+              mx::scalar_f32(0.9f) * state.at(moment) + mx::scalar_f32(0.1f) * gradient;
+          state.at(variance) = mx::scalar_f32(0.999f) * state.at(variance) +
+                               mx::scalar_f32(0.001f) * mx::square(gradient);
           const auto bias1 = 1.0f - std::pow(0.9f, static_cast<float>(step + 1));
           const auto bias2 = 1.0f - std::pow(0.999f, static_cast<float>(step + 1));
-          const auto corrected_m = state.at(moment) / mx::array(bias1);
-          const auto corrected_v = state.at(variance) / mx::array(bias2);
+          const auto corrected_m = state.at(moment) / mx::scalar_f32(bias1);
+          const auto corrected_v = state.at(variance) / mx::scalar_f32(bias2);
           state.at(parameter) =
               state.at(parameter) -
-              mx::array(0.01f) * corrected_m / (mx::sqrt(corrected_v) + mx::array(1e-8f));
+              mx::scalar_f32(0.01f) * corrected_m / (mx::sqrt(corrected_v) + mx::scalar_f32(1e-8f));
         }
-        state.at("losses") = mx::concatenate({state.at("losses"), mx::reshape(result.first, {1})});
-        state.at("sample_ids") = mx::concatenate({state.at("sample_ids"), sample});
-        std::vector<mx::array> materialized;
+        state.at("losses") =
+            mx::concatenate({state.at("losses"), mx::reshape(result.value, {1})}, 0);
+        state.at("sample_ids") = mx::concatenate({state.at("sample_ids"), sample}, 0);
+        std::vector<mx::Tensor> materialized;
         for (const auto &[name, value] : state) {
           (void)name;
           materialized.push_back(value);
@@ -199,7 +218,7 @@ void run_worker(char **argv) {
     int step = 0;
     train(state, step, total, 0, root, {}, {}, pause_control);
     save_state(output, state);
-    std::cout << "status: completed\nstep: " << step << "\npeak_bytes: " << mx::get_peak_memory()
+    std::cout << "status: completed\nstep: " << step << "\npeak_bytes: " << mx::peak_memory()
               << '\n';
   } else if (mode == "pause") {
     const std::string checkpoint_name = argv[3];
@@ -215,7 +234,7 @@ void run_worker(char **argv) {
     if (step != pause_after) {
       throw std::runtime_error("paused at an unexpected optimizer step");
     }
-    std::cout << "worker_exiting_after_pause=1\npeak_bytes: " << mx::get_peak_memory() << '\n';
+    std::cout << "worker_exiting_after_pause=1\npeak_bytes: " << mx::peak_memory() << '\n';
   } else if (mode == "resume") {
     const std::string checkpoint_name = argv[3];
     const fs::path output = argv[4];
@@ -223,8 +242,7 @@ void run_worker(char **argv) {
     auto [state, step] = load_checkpoint(root, checkpoint_name);
     train(state, step, total, 0, root, {}, {}, pause_control);
     save_state(output, state);
-    std::cout << "status: resumed\nstep: " << step << "\npeak_bytes: " << mx::get_peak_memory()
-              << '\n';
+    std::cout << "status: resumed\nstep: " << step << "\npeak_bytes: " << mx::peak_memory() << '\n';
   } else {
     throw std::runtime_error("unknown training lifecycle mode");
   }

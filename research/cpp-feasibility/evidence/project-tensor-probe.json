@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-10-30T10:27:00+08:00",
+  "scope": "bounded C++23 project Tensor interface experiment; not full-model or D5 acceptance",
+  "environment": {
+    "platform": "macOS 15.7.3 arm64",
+    "compiler": "Apple clang 17.0.0 (clang-1700.0.13.5)",
+    "mlx": "0.32.4",
+    "metal_available": true
+  },
+  "probe": {
+    "status": "passed",
+    "source": "research/cpp-feasibility/project_tensor_probe.cpp",
+    "source_sha256": "5a7f169c8cec47fdc3cc1dbb4cacd979b84b18d24cd798793b122fca0d9563ad",
+    "observations": {
+      "compiled_values": [
+        42.25,
+        5.3125
+      ],
+      "different_inputs_used": true,
+      "gradient_count": 3,
+      "gradient_values_nonzero": true,
+      "handle_copy_value": 1.0,
+      "rng_safetensors_roundtrip_reproduced_draw": true
+    }
+  },
+  "formal_contract": {
+    "status": "passed",
+    "test": "compute.tensor",
+    "command": "ctest --test-dir runs/d2/build -R '^(project.docs|checks.failure_cases|compute.tensor)$' --output-on-failure",
+    "result": "3/3 passed",
+    "coverage": [
+      "opaque Tensor handles and cheap copy behavior",
+      "shape and float32/bfloat16 dtype metadata",
+      "compile callback with distinct successive inputs",
+      "value_and_grad callback through project Tensor",
+      "one gradient-driven parameter update lowers the objective",
+      "explicit host read and safetensors roundtrip"
+    ]
+  },
+  "limits": [
+    "The formal interface currently includes only small foundational operations; Qwen forward call sites have not migrated.",
+    "BF16 GDN backward remains unsupported and must be rejected in any training path.",
+    "This experiment does not establish full-model numerical, performance, or training acceptance."
+  ]
+}

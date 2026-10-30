@@ -2,8 +2,8 @@
 // 读取显式指定的已发布版本，拒绝损坏、额外文件和身份不一致，不尝试猜测或从头恢复。
 #include "checkpoint/store.hpp"
 #include "lab_build_info.hpp"
-#include "resources/writer.hpp"
 #include "storage/files.hpp"
+#include "storage/writer.hpp"
 #include <algorithm>
 #include <chrono>
 #include <fcntl.h>
@@ -195,7 +195,7 @@ save(const fs::path &root, const resources::Policy &policy, const Request &reque
     if (!decision->allowed) {
       throw std::runtime_error("checkpoint peak does not fit volume safety floor");
     }
-    auto started = resources::WriteSession::begin(root);
+    auto started = storage::WriteSession::begin(root);
     if (!started) {
       throw std::runtime_error(started.error());
     }

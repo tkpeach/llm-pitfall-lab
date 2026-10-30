@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-10-27T16:06:46+08:00",
-  "scope": "D0-D4 infrastructure, synthetic training lifecycle, and fixed Qwen3.5-4B language-only short forward/reference acceptance; no target training or D5 acceptance",
-  "git_base_commit": "0efcceb7a5b27089bd8843410c36cb954fd4755d",
+  "verified_at": "2026-10-30T14:45:52+08:00",
+  "scope": "D0-D4 behavior and numerical acceptance, opaque Tensor API and compute boundaries; performance/resource regression remains unverified; no target training or D5 acceptance",
+  "git_base_commit": "5adc015ea547fe01f0b8274d2c0decd1dfb6b243",
   "git_worktree_dirty": true,
   "environment": {
     "platform": "macOS-15.7.3-arm64-arm-64bit",
@@ -22,6 +22,7 @@
     "lib/mlx.metallib": "f36b01c44dd5f2d9020deb1ac6ad53dc085de81af19396694c5963ef3a12137f"
   },
   "source_sha256": {
+    ".clang-format": "be7598dc6a222c3338b9fe31479d23c78a3863c8f187e11e05d5965a814c4608",
     ".python-version": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d",
     "CMakeLists.txt": "50694bc4e44a7e3587c422bacd3b27aadb21ec886af73399fc4541355983efa6",
     "cmake/build_info.hpp.in": "01c18293c2c68bfc392971b5eb3f2f487336cf45c1682f5e31fb99162407242d",
@@ -41,48 +42,58 @@
     "pyproject.toml": "5bb78378d5056497f654844abe0507c2591020fbbc3075f1c14cde3acabf9ba3",
     "src/CMakeLists.txt": "793f0396c77bc82cae7ddc4bceda25402c329a8df644c3c613b942cb1f278f5f",
     "src/checkpoint/CMakeLists.txt": "245279fa01863fb9c4a7555b3961e915a0deecd69bffd04467508660c3d0c806",
-    "src/checkpoint/store.cpp": "e948c494b3eafb06caca540a5eee8ed22795600a579dcdd3073d9e6737066c43",
-    "src/checkpoint/store.hpp": "675bdd94f233cb9af8b805b41e8a99f6ce490d6265a6de2bb25e52c2c03dfa01",
-    "src/compute/CMakeLists.txt": "fdcc4fe602d243b9d4dfa96790e2578eb904026762cf28b45d5b09b3550d3602",
-    "src/compute/gated_delta.cpp": "cf112359d5071d2befe7c37bb2be065e6c19c7f33debc6a8b02c2f20a156b484",
-    "src/compute/gated_delta.hpp": "da39884ad27ef9b625ed8f942b715a2a578a131c3577c094e60318adaff307c4",
-    "src/compute/mlx_runtime.cpp": "4f1bde4399e48c83e9837aed73abedad593b3519294f185ae48f678e1bf1fea7",
-    "src/compute/mlx_runtime.hpp": "8a7ac790d58d186c501206b5008e17f0671e4f9d1021315dd0ee226202180dcd",
-    "src/main.cpp": "d0c2317f5102573e3a1ea78c2c403e13878b73557f22962dbec352472e5da648",
-    "src/model/CMakeLists.txt": "147d86d8561e20e6501e1368c0cdb81e14fdf0b0208b8096e6de9d39720d59f6",
-    "src/model/qwen35.cpp": "eeddced0a4fe62f1a72f92ce8d54db7f93b5341064f1f47a4ad597d93ad9b1a8",
-    "src/model/qwen35.hpp": "885024b539e0f387c8c0675143b9d4e5a4d4bfb9b97c9158c13301e509fb49e9",
-    "src/resources/CMakeLists.txt": "b8dcce70be941732af95223dcc4fabffb1e712a5e3ed37f484e520c8625e7b12",
-    "src/resources/preflight.cpp": "a6d64ff9f4bf7e45b88a0abf3ea185a8c5b272bc683ca855a56e68eb84b9ae04",
-    "src/resources/preflight.hpp": "b996fa8bd4916534c9ecdefd28c8709a2d5890e8915b3fc412c8b56e072c1724",
-    "src/resources/writer.cpp": "4f920160745027a8cc745b31d90345c048a6543af2ba2a758727b9a7efcd5ed7",
-    "src/resources/writer.hpp": "857ff5c1abdc1c2416fd987d45935e5e0bec52b634c2c23347998c6baa604c54",
+    "src/checkpoint/store.cpp": "185a6f613dfe7d6de3f5fd4e01f21aec2281139d1a18fe91f6047b1010139ba7",
+    "src/checkpoint/store.hpp": "4281c6b5198b59c192e1b41c9e761e255aad7841adb3f99a87c01e96c1707f45",
+    "src/compute/CMakeLists.txt": "3ff7860a8fa1e48f7afdc0f5d20af41be7cc170bc91888e546100d9a55c81071",
+    "src/compute/gated_delta.hpp": "1f1706957acdd1b004d420d0ac1b25aa8fec0989d53b7bd9e61e72a881c8b5c0",
+    "src/compute/mlx/gated_delta.cpp": "2b4a3203f7024da8937643cb32f5334ff3e48b66811779c785987025b45ec8a9",
+    "src/compute/mlx/runtime.cpp": "df3dcd5fd9ff8afefa793a08fcd2e71bf5fcae0f77b5188f89507046ca97d683",
+    "src/compute/mlx/tensor.cpp": "570e753806a3623c7f622cf1947cbee2fe1be43f319c29fce7636a86cfae05c6",
+    "src/compute/mlx/tensor_access.hpp": "3a9ced7f4033a3a701290b22485608b11adb3cfdf47675da2750aee27f82437b",
+    "src/compute/mlx_runtime.hpp": "a1e140d18b3aa43386df22cdf4ecbbdc32cb6255fb858555fb0d556a470e341b",
+    "src/compute/tensor.hpp": "fd78063d3baaf98a90156aef112b71f2a92f22ee740c67773309cef8d8213e7f",
+    "src/main.cpp": "803cfa1c0adde12505668cfeaed517a683cb51d48ef53dfe5b0a5c6a1c5c4362",
+    "src/model/CMakeLists.txt": "f260302c739b294be0e674caf2a68372bdaec9b4f464732a62189d759e4312e1",
+    "src/model/qwen35.cpp": "67ee4d2d1577a7a6931955b7616654edb20d993f54b87046b4c98ce47307abd0",
+    "src/model/qwen35.hpp": "f24c4d96389e387f9890da64fa592fb29db0e0d24a43c7796af2693cc1246530",
+    "src/model/qwen35_config.cpp": "7ecc19f3bde42394ff700eeb4c402a8b8f14680b675faa52549dc79dfc8872d5",
+    "src/model/qwen35_loader.cpp": "b0dcfed614d992c0097a24424772c94c826fdb2acf8bc252795afc0544079262",
+    "src/model/qwen35_loader.hpp": "e2d1bfcb3d94d7be39de23983a49e03160ef4705fec97f933bcb7eafd2bd5bbb",
+    "src/model/qwen35_state.cpp": "8030a7f7f579aa88f45fb5e82f9957cf05ae537ffded092f0fe47b43549c109d",
+    "src/resources/CMakeLists.txt": "06743463c48238edcf43950a5e195098edbe959e6a5313b1b71628920f26f9aa",
+    "src/resources/preflight.cpp": "55baca648921c4f0a4724b948da62b6b8b988ad9c4ade395ce79a00d67504292",
+    "src/resources/preflight.hpp": "e254dfecd92081f1597d169741663bb52c086b66b8b3cbe076cf7425a3af7790",
     "src/runner/CMakeLists.txt": "6762e277e81ff900db0032dc6c6fed5c2cb6cff25ea2a8088b55c814188841ac",
-    "src/runner/control.cpp": "0ae5cfad94d58160a733338a00f46d9c318c83f11a213414ec929b89ada987d7",
-    "src/runner/control.hpp": "0c595c73b7fd5878bd64af1bb4c9806319b3bbed2282a549ca2a78c359d631e6",
-    "src/storage/CMakeLists.txt": "f1c5abc90ece6a7845621d06cec4433f7bb1fdfcca4890e593d987a03aa48fe6",
-    "src/storage/files.cpp": "807ebe86640aaa29933b62e5e271e69684d6273ec53618db67a5465504541b40",
-    "src/storage/files.hpp": "85114a1a64f269ba0965cbed9a66f50defa9e8f2a7d01411ff90f1c2aacbf614",
+    "src/runner/control.cpp": "b74223563ff694179266fab5a02f66e960d9cd7f7abc9beb48c8f8e6eb0df61e",
+    "src/runner/control.hpp": "7fa4793c1b80b430e4562359ae31844e96b8029ba6a02791b2b1c0d327fb5f01",
+    "src/storage/CMakeLists.txt": "51fdb2bf3b81a50f801e6def11fb9e17e32d0b48aa9a66f98d1fe18a329a971a",
+    "src/storage/files.cpp": "6b7d4741cf29be528bd35e161969b910e1680d8fae863b3e34f49b01ff6dcd6f",
+    "src/storage/files.hpp": "2199d32f6479d7143d35a07d16a18d6936570d3749aab9de680b772278db046f",
+    "src/storage/writer.cpp": "e216c13ff0048006026bc39851afff7c5d45932360b2c1ae91dd2753fe48e721",
+    "src/storage/writer.hpp": "a880d1eea6d62f1a6f0da68990ff50bd73054ca888210a3fc10d78acfb190c75",
     "src/task/CMakeLists.txt": "7d6d027591227370e8b06c2c62c265918697bac54c97ed957c8ed3e8f473b895",
-    "src/task/evaluator.cpp": "5aa2dc9de06cef39966dbee8f55036e21f40a4b593b1d90f4c3cc1a56e77747f",
-    "src/task/evaluator.hpp": "94d75f12ab2bee9881c6af12f41d89c52d9f0afeba0a6be3c47e31013c4562d0",
-    "tests/CMakeLists.txt": "0666746b37f87ec329b114dd50194fc947b4f15678e83f30ed141b8032385819",
-    "tests/checkpoint/store.cpp": "214c3281dcee7dcffce2e5e9793666abd3f73ebedb55d14661064aa7f4f74f59",
+    "src/task/evaluator.cpp": "fb5aa09b2825ae2f9c0ef6a8c47ad4873a53c70e879afbc7f346386e7763eb7d",
+    "src/task/evaluator.hpp": "a8d4b769a1c1b1221b499722c66db24c501f723861b63d18f77640609262a4c2",
+    "tests/CMakeLists.txt": "56ee66a0f0b3b51b32bf999ea9a599e6857f8263d835bf64f54dd6d05e16d2bb",
+    "tests/checkpoint/store.cpp": "896af4e647be8c2f0533d4cd9ac23b3d0e97b22f3e6c577ce0ffe747bf8851cf",
     "tests/checks/check_dataset.py": "a71b252a22dec150e599392f3a073e8b748ce2e1d59b7a604d7f03b086586f82",
-    "tests/checks/check_project.py": "b45c6fa0953bdbcc4672b01fe838cc4e16b333a6f64fac8e236e2c71f128ed87",
-    "tests/checks/test_checks.py": "c1d58945454d595703df4f59784590a6a5d98a6f0d0b406be18e4c2c7a99548f",
+    "tests/checks/check_project.py": "30688e05d3bc324a9e9a68816c3910905462970a9ba3799cbe3b776b32cea4ef",
+    "tests/checks/test_checks.py": "1946ed6124b31c862b243a61bd6181f0f68e93f039123f41d624d9aac88187ce",
     "tests/checks/test_dataset.py": "05e94948b0e8fb2f49e67633868e8eb13901e2658dbda2aaab9887f96e0d3c0b",
     "tests/checks/test_model_preparation.py": "771fcd214f28c79964d4de8fb2c3e9ee98c9f8270b639eec71097d962597d821",
     "tests/checks/test_qwen35_conversion.py": "ccc614da1083fb23bdff2f7817b4d99da75f1b6a7193ea87e5183d802b5e5c07",
-    "tests/integration/gated_delta.cpp": "5b3e1a808798eddbef57e03cf413bc774de87b34345bcd8dd9308317a207b3ff",
-    "tests/integration/gpu_smoke.cpp": "f29be4466d2a029bb5bc91a73568282546def9aaf1ee29859d2b7be8fa6916e2",
-    "tests/integration/training_lifecycle.cpp": "7a594e723f162288b57dd4667bc739395e5e531afea1e593bb5b101f289c73d3",
-    "tests/model/config.cpp": "310b4be2af54c3a1c7c242c616af0437d683a943f73a701dfcfaa2cd13dff170",
+    "tests/integration/compute_tensor.cpp": "3147558abacadc3b4b27fc63826ad9f186cc5a7dea891aa53aba1d02d1948bc1",
+    "tests/integration/gated_delta.cpp": "431a13c7c25acb0eb363b0fbbf0bff2f159346f9e5b18491b243fd3dc00ff206",
+    "tests/integration/gpu_smoke.cpp": "c2053e52641114dafb14ed4b501bd3d1e1e2c5ea48e086836a5db66c0df1aeb6",
+    "tests/integration/public_headers.cpp": "f1473fdd265e4684573477c006d3a37d5503075ee411094d738e2aaa49dcdfad",
+    "tests/integration/training_lifecycle.cpp": "0b84bf5a3b58697fe438fde13e1ca3f2e4d5a3c7eb42db721d182e6bef013b83",
+    "tests/model/config.cpp": "a700f3843c4e42c198b4077f6398aca7c4da3291befcef9140d238fde2f345ef",
+    "tests/model/state.cpp": "5693907adfaa89f434ea34d907e105954f819f176710a631a135fb8da3ee51bf",
     "tests/model/test_qwen35_comparison.py": "d3a6ef67be3ed3ce6c6b58b345589fcdb614e0511d47a8c5a99d9260cefbe1ee",
-    "tests/resources/preflight.cpp": "348d8ba76b2b14a2004c6c9ed22a12f9d859167ad6e557df258019ffa2eeffb2",
-    "tests/resources/writer.cpp": "625579193debdc58b14c8e7fb282897349753cae53bde6a21fc36876e3035622",
-    "tests/runner/control.cpp": "bf3f6ce2ccb9c0b0bae3248fd017e88cafc31334b31f375165c13bb5d447d309",
-    "tests/task/contract.cpp": "4fe81ba69d9f4b0addb466502d773a646ba7cd79f23d49274a1f6fd540b23cda",
+    "tests/resources/preflight.cpp": "a9a7ca66af4e08505fe3ee837a593270463a1182292e434b2c09306bda74221c",
+    "tests/resources/writer.cpp": "ca0937587e1fb8a41f581a677165a2dd79811ec0206f83a7b9e59635e3e2ad4a",
+    "tests/runner/control.cpp": "842342e9479033e76bc806b1a45d703816ba81c76e779d47377532a8b9a198bc",
+    "tests/task/contract.cpp": "7af04b7cb5a8b3adfa12b5d4bf695726aec8882fb0f67ffdfb116705f95e9a72",
     "tests/test_checkpoint_cli.py": "99cbf89c1365f87642774a12ab195ccfcffcef5b93b4240de9973be840952540",
     "tests/test_cli.py": "5120c2a10b82bb153a1dc3d06fe9c3256217e32e941cea82b3c1b23ee630b67b",
     "tests/test_evaluate.py": "bf63b98eca8b52d7cdaf44df5c8701dd173c85c0077977a2da871d70e2f50344",
@@ -98,7 +109,8 @@
     "third_party/tomlplusplus/README.md": "a787bd40dbffee52a260115a1e0704b7d67a3ce816dd2bd231f07e20b5cbcff0",
     "third_party/tomlplusplus/include/toml++/toml.hpp": "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e",
     "tools/CMakeLists.txt": "74fe97e8cc0dc60937689468d47aeaed5678b3a7fecfde4661cf0b22d8ac0a45",
-    "tools/model_artifacts/qwen35/README.md": "acd6ff10c4a46469f9eb070d4f13d2fa31f8a858866a5629cb81df6e1026acd7",
+    "tools/format_cpp.py": "249ca92d266d78875c4ead29cb913b5d0fda17bae59391814193e1aa738b7cda",
+    "tools/model_artifacts/qwen35/README.md": "32b88ee25c857b57d82dac72bf832bd34607628c1af746146d462bade6d2af19",
     "tools/model_artifacts/qwen35/prepare_qwen35.py": "46477cd1584b53d79f75b271fa24b33f5d7e5be35e7314eea0e095004835b6dd",
     "tools/model_artifacts/qwen35/qwen35_conversion.py": "27c6c9b63d555bda8242a8ce934713f891a0425597be7133ac0306e054a7eac1",
     "tools/model_artifacts/qwen35/qwen35_conversion_rules.json": "ecf8ecec8872b7a00d7ad518999173090d419c3fa01a13621960795bdbfacb5d",
@@ -106,235 +118,154 @@
     "tools/numerical_validation/qwen35/CMakeLists.txt": "e5c5d08cde0b1a3bc215449725349725f50ac8b3558d376a5bb0bcced823651c",
     "tools/numerical_validation/qwen35/README.md": "37100da150d23a9e4e7199c22ef04b68c4ecef9ad62155e279e31539cef8b1b6",
     "tools/numerical_validation/qwen35/compare.py": "6bb8e7f66d81799143c58bbed9581972ecb601652581765ebf8c3111a2f2a548",
-    "tools/numerical_validation/qwen35/probe.cpp": "b2af2ae6762e8ce7f2b21ad1939579f6e4912b3516fff99fabe537bc0a476f2e",
+    "tools/numerical_validation/qwen35/probe.cpp": "607652aef4c485a13d8501173030d2d2c32cedf3d3e8de6b0f51b948ef447480",
     "tools/numerical_validation/qwen35/process.py": "5853f9f13f6994dc6eda17c893e131f5c2dc3f46910f2b25c648afba0c6d8dbb",
     "tools/numerical_validation/qwen35/reference.py": "f5d4541d7e692e2b12e8045240882e4827efed6882542f120ae70f2d1bc08a7b",
     "uv.lock": "36373ca8377d9cc6f5c66569a5f106e432b5647b59cf42d491157d126e56a60f"
   },
-  "build_directory": "runs/d2/build",
+  "build_directory": "runs/r6/build",
   "commands": [
-    "prepare_qwen35.py download --root PROJECT --binary runs/d2/build/pitfall-lab (fixed official revision, network access; evolved during preparation)",
-    ".venv/bin/python tests/reference/prepare_qwen35.py convert --root PROJECT --binary runs/d2/build/pitfall-lab (outside sandbox; Metal accessible)",
-    "cmake -S . -B runs/d2/build -DLAB_QWEN35_ARTIFACT=PROJECT/runs/models/qwen35-4b-text-4bit",
-    "cmake --build runs/d2/build -j 2",
-    "ctest --test-dir runs/d2/build --output-on-failure --no-tests=error --output-junit /Users/ych/ryf/code/llm-pitfall-lab/runs/d2/build/ctest-current.xml (outside sandbox; Metal accessible)",
+    "cmake --build runs/r6/build -j 2",
+    "ctest --test-dir runs/r6/build --output-on-failure --no-tests=error --output-junit review-current.xml",
+    "cmake --build runs/r6/no-tests -j 2",
+    "ctest --test-dir runs/r6/no-tests -N",
+    ".venv/bin/python tools/numerical_validation/qwen35/compare.py --root PROJECT --artifact PROJECT/runs/models/qwen35-4b-text-4bit --input PROJECT/fixtures/qwen35-4b/numerical-input.json --binary PROJECT/runs/r6/no-tests/tools/numerical_validation/qwen35/lab_qwen35_probe --resource-binary PROJECT/runs/r6/no-tests/pitfall-lab --report PROJECT/runs/r6/review-standalone.json",
     ".venv/bin/python tests/checks/check_project.py docs --root .",
-    "Supplemental local Markdown link/anchor check using check_project helpers over learning, fixtures and third_party (13 files)",
-    "du -sk .",
-    "./runs/d2/build/pitfall-lab resources --root PROJECT --config configs/resources.toml --peak-bytes 0",
-    ".venv/bin/python tests/reference/prepare_qwen35.py convert --root PROJECT --binary PROJECT/runs/d2/build/pitfall-lab --output PROJECT/runs/models/qwen35-4b-text-4bit-repro",
-    ".venv/bin/python tests/reference/verify_qwen35_reproduction.py --baseline runs/models/qwen35-4b-text-4bit --candidate runs/models/qwen35-4b-text-4bit-repro --report runs/d4/conversion-reproduction.json",
-    ".venv/bin/python tools/model_artifacts/qwen35/verify_qwen35_reproduction.py --baseline runs/models/qwen35-4b-text-4bit --candidate runs/models/qwen35-4b-text-4bit-repro --report runs/d4/conversion-reproduction-relocated.json",
-    ".venv/bin/python tools/numerical_validation/qwen35/compare.py --root PROJECT --artifact PROJECT/runs/models/qwen35-4b-text-4bit --input PROJECT/runs/d4/standalone-input.json --binary PROJECT/runs/d4/no-tests-build/tools/numerical_validation/qwen35/lab_qwen35_probe --resource-binary PROJECT/runs/d4/no-tests-build/pitfall-lab --report PROJECT/runs/d4/standalone-comparison.json"
+    ".venv/bin/python tests/checks/check_project.py evidence --root .",
+    ".venv/bin/python tests/checks/test_checks.py",
+    "CLANG_FORMAT=/opt/homebrew/opt/llvm@22/bin/clang-format .venv/bin/python tools/format_cpp.py --check",
+    "git diff --check"
   ],
   "ctest": {
-    "total": 24,
-    "passed": 24,
+    "total": 28,
+    "passed": 28,
     "skipped": 0,
+    "build_directory": "runs/r6/build",
     "tests": [
       {
         "name": "checkpoint.store",
-        "status": "passed",
-        "output": "PASS: 19 checkpoint round-trip, hash, identity and refusal assertions"
+        "status": "passed"
       },
       {
         "name": "resources.writer",
-        "status": "passed",
-        "output": "PASS: 18 lightweight file-session assertions"
+        "status": "passed"
       },
       {
         "name": "checkpoint.transactions",
-        "status": "passed",
-        "output": "PASS: 37 checkpoint CLI, corruption and partial-write assertions"
+        "status": "passed"
       },
       {
         "name": "resources.preflight",
-        "status": "passed",
-        "output": "PASS: 34 lightweight resource policy and volume assertions"
+        "status": "passed"
       },
       {
         "name": "resources.cli",
-        "status": "passed",
-        "output": "PASS: native read-only preflight, overflow-safe denial and config/argument refusal"
+        "status": "passed"
       },
       {
         "name": "task.contract",
-        "status": "passed",
-        "output": "PASS: 62 strict parsing, type, Gregorian date and scoring assertions"
+        "status": "passed"
       },
       {
         "name": "task.evaluate",
-        "status": "passed",
-        "output": "PASS: six fixture golds, ID matching, null baseline, invalid/missing denominators and input refusal"
+        "status": "passed"
       },
       {
         "name": "task.dataset",
-        "status": "passed",
-        "output": "{\"checks\": {\"dev\": {\"samples\": 26, \"groups\": 13, \"nonnull_fields\": 116, \"null_fields\": 40, \"rule_tag_counts\": {\"中文数量\": 2, \"人民币\": 2, \"完整订单\": 4, \"币种不猜测\": 2, \"总价非单价\": 2, \"数字干扰\": 4, \"无订单信息\": 2, \"明确更正单价\": 2, \"明确更正数量\": 2, \"相对日期不推断\": 2, \"绝对日期\": 2, \"编号保留\": 2, \"缺失字段\": 6, \"美元\": 2, \"金额归一化\": 2, \"闰日\": 2, \"零单价\": 2}}, \"test\": {\"samples\": 26, \"groups\": 13, \"nonnull_fields\": 116, \"null_fields\": 40, \"rule_tag_counts\": {\"中文数量\": 2, \"人民币\": 2, \"完整订单\": 4, \"币种不猜测\": 2, \"总价非单价\": 2, \"数字干扰\": 6, \"无订单信息\": 2, \"明确更正单价\": 2, \"明确更正数量\": 2, \"相对日期不推断\": 2, \"绝对日期\": 2, \"编号保留\": 2, \"缺失字段\": 6, \"美元\": 2, \"金额归一化\": 2, \"零单价\": 2}}}, \"native_gold_self_check\": {\"dev\": {\"self_check_samples\": 26, \"all_gold_valid\": true}, \"test\": {\"self_check_samples\": 26, \"all_gold_valid\": true}}...\n[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]"
+        "status": "passed"
       },
       {
         "name": "checks.dataset_failure_cases",
-        "status": "passed",
-        "output": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.013s\n\nOK"
+        "status": "passed"
       },
       {
         "name": "project.docs",
-        "status": "passed",
-        "output": "PASS: docs"
+        "status": "passed"
+      },
+      {
+        "name": "project.evidence",
+        "status": "passed"
       },
       {
         "name": "project.build_boundary",
-        "status": "passed",
-        "output": "PASS: build"
+        "status": "passed"
       },
       {
         "name": "dependencies.sdk",
-        "status": "passed",
-        "output": "{\"root\": \"/Users/ych/ryf/code/llm-pitfall-lab/.venv/lib/python3.12/site-packages/mlx\", \"version\": \"0.32.4\", \"python\": \"3.12.13\"}"
+        "status": "passed"
       },
       {
         "name": "dependencies.lock",
-        "status": "passed",
-        "output": "Resolved 37 packages in 22ms"
+        "status": "passed"
       },
       {
         "name": "checks.failure_cases",
-        "status": "passed",
-        "output": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.012s\n\nOK"
+        "status": "passed"
       },
       {
         "name": "cli.contract",
-        "status": "passed",
-        "output": "PASS: native help/version/error contracts"
+        "status": "passed"
       },
       {
         "name": "gpu.smoke",
-        "status": "passed",
-        "output": "status: ok\ndevice: GPU\ndevice_name: Apple M4\nmlx_version: 0.32.4\ncpp_standard: 202302\nforward_max_error: 0\ngradient_max_error: 0\npeak_bytes: 212"
+        "status": "passed"
       },
       {
         "name": "runner.control",
-        "status": "passed",
-        "output": "PASS: runner pause boundary, checkpoint failure and uninterrupted control"
+        "status": "passed"
       },
       {
         "name": "training.lifecycle",
-        "status": "passed",
-        "output": "{\"adapter_b_updated\": true, \"continuous_exit\": 0, \"exact_tensor_matches\": [\"a\", \"b\", \"losses\", \"ma\", \"mb\", \"rng_key\", \"sample_ids\", \"va\", \"vb\"], \"pause_exit\": 0, \"pause_latency_ms\": 7.678, \"pause_step\": 3, \"pause_worker_exited\": true, \"resume_exit\": 0, \"total_steps\": 8}"
+        "status": "passed"
       },
       {
         "name": "training.driver_cleanup",
-        "status": "passed",
-        "output": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.643s\n\nOK"
+        "status": "passed"
       },
       {
         "name": "compute.gated_delta",
-        "status": "passed",
-        "output": "expected_state_first_component: 0.874625\nunadapted_sdk_state_max_error: 0.000375032\nunadapted_output_matches: 1\nanalytic_state_max_error: 0\nchunk_state_max_error: 0"
+        "status": "passed"
+      },
+      {
+        "name": "compute.tensor",
+        "status": "passed"
+      },
+      {
+        "name": "compute.public_headers",
+        "status": "passed"
       },
       {
         "name": "model.config",
-        "status": "passed",
-        "output": "PASS: fixed Qwen3.5 config, geometry, dtype and artifact rejection contracts"
+        "status": "passed"
+      },
+      {
+        "name": "model.state",
+        "status": "passed"
       },
       {
         "name": "checks.model_preparation",
-        "status": "passed",
-        "output": "..\n----------------------------------------------------------------------\nRan 2 tests in 1.069s\n\nOK"
+        "status": "passed"
       },
       {
         "name": "model.reference",
-        "status": "passed",
-        "output": "PASS: fixed D4 input, three modes, all layers/states, numerical limits and greedy output"
+        "status": "passed"
       },
       {
         "name": "conversion.rules",
-        "status": "passed",
-        "output": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.121s\n\nOK"
-      }
-    ],
-    "revalidation": {
-      "command": "ctest --test-dir runs/d2/build --output-on-failure --output-junit ctest-current.xml (outside sandbox; Metal accessible)",
-      "passed": [
-        "checkpoint.store",
-        "resources.writer",
-        "checkpoint.transactions",
-        "resources.preflight",
-        "resources.cli",
-        "task.contract",
-        "task.evaluate",
-        "task.dataset",
-        "checks.dataset_failure_cases",
-        "project.docs",
-        "project.build_boundary",
-        "dependencies.sdk",
-        "dependencies.lock",
-        "checks.failure_cases",
-        "cli.contract",
-        "gpu.smoke",
-        "runner.control",
-        "training.lifecycle",
-        "training.driver_cleanup",
-        "compute.gated_delta",
-        "model.config",
-        "checks.model_preparation",
-        "model.reference",
-        "conversion.rules"
-      ],
-      "result": "Full CTest 24/24 passed after separating numerical tooling from acceptance tests. model.reference invokes the independent tool on a fixed design scenario and checks input/mode/layer/cache/threshold/output coverage. Independently, BUILD_TESTING=OFF builds the tools with zero registered tests and a different 23-token request passed all 229 tensor comparisons."
-    },
-    "full_suite_result": "Full CTest 24/24 passed after separating numerical tooling from acceptance tests. model.reference invokes the independent tool on a fixed design scenario and checks input/mode/layer/cache/threshold/output coverage. Independently, BUILD_TESTING=OFF builds the tools with zero registered tests and a different 23-token request passed all 229 tensor comparisons.",
-    "sandbox_diagnostic": "The same GPU smoke executable and CTest pass outside the sandbox; the failure is caused by sandbox GPU/Metal visibility.",
-    "d3_lifecycle": {
-      "status": "generic_runner_and_synthetic_lifecycle_verified",
-      "pause_step": 3,
-      "total_steps": 8,
-      "pause_latency_ms": 7.678,
-      "worker_exited": true,
-      "resume_process": "new independent process",
-      "exact_tensor_matches": [
-        "a",
-        "b",
-        "losses",
-        "ma",
-        "mb",
-        "rng_key",
-        "sample_ids",
-        "va",
-        "vb"
-      ],
-      "adapter_b_updated": true,
-      "scope": "The formal runner handles SIGINT/SIGTERM at entry and after complete updates, invokes the checkpoint callback only on pause, and reports paused only after save succeeds. Entry tests cover initial, restored and completed progress. Synthetic LoRA/Adam integration uses formal GPU initialization and checkpoint APIs. No target LLM training is included.",
-      "driver_cleanup": {
-        "check": "training.driver_cleanup",
-        "tests": 4,
-        "cases": [
-          "ready rendezvous timeout",
-          "ignored pause signal exit timeout",
-          "unexpected driver exception",
-          "continuous/resume worker timeout"
-        ],
-        "method": "real CPU child processes; assert child returncode is collected before the helper returns or raises",
         "status": "passed"
-      },
-      "regression_red_phase": {
-        "runner.control": "Added entry-pause assertion failed before the fix: pending pause changed the committed progress.",
-        "training.driver_cleanup": "Four tests failed before implementation because the cleanup helpers/timeout argument were absent."
       }
-    }
+    ]
   },
   "binary_sha256": {
-    "runs/d2/build/pitfall-lab": "4d029b02a0a83e0d3296a88738ad7ce2a5a037ed2540aa1cf8fa7cdd10a2a823",
-    "runs/d2/build/lab_gpu_smoke": "972ce9d91ee51dbf4082de2ea5176940631163837c0cff93b7320c8a37d557b8",
-    "runs/d2/build/tests/lab_task_contract": "e2cb6dcc8522683088cb5505718bc12a22b152c3993ded0d4ae59477cc105d83",
-    "runs/d2/build/tests/lab_resources_preflight": "c3550af234f0e621014522eb91796596f9285b43dae95b913d9bd4b15d3bfc89",
-    "runs/d2/build/tests/lab_resources_writer": "6c14197850ded86c0c1b733b05331962636540c7c0b0c8ae79c33af99f36ee0c",
-    "runs/d2/build/tests/lab_checkpoint_store": "590541135a07b9370e97ec2eb20228c77581551102af0f37d6c38e7c1723d96e",
-    "runs/d2/build/tests/lab_runner_control": "a06ff6fa96e29f51e8c782e613011e1403630379545bcbe8ea03e73c335ab1fe",
-    "runs/d2/build/tests/lab_training_lifecycle": "a9db70621e869c70ab274fd5c970c9e342f347abe661b01296b8617c365f63ae",
-    "runs/d2/build/tests/lab_gated_delta": "4cc9563958d8f45844df777244bcd682ca75783a6b8e470694ffe73e755f7758",
-    "runs/d2/build/tests/lab_qwen35_config": "efb38ae396e7209a4b77ce35f2706bbf7323ff26a1bfc78b20976dfcb64293a7",
-    "runs/d2/build/tools/numerical_validation/qwen35/lab_qwen35_probe": "e0f63625aa1f3ae1180aa7f3782f2847c390d90fe183382402006cc3d9dfa348"
+    "runs/r6/build/pitfall-lab": "444f6695cfa0d351cbdb57d352dcfe5d81b329c1bb256b0d40738db5bcd7505c",
+    "runs/r6/build/lab_gpu_smoke": "3e1e22d2bbacd6530b588cb0439c8e4a45cd03308c60a4ae613041af1de78ec8",
+    "runs/r6/build/tests/lab_resources_writer": "086363001bfe3ad03c64fc5ef00ceef6b2dfe7f83d4e026677044dc2c8fedda0",
+    "runs/r6/build/tests/lab_checkpoint_store": "c5c7031f4d926eb3d80de2875d344a54554bbe9e7395687a061ea1e46101a2b6",
+    "runs/r6/build/tests/lab_gated_delta": "9d922d42cbb01b6253e68c8938de3e3e25b1fcc3e2092459767ec079e73d39b4",
+    "runs/r6/build/tests/lab_compute_tensor": "ab67cee9bcc37ffef754c7b259df4ee5430892dce1f2235fe068029b6c9a7979",
+    "runs/r6/build/tests/lab_compute_public_headers": "d3dea0c083adff6c27a5a6f918445288a1c20a12e13183cc6a68e41293e9c4e5",
+    "runs/r6/build/tests/lab_qwen35_state": "07b0e40a40349d7a5f9aff15f1ae66241ba9d17bbb53fc2b43ef28149bbf113b",
+    "runs/r6/build/tools/numerical_validation/qwen35/lab_qwen35_probe": "affb4e66cba5133c76162b79826c3abf69de793b1e4441c84fb8c081c8f7ebdf"
   },
   "input_and_tolerance": {
     "input": "x=[[1,2,3],[4,5,6]], w=[[1,2],[3,4],[5,6]]",
@@ -375,112 +306,52 @@
     "Dataset automatic checks do not establish semantic labeling or model quality; independent review remains pending.",
     "Disk preflight is a snapshot, not a reservation. Phase du measurement is not a new CLI project-usage feature.",
     "Process-crash/partial-write tests do not cover power loss or all hardware faults.",
-    "The sandbox cannot access Metal; GPU checks pass outside it on Apple M4."
+    "The sandbox cannot access Metal; GPU checks pass outside it on Apple M4.",
+    "No repeated no-observation pre/post-refactor timing, MLX peak and RSS baseline; no performance/resource regression acceptance.",
+    "Unchanged conversion provenance is retained from its original verification, not relabeled as newly executed. Historical phase logs are in Git, not appended to the current snapshot."
   ],
   "review": {
     "status_document": "docs/status.md",
-    "method": "Manual identity, coverage and sufficiency review; project.docs checks navigation only",
-    "hash_scope": "All files under cmake, src, tests, tools, configs, fixtures, third_party except __pycache__, plus root CMakeLists.txt, pyproject.toml, uv.lock and .python-version. Formal docs and evidence excluded to avoid self-reference.",
-    "result": "Full CTest 24/24 passed after separating numerical tooling from acceptance tests. model.reference invokes the independent tool on a fixed design scenario and checks input/mode/layer/cache/threshold/output coverage. Independently, BUILD_TESTING=OFF builds the tools with zero registered tests and a different 23-token request passed all 229 tensor comparisons. Dataset independent review remains pending.",
-    "documentation_scope": [
-      "README.md",
-      "AGENTS.md",
-      "docs/*.md"
-    ],
-    "commit_preparation": {
-      "source_format_change": "tools/numerical_validation/qwen35/process.py",
-      "change": "Removed extra blank line at EOF; Python AST unchanged. Existing behavioral validation retained.",
-      "before_sha256": "e14002ac23ff4bec513b8714b92bf44889d78573de066a8be4f00907cb13e245",
-      "after_sha256": "5853f9f13f6994dc6eda17c893e131f5c2dc3f46910f2b25c648afba0c6d8dbb",
-      "upstream_license": "Original Qwen fixture LICENSE retains upstream CRLF bytes; whitespace check treats CR at EOL as a line ending."
-    }
+    "method": "Manual claim/coverage review plus project.evidence inventory/hash check; neither proves natural-language semantics or arbitrary runtime safety.",
+    "hash_scope": "source_inventory in tests/checks/check_project.py: cmake/src/tests/tools/configs/fixtures/third_party excluding __pycache__ and .pyc, plus .clang-format, .python-version, CMakeLists.txt, pyproject.toml, uv.lock. Root/formal documentation, decisions, learning, research and evidence are excluded.",
+    "result": "Current code full CTest 28/28 and independent BUILD_TESTING=OFF tool execution passed. Same-mode D4 tensors and drift differences remain zero. Tensor transpose/slice/cast/empty host reads, BF16 GDN backward rejection and synthetic pause/recovery exercised. Refactoring performance/resource regression remains unverified."
   },
-  "raw_report": "runs/d2/build/ctest-current.xml",
+  "raw_report": "runs/r6/build/review-current.xml",
   "documentation_validation": {
-    "verified_at": "2026-10-27T16:06:46+08:00",
+    "verified_at": "2026-10-30T14:51:40+08:00",
     "status": "passed",
-    "scope": [
-      "Formal Markdown links, anchors and index",
-      "Learning, fixture and dependency Markdown local links and anchors"
-    ],
-    "source_identity_check": "Inventory covers moved/deleted/new tool and acceptance sources; full CTest passed and docs rechecked after edits.",
-    "change": "Separated development numerical capability from acceptance tests; updated commands, build independence and source/artifact retention.",
     "commands": [
-      ".venv/bin/python tests/checks/check_project.py docs --root ."
+      ".venv/bin/python tests/checks/check_project.py docs --root .",
+      ".venv/bin/python tests/checks/test_checks.py"
     ],
-    "supplement": "16 learning/tool/fixture Markdown files local links and anchors passed; ad hoc check, not registered CTest.",
-    "tool_relocation": {
-      "verified_at": "2026-10-27T15:55:26+08:00",
-      "formal_docs": "passed after final edits",
-      "supplement": "13 learning/tool Markdown files local links and anchors passed; ad hoc check, not registered CTest."
+    "checker_regressions": 16,
+    "scope": "Formal local links, anchors, structured decisions and current-state documentation; source/evidence refusal cases. Documentation-only consolidation; numerical verification identity unchanged.",
+    "sha256": {
+      "AGENTS.md": "6d5d8d37a17305d5b9fadbb318ca8400268609f788f6316accf028dcc60162fe",
+      "README.md": "373b2611845852f4111e09030eab4a4b7313d8c972ecbe351cdef18b2b2af1a1",
+      "docs/README.md": "d66a4ec1b59ab02d7e1faa2603baa81ce1f02c318fc6b0d47da24925eaa76769",
+      "docs/build.md": "d4ee62c908e21818c83bc0e3a58d019d246c382ebcf2624f994da1bd07745d09",
+      "docs/checkpoints.md": "667f5c89288770de354018983b250cf6be294460cfc2c299f1afa66920907725",
+      "docs/design.md": "fc63e34d88a7fe138782688d2566b67ee2c650684c68dcd36708ca1c4d6bfb75",
+      "docs/implementation.md": "61daac00508ab344b8fc6762750a02888dc1906fea9ac05a09a9bd504b5ced8f",
+      "docs/learning-spec.md": "a031c39ebc32a85ccbef27fb862bae855405fb1938a04a9e5517e1eae5ee47b5",
+      "docs/maintenance.md": "bd162ddb24a682f648c5023d505f2ae769ba712eb9cb4f54a19f4f91deef568f",
+      "docs/model-plan.md": "671423b57d91655194a9b0c5225a656dee6eda977bb9636e63a0b1ff5b111ad4",
+      "docs/model-validation.md": "ec0012c279b9a3871f6efc73afcd3b8a6831653e9b90f721d3dfc2a3cb49885e",
+      "docs/resource-policy.md": "43b66f0aff80386e5d185b4ea16866317ff852b43dbaed99f3eee81f57ac6689",
+      "docs/status.md": "26cc033e480671db80897ffe649256444ea80577f890dcce3cc2927b159202f3",
+      "docs/task-spec.md": "d718c2ebc603f534156f753c6436b024bca63f1bef031c3c8f7d3e825375f634",
+      "decisions/0001-model-phases.md": "3ac4aad0a67754be74ccab030475bb86a0b909420b02e557fad52fa160f27d3e",
+      "decisions/0002-native-main-path.md": "f35499ad6b87e61ed4edfeab74d629ff4cf97e57cdf67589ba64f9fad9e8d479",
+      "decisions/0003-resource-recovery.md": "0bd21a82924480d7d3e0031f35f25e62b785459f715bc12d83d291542835a517",
+      "decisions/0004-model-compute-boundary.md": "f18c925e28cd7a4d1844be3e0855c27f17f21eb7665544b44ac42b0a7dc0452c",
+      "decisions/README.md": "ab4164be6b5c1e793019255a3db62e0d02fbfe0a2a4278525c6b4128e3a001a8"
     }
   },
   "task_contract_validation": {
     "fixture": "fixtures/task_contract.json",
     "fixture_role": "Six handwritten synthetic contract examples; not a model quality dataset",
     "native_assertions": 62,
-    "examples": {
-      "perfect": {
-        "predictions": "runs/d1/perfect-predictions.json",
-        "predictions_sha256": "2374c2b475aa91bbc96d58bb4aa8c4ddc412e27078d6079ba091cdfc650e46d3",
-        "report": "runs/d1/perfect-report.json",
-        "metrics": {
-          "exact": {
-            "correct": 6,
-            "rate": 1.0,
-            "total": 6
-          },
-          "fields": {
-            "correct": 36,
-            "rate": 1.0,
-            "total": 36
-          },
-          "gold_non_null": {
-            "correct": 23,
-            "rate": 1.0,
-            "total": 23
-          },
-          "gold_null": {
-            "correct": 13,
-            "rate": 1.0,
-            "total": 13
-          }
-        }
-      },
-      "all-null": {
-        "predictions": "runs/d1/all-null-predictions.json",
-        "predictions_sha256": "9ba71c371c5fcaf78cda68b05794b9a86009e849aa4156244ec25f5811d618d7",
-        "report": "runs/d1/all-null-report.json",
-        "metrics": {
-          "exact": {
-            "correct": 1,
-            "rate": 0.16666666666666666,
-            "total": 6
-          },
-          "fields": {
-            "correct": 13,
-            "rate": 0.3611111111111111,
-            "total": 36
-          },
-          "gold_non_null": {
-            "correct": 0,
-            "rate": 0.0,
-            "total": 23
-          },
-          "gold_null": {
-            "correct": 13,
-            "rate": 1.0,
-            "total": 13
-          }
-        }
-      }
-    },
-    "red_phase": {
-      "missing_api_log": "runs/d1/red-build.log",
-      "missing_api_log_sha256": "b43876a05dde3d5c181125de31fb27f3d8d27a29fcbccf040a84467a2fa64532",
-      "missing_cli_log": "runs/d1/red-cli.log",
-      "missing_cli_log_sha256": "a28be602f84a599b7bb1c10ce63d446be1f659fbfef6ec52d6b0f94df0b9a254"
-    },
     "input_limits": {
       "bytes_per_cli_input_file": 16777216,
       "max_json_nesting": 128,
@@ -570,15 +441,21 @@
       "Source quote/normalization checks do not establish full semantic correctness",
       "Group and source checks do not prove isolation from a future training set",
       "Gold self-checks are not LLM performance measurements"
-    ]
+    ],
+    "independent_review_note": "Independent human review remains pending; current automatic checks do not approve labels."
   },
   "resource_preflight": {
     "native_assertions": 34,
+    "limitations": [
+      "Project total usage is not measured; allocated_bytes is null.",
+      "Volume free-space check is a snapshot, not a reservation; concurrent writers can consume space.",
+      "The declared peak is checked before checkpoint saving; write-time I/O errors remain possible."
+    ],
     "real_project_snapshot": {
       "allocated_bytes": null,
       "allowed": true,
-      "available_bytes": 33672073216,
-      "max_growth_bytes": 1459818496,
+      "available_bytes": 50496643072,
+      "max_growth_bytes": 18284388352,
       "operation": "read_only_resource_preflight",
       "policy": {
         "min_free_bytes": 32212254720,
@@ -590,20 +467,7 @@
       "requested_peak_bytes": 0,
       "reservation_created": false,
       "warning": false
-    },
-    "real_project_report": "runs/d4/current-resources.json",
-    "command": "./runs/d2/build/pitfall-lab resources --root PROJECT --config configs/resources.toml --peak-bytes 0",
-    "red_phase": {
-      "missing_api_log": "runs/d2/red-build.log",
-      "missing_api_log_sha256": "e5a50fc19c55273a3a7a4f68e8160b7bb887939c40b7d414dc638f9ec4643572",
-      "missing_cli_log": "runs/d2/red-cli.log",
-      "missing_cli_log_sha256": "9ceda374ece73c651983c8318a95fce36197a9d747811d3ebcf13735cf4152d6"
-    },
-    "limitations": [
-      "Project total usage is not measured; allocated_bytes is null.",
-      "Volume free-space check is a snapshot, not a reservation; concurrent writers can consume space.",
-      "The declared peak is checked before checkpoint saving; write-time I/O errors remain possible."
-    ]
+    }
   },
   "controlled_writes_and_checkpoint": {
     "writer_native_assertions": 18,
@@ -612,53 +476,6 @@
     "coordination": "No cross-process write lease; concurrent operations may compete for volume space.",
     "publication": "macOS RENAME_EXCL then directory fsync; old generations are not overwritten",
     "integrity": "Streaming CommonCrypto SHA-256 and byte lengths; strict version/identity/file-set validation",
-    "real_project_demo": {
-      "request": "runs/d2/demo/request.json",
-      "request_sha256": "57f7b112776dee8daa59bbbee8bdbab0365c03856c365d3316107086ff296405",
-      "saved_checkpoint": {
-        "artifacts": [
-          {
-            "bytes": 223,
-            "name": "control.json",
-            "sha256": "05bc13ec68d4f8afb6997c9901237011fe1eba883c8bd92e72143b4c07378293"
-          },
-          {
-            "bytes": 22,
-            "name": "state.bin",
-            "sha256": "a2fddc32939fa72ad10643f8b12707099ed305018c35fa6de9eedcfbb1010e7d"
-          }
-        ],
-        "control": {
-          "purpose": "container validation, not training",
-          "step": 1
-        },
-        "directory": "/Users/ych/ryf/code/llm-pitfall-lab/runs/checkpoints/d2-demo-1793003199801147000",
-        "format_version": 1,
-        "identity": {
-          "configuration": "d2-demo-v1",
-          "data": "synthetic-demo-v1",
-          "model": "d2-container-demo-not-a-model",
-          "template": "not-applicable"
-        }
-      },
-      "new_process_verify_report": "runs/d2/demo/verify-report.json",
-      "new_process_verify_report_sha256": "5120eb95be9bd89e7d7168aad3cdb3a732ea5defe5c5fccc62bc23a52493ad19",
-      "material": "Synthetic binary payload and control state, not MLX tensors or a training checkpoint"
-    },
-    "red_phase": {
-      "missing_writer_api": {
-        "path": "runs/d2/transaction/red-writer.log",
-        "sha256": "d3966ddccf66c0fd81c413ca35fabf27138ac755302acded3365547e11bfcb0c"
-      },
-      "missing_checkpoint_api": {
-        "path": "runs/d2/transaction/red-checkpoint.log",
-        "sha256": "1d880e7201d48e2fec5000eb468c4f593ee553066b5c04fc19ee3eed4abede94"
-      },
-      "fifo_open_regression": {
-        "path": "runs/d2/transaction/red-fifo.log",
-        "sha256": "144f27c71758e54479fd5ccbd5fe872c6f7639118549534373efbc934686a7d5"
-      }
-    },
     "limitations": [
       "One volume-space preflight before checkpoint save; no in-flight space checks or disk reservation.",
       "Checkpoint producers own state identity and completeness; synthetic D3 lifecycle verified separately, target-model D5 pending.",
@@ -666,8 +483,12 @@
       "Interrupted writes may leave pending directories; they are not resumed or automatically removed."
     ]
   },
-  "d4_model_validation": {
-    "status": "short_text_forward_verified",
+  "artifact_provenance": {
+    "retained_from": {
+      "commit": "5adc015ea547fe01f0b8274d2c0decd1dfb6b243",
+      "path": "evidence/current.json",
+      "reason": "Unchanged model artifact, conversion recipe and reference environment; conversion is not rerun by this source/interface correction."
+    },
     "verified_at": "2026-10-27T16:06:46+08:00",
     "repository": "Qwen/Qwen3.5-4B",
     "source_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
@@ -768,7 +589,6 @@
     "artifact_file_bytes": 2390248236,
     "tensor_bytes": 2367124992,
     "tensor_count": 924,
-    "conversion_mlx_peak_bytes": 3504751518,
     "reference_source": {
       "package": "mlx-lm==0.32.2",
       "python_files": 202,
@@ -785,239 +605,6 @@
       },
       "identity_check": "Selected model/GDN/activation files match the installed wheel RECORD; version pinned in uv.lock."
     },
-    "input": {
-      "messages": [
-        {
-          "role": "user",
-          "content": "请只输出数字：一加一等于几？"
-        }
-      ],
-      "rendered": "<|im_start|>user\n请只输出数字：一加一等于几？<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
-      "token_ids": [
-        248045,
-        846,
-        198,
-        96220,
-        96227,
-        100627,
-        99129,
-        4960,
-        137945,
-        95744,
-        102149,
-        96370,
-        10992,
-        248046,
-        198,
-        248045,
-        74455,
-        198,
-        248068,
-        271,
-        248069,
-        271
-      ]
-    },
-    "tolerances": {
-      "scaled_rmse": 0.01,
-      "max_logit_absolute_error": 0.5,
-      "greedy_token_ids": "exact across workers/modes",
-      "shapes_and_dtypes": "exact",
-      "cross_mode": "report raw BF16 drift; compare native drift against reference drift with the same numerical tolerances"
-    },
-    "modes": {
-      "0": {
-        "tensor_comparisons": 99,
-        "max_absolute_error": 0.0,
-        "max_scaled_rmse": 0.0,
-        "native": {
-          "chunk": 0,
-          "device": "Apple M4",
-          "final_offset": 23,
-          "generated": [
-            17,
-            248046
-          ],
-          "input_tokens": 22,
-          "max_rss_bytes": 2462990336,
-          "mlx_peak_bytes": 2490424266,
-          "prefill_seconds": 1.142308583,
-          "total_seconds": 2.3077975
-        },
-        "reference": {
-          "reference": "mlx-lm==0.32.2",
-          "gdn_packed": "1",
-          "chunk": 0,
-          "input_tokens": 22,
-          "prefill_seconds": 0.31430054106749594,
-          "total_seconds": 1.2184386670123786,
-          "mlx_peak_bytes": 2555051322,
-          "max_rss_bytes": 1397309440,
-          "generated": [
-            17,
-            248046
-          ]
-        }
-      },
-      "1": {
-        "tensor_comparisons": 65,
-        "max_absolute_error": 0.0,
-        "max_scaled_rmse": 0.0,
-        "native": {
-          "chunk": 1,
-          "device": "Apple M4",
-          "final_offset": 23,
-          "generated": [
-            17,
-            248046
-          ],
-          "input_tokens": 22,
-          "max_rss_bytes": 2467004416,
-          "mlx_peak_bytes": 2498158874,
-          "prefill_seconds": 0.818547375,
-          "total_seconds": 1.8782235
-        },
-        "reference": {
-          "reference": "mlx-lm==0.32.2",
-          "gdn_packed": "1",
-          "chunk": 1,
-          "input_tokens": 22,
-          "prefill_seconds": 0.6998437498696148,
-          "total_seconds": 0.8944534161128104,
-          "mlx_peak_bytes": 2513353510,
-          "max_rss_bytes": 2538422272,
-          "generated": [
-            17,
-            248046
-          ]
-        }
-      },
-      "3": {
-        "tensor_comparisons": 65,
-        "max_absolute_error": 0.0,
-        "max_scaled_rmse": 0.0,
-        "native": {
-          "chunk": 3,
-          "device": "Apple M4",
-          "final_offset": 23,
-          "generated": [
-            17,
-            248046
-          ],
-          "input_tokens": 22,
-          "max_rss_bytes": 2466562048,
-          "mlx_peak_bytes": 2497967498,
-          "prefill_seconds": 0.375652041,
-          "total_seconds": 1.350480792
-        },
-        "reference": {
-          "reference": "mlx-lm==0.32.2",
-          "gdn_packed": "1",
-          "chunk": 3,
-          "input_tokens": 22,
-          "prefill_seconds": 0.30974341719411314,
-          "total_seconds": 0.5102240422274917,
-          "mlx_peak_bytes": 2513285430,
-          "max_rss_bytes": 2535227392,
-          "generated": [
-            17,
-            248046
-          ]
-        }
-      }
-    },
-    "same_mode_tensor_comparisons": 229,
-    "same_mode_max_error": 0,
-    "cross_mode_logits": {
-      "1": {
-        "native_raw_drift": {
-          "max_absolute_error": 0.5625,
-          "scaled_rmse": 0.016816463136421805
-        },
-        "reference_raw_drift": {
-          "max_absolute_error": 0.5625,
-          "scaled_rmse": 0.016816463136421805
-        },
-        "drift_difference": {
-          "max_absolute_error": 0.0,
-          "scaled_rmse": 0.0
-        }
-      },
-      "3": {
-        "native_raw_drift": {
-          "max_absolute_error": 0.5078125,
-          "scaled_rmse": 0.016641380913545473
-        },
-        "reference_raw_drift": {
-          "max_absolute_error": 0.5078125,
-          "scaled_rmse": 0.016641380913545473
-        },
-        "drift_difference": {
-          "max_absolute_error": 0.0,
-          "scaled_rmse": 0.0
-        }
-      }
-    },
-    "all_cache_drift_differences_zero": true,
-    "generated_token_ids": [
-      17,
-      248046
-    ],
-    "decoded_generation": "2<|im_end|>",
-    "worker_lifecycle": "All six model workers returned success and were reaped before subsequent workers; no model process left paused in memory.",
-    "preflight": {
-      "allocated_bytes": null,
-      "allowed": true,
-      "available_bytes": 33690279936,
-      "max_growth_bytes": 1478025216,
-      "operation": "read_only_resource_preflight",
-      "policy": {
-        "min_free_bytes": 32212254720,
-        "project_limit_bytes": 21474836480,
-        "warning_bytes": 19327352832
-      },
-      "project_usage_measured": false,
-      "reason": "volume_peak_within_floor_project_usage_unknown",
-      "requested_peak_bytes": 1073741824,
-      "reservation_created": false,
-      "warning": false
-    },
-    "raw_report": "runs/d2/build/model-reference.json",
-    "raw_report_sha256": "0da5b80441e0b95e89fcfe5385efa03fb7bbd4b583fc47918f9f51c3c191a213",
-    "diagnosis": {
-      "native_bf16_gate_case": {
-        "expected_state": 0.874625,
-        "unadapted_sdk_max_state_error": 0.000375032,
-        "formal_max_state_error": 0,
-        "bf16_outputs_equal_despite_state_error": true
-      },
-      "initial_float32_promotion": {
-        "first_layer_scaled_rmse": 0.0002915409681996794,
-        "final_hidden_scaled_rmse": 0.019426896164794726,
-        "logits_scaled_rmse": 0.014641052257413092,
-        "logits_max_error": 0.5
-      },
-      "layer0_observation": "All inputs through normalized q/k, convolution, decay and beta equal; first raw GDN output max error 1.9073486328125e-6.",
-      "packed_layout_diagnostic": "Changing the reference packed flag alone did not alter the model discrepancy; not used as acceptance fallback.",
-      "adjustment": "Keep float32 native route; use MIT-attributed reference mixed-precision forward via MLX C++ Metal interface for BF16. Full-sequence model tensors then match exactly.",
-      "comparison_design": "Measured reference intrinsic BF16 chunk drift; retain original limits for same-mode cross-language errors and for the difference between native/reference drift. Raw mode drift is reported, not relabeled as under the same-mode limit."
-    },
-    "limits": [
-      "One 22-token unpadded text prompt, three chunking modes; not a task quality dataset.",
-      "No long-context, batched or target-training acceptance; BF16 kernel backward not implemented.",
-      "Native/reference share MLX and the attributed GDN component; this is not independent-backend proof.",
-      "Timing is single-run with observations and different load/hash work, not a performance comparison.",
-      "Download helper evolved during preparation; final range/resume refactor covered by offline tests, not a fresh end-to-end network download of the final script. Final source provenance established through fixed-revision remote checksums."
-    ],
-    "native_direct_dependencies": [
-      "\t@rpath/libmlx.dylib (compatibility version 0.0.0, current version 0.0.0)",
-      "\t/System/Library/Frameworks/Metal.framework/Versions/A/Metal (compatibility version 1.0.0, current version 368.12.0)",
-      "\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 3502.1.255)",
-      "\t/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore (compatibility version 1.2.0, current version 1.11.0)",
-      "\t/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)",
-      "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1900.180.0)",
-      "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)"
-    ],
     "conversion_reproduction": {
       "status": "passed",
       "method": "verified SHA-256 and byte lengths of all listed files before comparison",
@@ -1126,16 +713,277 @@
       }
     }
   },
+  "raw_report_sha256": "6a7111454ef1f18ead90dabaf4b09761bd621c7ec4de43d1b0ab29be3175e5ef",
+  "gpu_validation": {
+    "verified_at": "2026-10-30T14:45:52+08:00",
+    "output": "status: ok\ndevice: GPU\ndevice_name: Apple M4\nmlx_version: 0.32.4\ncpp_standard: 202302\nforward_max_error: 0\ngradient_max_error: 0\npeak_bytes: 140\n",
+    "scope": "Fixed analytic project-interface forward/gradient; not full-model training."
+  },
+  "training_lifecycle_validation": {
+    "verified_at": "2026-10-30T14:45:52+08:00",
+    "result": {
+      "adapter_b_updated": true,
+      "continuous_exit": 0,
+      "exact_tensor_matches": [
+        "a",
+        "b",
+        "losses",
+        "ma",
+        "mb",
+        "rng_key",
+        "sample_ids",
+        "va",
+        "vb"
+      ],
+      "pause_exit": 0,
+      "pause_latency_ms": 16.421,
+      "pause_step": 3,
+      "pause_worker_exited": true,
+      "resume_exit": 0,
+      "total_steps": 8
+    },
+    "scope": "Synthetic eight-step LoRA/Adam pause at step three and new-process recovery; not D5."
+  },
+  "d4_model_validation": {
+    "status": "short_text_forward_verified",
+    "verified_at": "2026-10-30T14:45:52+08:00",
+    "artifact_manifest_sha256": "a4fbcefc2262ae474a3ead3ecbe9ca14bccb6b2b82f247d134e128e4e1029978",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请只输出数字：一加一等于几？"
+        }
+      ],
+      "rendered": "<|im_start|>user\n请只输出数字：一加一等于几？<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "token_ids": [
+        248045,
+        846,
+        198,
+        96220,
+        96227,
+        100627,
+        99129,
+        4960,
+        137945,
+        95744,
+        102149,
+        96370,
+        10992,
+        248046,
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        271,
+        248069,
+        271
+      ]
+    },
+    "tolerances": {
+      "scaled_rmse": 0.01,
+      "max_logit_absolute_error": 0.5,
+      "greedy_token_ids": "exact across workers/modes",
+      "shapes_and_dtypes": "exact",
+      "cross_mode": "report raw BF16 drift; compare native drift against reference drift with the same numerical tolerances"
+    },
+    "same_mode_tensor_comparisons": 229,
+    "same_mode_max_error": 0,
+    "cross_mode_logits": {
+      "1": {
+        "native_raw_drift": {
+          "max_absolute_error": 0.5625,
+          "scaled_rmse": 0.016816463136421805
+        },
+        "reference_raw_drift": {
+          "max_absolute_error": 0.5625,
+          "scaled_rmse": 0.016816463136421805
+        },
+        "drift_difference": {
+          "max_absolute_error": 0.0,
+          "scaled_rmse": 0.0
+        }
+      },
+      "3": {
+        "native_raw_drift": {
+          "max_absolute_error": 0.5078125,
+          "scaled_rmse": 0.016641380913545473
+        },
+        "reference_raw_drift": {
+          "max_absolute_error": 0.5078125,
+          "scaled_rmse": 0.016641380913545473
+        },
+        "drift_difference": {
+          "max_absolute_error": 0.0,
+          "scaled_rmse": 0.0
+        }
+      }
+    },
+    "all_cache_drift_differences_zero": true,
+    "generated_token_ids": {
+      "0": [
+        17,
+        248046
+      ],
+      "1": [
+        17,
+        248046
+      ],
+      "3": [
+        17,
+        248046
+      ]
+    },
+    "native_workers": {
+      "0": {
+        "chunk": 0,
+        "device": "Apple M4",
+        "final_offset": 23,
+        "generated": [
+          17,
+          248046
+        ],
+        "input_tokens": 22,
+        "max_rss_bytes": 2463678464,
+        "mlx_peak_bytes": 2489239572,
+        "prefill_seconds": 0.6907015,
+        "total_seconds": 2.432145917
+      },
+      "1": {
+        "chunk": 1,
+        "device": "Apple M4",
+        "final_offset": 23,
+        "generated": [
+          17,
+          248046
+        ],
+        "input_tokens": 22,
+        "max_rss_bytes": 2456567808,
+        "mlx_peak_bytes": 2496826266,
+        "prefill_seconds": 3.506155292,
+        "total_seconds": 5.4173725
+      },
+      "3": {
+        "chunk": 3,
+        "device": "Apple M4",
+        "final_offset": 23,
+        "generated": [
+          17,
+          248046
+        ],
+        "input_tokens": 22,
+        "max_rss_bytes": 2454847488,
+        "mlx_peak_bytes": 2496453694,
+        "prefill_seconds": 1.494665375,
+        "total_seconds": 3.883644125
+      }
+    },
+    "reference_workers": {
+      "0": {
+        "reference": "mlx-lm==0.32.2",
+        "gdn_packed": "1",
+        "chunk": 0,
+        "input_tokens": 22,
+        "prefill_seconds": 0.6746540830936283,
+        "total_seconds": 2.3881067079491913,
+        "mlx_peak_bytes": 2555050618,
+        "max_rss_bytes": 730005504,
+        "generated": [
+          17,
+          248046
+        ]
+      },
+      "1": {
+        "reference": "mlx-lm==0.32.2",
+        "gdn_packed": "1",
+        "chunk": 1,
+        "input_tokens": 22,
+        "prefill_seconds": 1.9712793331127614,
+        "total_seconds": 3.0058726251590997,
+        "mlx_peak_bytes": 2511648362,
+        "max_rss_bytes": 2020409344,
+        "generated": [
+          17,
+          248046
+        ]
+      },
+      "3": {
+        "reference": "mlx-lm==0.32.2",
+        "gdn_packed": "1",
+        "chunk": 3,
+        "input_tokens": 22,
+        "prefill_seconds": 1.4712792909704149,
+        "total_seconds": 2.8381040000822395,
+        "mlx_peak_bytes": 2511287914,
+        "max_rss_bytes": 1182695424,
+        "generated": [
+          17,
+          248046
+        ]
+      }
+    },
+    "raw_report": "runs/r6/build/model-reference.json",
+    "raw_report_sha256": "a447d8d0d13bd83e96e186dc87d5f55f27999b6e6a134d3ba0ce1db1768cbfbd",
+    "limits": [
+      "One 22-token unpadded prompt; no long-context, batch, task effect or target training acceptance.",
+      "Observed single-run time/memory does not establish refactor performance or resource regression acceptance."
+    ]
+  },
+  "standalone_validation": {
+    "verified_at": "2026-10-30T14:45:52+08:00",
+    "BUILD_TESTING": false,
+    "build_directory": "runs/r6/no-tests",
+    "registered_tests": 0,
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "请只输出数字：一加一等于几？"
+        }
+      ],
+      "rendered": "<|im_start|>user\n请只输出数字：一加一等于几？<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "token_ids": [
+        248045,
+        846,
+        198,
+        96220,
+        96227,
+        100627,
+        99129,
+        4960,
+        137945,
+        95744,
+        102149,
+        96370,
+        10992,
+        248046,
+        198,
+        248045,
+        74455,
+        198,
+        248068,
+        271,
+        248069,
+        271
+      ]
+    },
+    "tensor_comparisons": 229,
+    "status": "passed",
+    "raw_report": "runs/r6/review-standalone.json",
+    "raw_report_sha256": "ddca42b52a7f7f97937b90a20a6047b5f734cb1188a12403ed531ea8d74b1a34",
+    "probe_sha256": "affb4e66cba5133c76162b79826c3abf69de793b1e4441c84fb8c081c8f7ebdf"
+  },
   "phase_resource_measurement": {
-    "verified_at": "2026-10-27T16:06:46+08:00",
-    "method": "du -sk . (allocated KiB), includes environments/caches/raw source/artifact/diagnostics within repository; extra_owned_paths empty",
-    "project_allocated_bytes": 13410897920,
+    "verified_at": "2026-10-30T14:45:52+08:00",
+    "method": "du -sk .; allocated bytes including environments, caches and runs; no external owned paths",
+    "project_allocated_bytes": 13753229312,
     "project_usage_is_phase_measurement_not_cli_feature": true,
     "volume_preflight": {
       "allocated_bytes": null,
       "allowed": true,
-      "available_bytes": 33672073216,
-      "max_growth_bytes": 1459818496,
+      "available_bytes": 50496643072,
+      "max_growth_bytes": 18284388352,
       "operation": "read_only_resource_preflight",
       "policy": {
         "min_free_bytes": 32212254720,
@@ -1149,222 +997,23 @@
       "warning": false
     }
   },
-  "tool_relocation": {
-    "verified_at": "2026-10-27T15:55:26+08:00",
-    "files": [
-      {
-        "old": "tests/reference/prepare_qwen35.py",
-        "new": "tools/model_artifacts/qwen35/prepare_qwen35.py",
-        "sha256": "46477cd1584b53d79f75b271fa24b33f5d7e5be35e7314eea0e095004835b6dd"
-      },
-      {
-        "old": "tests/reference/qwen35_conversion.py",
-        "new": "tools/model_artifacts/qwen35/qwen35_conversion.py",
-        "sha256": "27c6c9b63d555bda8242a8ce934713f891a0425597be7133ac0306e054a7eac1"
-      },
-      {
-        "old": "tests/reference/qwen35_conversion_rules.json",
-        "new": "tools/model_artifacts/qwen35/qwen35_conversion_rules.json",
-        "sha256": "ecf8ecec8872b7a00d7ad518999173090d419c3fa01a13621960795bdbfacb5d"
-      },
-      {
-        "old": "tests/reference/verify_qwen35_reproduction.py",
-        "new": "tools/model_artifacts/qwen35/verify_qwen35_reproduction.py",
-        "sha256": "d646c4b3867e1cd5a5df4bbeafd55f781bc2c5e9869b2ee3a79760a732c6e253"
-      }
-    ],
-    "file_contents_unchanged": true,
-    "current_tool_directory": "tools/model_artifacts/qwen35",
-    "ctest_command": "ctest --test-dir runs/d2/build -R '^(checks.model_preparation|conversion.rules|project.docs)$' --output-on-failure --output-junit ctest-tool-relocation.xml (outside sandbox; Metal accessible)",
-    "ctest_tests": [
-      {
-        "name": "project.docs",
-        "status": "passed",
-        "output": "PASS: docs"
-      },
-      {
-        "name": "checks.model_preparation",
-        "status": "passed",
-        "output": "..\n----------------------------------------------------------------------\nRan 2 tests in 1.162s\n\nOK"
-      },
-      {
-        "name": "conversion.rules",
-        "status": "passed",
-        "output": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.176s\n\nOK"
-      }
-    ],
-    "ctest_report": "runs/d2/build/ctest-tool-relocation.xml",
-    "ctest_report_sha256": "d1ccdfa7e1584745b07debe0128a608eb0510af0cd13eb5c5f9ae22fa6ab3423",
-    "comparison_command": ".venv/bin/python tools/model_artifacts/qwen35/verify_qwen35_reproduction.py --baseline runs/models/qwen35-4b-text-4bit --candidate runs/models/qwen35-4b-text-4bit-repro --report runs/d4/conversion-reproduction-relocated.json",
-    "comparison": {
+  "compute_boundary_acceptance": {
+    "status": "functional_implementation_verified_performance_pending",
+    "outstanding": "Repeated unobserved baseline versus pre-refactor code for timing, MLX peak and RSS. No claim of no regression.",
+    "quantization": "Named packed_weight/scales/biases fields; underlying affine quantization unchanged.",
+    "gradient_support": "Mixed BF16 GDN differentiation must raise the unsupported CustomKernel VJP error; not a BF16 training implementation.",
+    "source_identity_check": "project.evidence rejects changed hashes, additions/deletions and formal-doc inventory entries.",
+    "acceptance_criteria": "decisions/0004-model-compute-boundary.md#后果与重新评估条件",
+    "host_reads": {
       "status": "passed",
-      "method": "verified SHA-256 and byte lengths of all listed files before comparison",
-      "baseline_manifest_sha256": "a4fbcefc2262ae474a3ead3ecbe9ca14bccb6b2b82f247d134e128e4e1029978",
-      "candidate_manifest_sha256": "24f04c50c95d03003060f3a5b6cb34323a5296b600aa70ae16c5c0ac11919b98",
-      "identical_payload_files": [
-        "model.safetensors",
-        "model.safetensors.index.json",
-        "config.json",
-        "tokenizer.json",
-        "tokenizer_config.json",
-        "chat_template.jinja",
-        "merges.txt",
-        "vocab.json",
-        "LICENSE"
-      ],
-      "additional_provenance_files": [
-        "conversion-audit.json",
-        "conversion-recipe.json",
-        "converter-identity.json"
-      ],
-      "scope": "byte-exact model weights, index, config and auxiliary payloads in this pinned environment; provenance manifests intentionally differ"
-    },
-    "comparison_report": "runs/d4/conversion-reproduction-relocated.json",
-    "comparison_report_sha256": "137c15c2f135d8ee8eb48bc42eacfb2f6aeec6a0d618bce7d8920292f1a10ae6",
-    "cli_help": "prepare_qwen35.py --help passed at new path",
-    "preserved_evidence": "Previous full 24-test suite, complete conversion and target model numerical results retain their original verification times. Four tool/recipe files are byte-identical after relocation; only test import paths and documentation changed. No fresh network download, conversion or model forward was run. Existing artifact receipts are not rewritten."
-  },
-  "numerical_tool_separation": {
-    "verified_at": "2026-10-27T16:06:46+08:00",
-    "tool_directory": "tools/numerical_validation/qwen35",
-    "acceptance_test": "tests/model/test_qwen35_comparison.py",
-    "fixture": "fixtures/qwen35-4b/numerical-input.json",
-    "tests_imported_by_tools": false,
-    "no_tests_build": {
-      "directory": "runs/d4/no-tests-build",
-      "BUILD_TESTING": "OFF",
-      "registered_tests": 0,
-      "built_targets": [
-        "lab_qwen35_probe",
-        "pitfall-lab"
-      ],
-      "probe_sha256": "fe217e82fd3873ef87fef0e9602d43d78e44a8250968dad3130df888357e6d88",
-      "configure": "cmake -S . -B runs/d4/no-tests-build -DBUILD_TESTING=OFF -DPython3_EXECUTABLE=PROJECT/.venv/bin/python -DLAB_MLX_ROOT=PROJECT/.venv/lib/python3.12/site-packages/mlx",
-      "build": "cmake --build runs/d4/no-tests-build --target lab_qwen35_probe pitfall-lab -j 2"
-    },
-    "standalone": {
-      "report": "runs/d4/standalone-comparison.json",
-      "report_sha256": "d313adb1f1af0078886ba38ea5a0e486788587c130a29fb7dc21dfcc12be475e",
-      "input": {
-        "messages": [
-          {
-            "role": "user",
-            "content": "请只输出数字：二加二等于几？"
-          }
-        ],
-        "rendered": "<|im_start|>user\n请只输出数字：二加二等于几？<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
-        "token_ids": [
-          248045,
-          846,
-          198,
-          96220,
-          96227,
-          100627,
-          99129,
-          4960,
-          96053,
-          95984,
-          96053,
-          102149,
-          96370,
-          10992,
-          248046,
-          198,
-          248045,
-          74455,
-          198,
-          248068,
-          271,
-          248069,
-          271
-        ]
-      },
-      "status": "passed",
-      "tensor_comparisons": 229,
-      "max_absolute_error": 0.0,
-      "max_scaled_rmse": 0.0,
-      "native_workers": {
-        "0": {
-          "chunk": 0,
-          "device": "Apple M4",
-          "final_offset": 24,
-          "generated": [
-            19,
-            248046
-          ],
-          "input_tokens": 23,
-          "max_rss_bytes": 2468888576,
-          "mlx_peak_bytes": 2491515153,
-          "prefill_seconds": 0.944642125,
-          "total_seconds": 1.937866958
-        },
-        "1": {
-          "chunk": 1,
-          "device": "Apple M4",
-          "final_offset": 24,
-          "generated": [
-            19,
-            248046
-          ],
-          "input_tokens": 23,
-          "max_rss_bytes": 2469134336,
-          "mlx_peak_bytes": 2499195162,
-          "prefill_seconds": 0.802816166,
-          "total_seconds": 1.825341375
-        },
-        "3": {
-          "chunk": 3,
-          "device": "Apple M4",
-          "final_offset": 24,
-          "generated": [
-            19,
-            248046
-          ],
-          "input_tokens": 23,
-          "max_rss_bytes": 2468331520,
-          "mlx_peak_bytes": 2498551738,
-          "prefill_seconds": 0.415633875,
-          "total_seconds": 1.403603167
-        }
-      },
-      "cross_mode_logits": {
-        "1": {
-          "native_raw_drift": {
-            "max_absolute_error": 0.5,
-            "scaled_rmse": 0.01712444816757882
-          },
-          "reference_raw_drift": {
-            "max_absolute_error": 0.5,
-            "scaled_rmse": 0.01712444816757882
-          },
-          "drift_difference": {
-            "max_absolute_error": 0.0,
-            "scaled_rmse": 0.0
-          }
-        },
-        "3": {
-          "native_raw_drift": {
-            "max_absolute_error": 0.4609375,
-            "scaled_rmse": 0.0161108796957548
-          },
-          "reference_raw_drift": {
-            "max_absolute_error": 0.4609375,
-            "scaled_rmse": 0.0161108796957548
-          },
-          "drift_difference": {
-            "max_absolute_error": 0.0,
-            "scaled_rmse": 0.0
-          }
-        }
-      },
-      "scope": "Separate non-CTest invocation using tools built with tests disabled and a different text input; no long-context or training acceptance."
-    },
-    "resource_rejection": {
-      "phase": "initial full-suite attempt, before loading models",
-      "available_bytes": 31321858048,
-      "min_free_bytes": 32212254720,
-      "reason": "volume_free_floor_already_violated",
-      "action": "Preserved four provenance receipt files and removed only the generated redundant reproduction copy; re-preflight allowed 1 GiB peak. Resource floor unchanged."
+      "cases": [
+        "FP32 transpose",
+        "Int32 transpose",
+        "FP32 column slice",
+        "Int32 column slice",
+        "BF16 transpose/read conversion",
+        "zero-size FP32 and Int32"
+      ]
     }
   }
 }

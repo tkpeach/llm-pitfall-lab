@@ -1,5 +1,5 @@
-// 提供检查点暂存目录、文件写入和不覆盖发布的轻量流程；资源盘点由阶段性 preflight 负责。
-#include "resources/writer.hpp"
+// 提供检查点暂存目录、文件写入和不覆盖发布；资源盘点由阶段性 preflight 负责。
+#include "storage/writer.hpp"
 #include "storage/files.hpp"
 #include <array>
 #include <cerrno>
@@ -9,7 +9,7 @@
 #include <sys/stdio.h>
 #include <unistd.h>
 
-namespace lab::resources {
+namespace lab::storage {
 namespace fs = std::filesystem;
 namespace io = lab::storage;
 
@@ -218,4 +218,4 @@ void WriteSession::discard_directory(const fs::path &relative) noexcept {
   } catch (...) { /* 清理失败时保留目录，交由阶段性资源盘点发现。 */
   }
 }
-} // namespace lab::resources
+} // namespace lab::storage

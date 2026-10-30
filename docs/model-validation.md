@@ -104,9 +104,9 @@
 
 `src/model/` 仅支持已固定的 Qwen3.5-4B 语言结构与上述量化布局，拒绝不支持的几何、层序列、RoPE、量化和嵌入配置。加载核对制品身份、文件大小和摘要、分片索引、全部张量名、shape 与 dtype；不隐式选择其他模型或回退 Python。摘要检查保证完整性，不认证被恶意整体改写的清单。
 
-前向 API 接收准备好的非空 token ID 序列，当前只处理单条无 padding 文本；每个请求使用独立状态，包含 KV、卷积历史、float32 递推矩阵和共同位置。一次调用可处理完整序列或分块追加。标准文本位置使用部分 RoPE；不执行视觉位置编码、MTP 或任意多模型适配。
+前向 API 接收准备好的非空 token ID 序列，当前只处理单条无 padding 文本；每个请求使用独立状态，按层区分 attention 的 keys/values 与 delta 的卷积历史/recurrent 状态，并维护共同位置。状态验证拒绝层类型、字段完整性、shape、dtype 或 offset 不匹配；`state_tensors` 继续导出既有 `keys`、`values`、`conv`、`recurrent` 名称。一次调用可处理完整序列或分块追加。标准文本位置使用部分 RoPE；不执行视觉位置编码、MTP 或任意多模型适配。
 
-正式计算复用 MLX 原生 RMSNorm、量化矩阵乘、卷积与注意力，不运行 Python。`compute` 中的 float32 GDN 保留原生接口；BF16 GDN 通过 MLX C++ custom-kernel 接口复用固定参考的混合精度递推，直接保留 BF16 q/k/v 与 float32 衰减和状态。来源与 MIT 许可见 [内核说明](../third_party/mlx-lm-gdn/README.md)。BF16 接入当前仅定义前向，目标训练与反向仍须 D5 单独实现和验收。小型解析及分块测试为 `compute.gated_delta`，不能据此认定目标模型已经通过。
+模型通过有限项目 Tensor API 调用 RMSNorm、量化矩阵乘、卷积、注意力和 GDN；当前唯一的 `compute/mlx` 实现映射至固定 MLX SDK，不运行 Python。float32 GDN 保留 MLX 原生主路径；BF16 GDN 通过 MLX C++ custom-kernel 接口复用固定参考的混合精度递推，直接保留 BF16 q/k/v 与 float32 衰减和状态。来源与 MIT 许可见 [内核说明](../third_party/mlx-lm-gdn/README.md)。BF16 接入当前仅定义前向，目标训练与反向仍须 D5 单独实现和验收。小型解析及分块测试为 `compute.gated_delta`，不能据此认定目标模型已经通过。
 
 ## 独立进程数值对照
 

@@ -1,11 +1,37 @@
 """D0 repository checks. Static boundaries supplement, not replace, runtime tests."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
 import shlex
 import subprocess
 from urllib.parse import unquote, urlsplit
+
+
+def source_inventory(root: Path) -> dict[str, str]:
+    """Runtime/build inputs only; formal docs and evidence have separate validation."""
+    root = root.resolve()
+    files = {root / name for name in
+             (".clang-format", ".python-version", "CMakeLists.txt", "pyproject.toml", "uv.lock")
+             if (root / name).is_file()}
+    for directory in ("cmake", "src", "tests", "tools", "configs", "fixtures", "third_party"):
+        files.update(path for path in (root / directory).rglob("*")
+                     if path.is_file() and "__pycache__" not in path.parts
+                     and path.suffix != ".pyc")
+    return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(files)}
+
+
+def check_evidence(root: Path):
+    recorded = json.loads((root / "evidence/current.json").read_text())["source_sha256"]
+    actual = source_inventory(root)
+    if recorded.keys() != actual.keys():
+        raise ValueError(f"evidence source inventory differs: missing={sorted(actual.keys() - recorded.keys())}; "
+                         f"extra={sorted(recorded.keys() - actual.keys())}")
+    mismatches = [name for name in actual if recorded[name] != actual[name]]
+    if mismatches:
+        raise ValueError(f"evidence source hashes differ: {mismatches}")
 
 
 def markdown_targets(text: str):
@@ -111,8 +137,39 @@ def check_commands(root: Path, commands: list[dict]):
                 raise ValueError(f"research include path in formal build: {value}")
 
 
+def check_compute_boundary(root: Path, commands: list[dict] | None = None):
+    root = root.resolve()
+    implementation = (root / "src/compute/mlx").resolve()
+    checked_roots = [root / "src", root / "tests", root / "tools/numerical_validation"]
+    sdk_use = re.compile(r"#\s*include\s*[<\"]mlx/|\bmlx::(?:core|fast|metal|random)\b")
+    for base in checked_roots:
+        if not base.exists():
+            continue
+        for file in base.rglob("*"):
+            if file.suffix not in (".cpp", ".hpp", ".h") or file.resolve().is_relative_to(implementation):
+                continue
+            if sdk_use.search(file.read_text()):
+                raise ValueError(f"direct MLX dependency outside compute implementation: {file}")
+    for header in (root / "src/compute/tensor.hpp", root / "src/model/qwen35.hpp"):
+        if not header.is_file() or sdk_use.search(header.read_text()):
+            raise ValueError(f"public project header exposes the MLX SDK: {header}")
+    if commands is None:
+        return
+    for entry in commands:
+        directory = Path(entry["directory"])
+        source = (directory / entry["file"]).resolve()
+        if not any(source.is_relative_to((root / part).resolve()) for part in
+                   ("src/model", "src/runner", "src/storage", "src/checkpoint", "tests", "tools/numerical_validation")):
+            continue
+        args = entry.get("arguments") or shlex.split(entry["command"])
+        if any("mlx/include" in arg.replace("\\", "/") for arg in args):
+            raise ValueError(f"MLX SDK include path leaked into project caller compile: {source}")
+
+
 def check_build(root: Path, build: Path, binary: Path, gpu_binary: Path):
-    check_commands(root, json.loads((build / "compile_commands.json").read_text()))
+    commands = json.loads((build / "compile_commands.json").read_text())
+    check_commands(root, commands)
+    check_compute_boundary(root, commands)
     # Detect explicit research paths in native source. This is deliberately not
     # presented as a proof against arbitrary dynamically constructed paths.
     for file in (root / "src").rglob("*"):
@@ -131,7 +188,7 @@ def check_build(root: Path, build: Path, binary: Path, gpu_binary: Path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=("docs", "build"))
+    parser.add_argument("kind", choices=("docs", "build", "evidence"))
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--build", type=Path)
     parser.add_argument("--binary", type=Path)
@@ -140,6 +197,8 @@ def main():
     try:
         if args.kind == "docs":
             check_docs(args.root)
+        elif args.kind == "evidence":
+            check_evidence(args.root.resolve())
         else:
             if args.build is None or args.binary is None or args.gpu_binary is None:
                 parser.error("build checks require --build, --binary and --gpu-binary")

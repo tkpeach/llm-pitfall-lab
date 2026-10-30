@@ -1,4 +1,4 @@
-add_library(lab_resources STATIC preflight.cpp writer.cpp)
+add_library(lab_resources STATIC preflight.cpp)
 target_link_libraries(lab_resources PRIVATE lab_storage)
 target_include_directories(lab_resources
   PUBLIC "${PROJECT_SOURCE_DIR}/src"

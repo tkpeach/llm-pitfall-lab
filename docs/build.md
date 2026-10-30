@@ -38,14 +38,29 @@ cmake --build runs/d0/build -j 2
 | `src/CMakeLists.txt` | 正式模块入口和 CLI 目标 |
 | `src/compute/CMakeLists.txt` | 计算模块目标、头文件路径及 MLX 链接依赖 |
 | `src/task/CMakeLists.txt` | 严格任务评估模块与私有 JSON 依赖 |
-| `src/resources/CMakeLists.txt` | 磁盘策略、轻量卷空间预检和检查点写入会话，私有使用 TOML/JSON 依赖 |
-| `src/storage/CMakeLists.txt`、`src/checkpoint/CMakeLists.txt` | 原生文件原语及检查点容器，资源协调和发布路径见检查点专题 |
+| `src/resources/CMakeLists.txt` | 磁盘策略与轻量卷空间预检，私有使用 TOML/JSON 依赖 |
+| `src/storage/CMakeLists.txt`、`src/checkpoint/CMakeLists.txt` | 原生文件原语、写入会话及检查点容器；资源协调和发布路径见检查点专题 |
 | `src/runner/CMakeLists.txt` | 暂停信号控制、更新边界 checkpoint 回调与训练循环协调 |
 | `src/model/CMakeLists.txt` | 固定 Qwen3.5-4B 量化语言模型的加载、前向与混合缓存 |
 | `tests/CMakeLists.txt` | 测试可执行文件和 CTest 注册 |
 | `tests/checks/` | 文档、构建边界检查器及检查器自身的错误用例测试 |
 
-后续模块在实现时建立自己的 `CMakeLists.txt`，由源码入口接入；依赖和编译选项在目标上声明，不预建空模块或通用构建框架。根目录保留 `include(CTest)`，通过 `BUILD_TESTING` 控制是否进入测试子目录；默认开启。CLI 与 GPU 测试可执行文件继续输出到构建根目录，现有命令保持不变。
+后续能力按实际依赖边界决定是否建立独立目标和 `CMakeLists.txt`，不要求一个目录对应一个静态库；源文件仍显式列出，依赖和编译选项在目标上声明，不预建空模块或通用构建框架。根目录保留 `include(CTest)`，通过 `BUILD_TESTING` 控制是否进入测试子目录；默认开启。CLI 与 GPU 测试可执行文件继续输出到构建根目录，现有命令保持不变。
+
+## C++ 格式
+
+格式工具固定为 Homebrew `llvm@22` 中的 `clang-format 22.1.8`，本机安装来源为 `/opt/homebrew/opt/llvm@22`。新机器一次性安装 `brew install llvm@22`；日常构建不安装或联网获取 formatter。脚本会拒绝其他 formatter 版本。
+
+从仓库根目录显式格式化或只读检查：
+
+```sh
+CLANG_FORMAT="$(brew --prefix llvm@22)/bin/clang-format" .venv/bin/python tools/format_cpp.py --write
+CLANG_FORMAT="$(brew --prefix llvm@22)/bin/clang-format" .venv/bin/python tools/format_cpp.py --check
+```
+
+配置采用两空格、100 列、显式控制语句大括号、非空块不压缩，并关闭短函数/语句合并。`InsertBraces` 可补充常见控制语句大括号，格式结果仍需人工审查语义；formatter 不负责命名、张量轴解释或数值顺序。内嵌 MSL 不依赖 formatter 修改，须人工检查。格式检查不自动进入普通构建。
+
+上述构建表反映当前模块组织。模型仅依赖项目 Tensor API，MLX 实现在 `src/compute/mlx/`；写入会话属于 `storage`。`project.build_boundary` 检查源码边界与真实编译数据库。
 
 GPU 运行时及其集成测试绑定配置时的 SDK 动态库和 `mlx.metallib` 路径。移动/重建工具环境后，应重新配置和构建；D0 不提供独立安装包或可移动分发能力。原生程序与测试均不需要启动 Python 解释器。
 
@@ -99,14 +114,17 @@ ctest --test-dir runs/d0/build --output-on-failure --no-tests=error
 | --- | --- |
 | `project.docs` | 正式文档的本地内联链接、标题锚点和总入口索引覆盖；不校验远端网页 |
 | `project.build_boundary` | 实际编译数据库中的 C++23、研究目录依赖边界，以及原生 CLI 和 GPU 集成测试的直接动态链接 |
+| `project.evidence` | 当前源码清单及 SHA-256 与快照一致；拒绝新增、删除、内容变化和正式文档混入，不判断验收结论是否充分 |
 | `dependencies.sdk` | 所选辅助环境与 SDK 文件及版本 |
 | `dependencies.lock` | `uv lock --offline --check`，锁文件过期或离线所需元数据缺失时报错；不自动更新或下载 |
-| `checks.failure_cases` | 用受控错误验证导航、编译标准、SDK 与研究目录依赖检查能拒绝问题 |
+| `checks.failure_cases` | 用受控错误验证导航、编译标准、SDK、依赖边界及证据清单/哈希检查能拒绝问题 |
 | `cli.contract` | 从无关工作目录验证原生帮助、版本及错误用法 |
 | `gpu.smoke` | CTest 直接从独立工作目录运行 C++ 集成测试，调用正式初始化后验证 GPU 前向/反向 |
 | `compute.gated_delta` | BF16 混合精度及原生 float32 路径的解析递推和分块状态对照 |
+| `compute.tensor` | 不透明项目 Tensor 的基本运算、形状/dtype、不同输入的 compile 回调、项目类型自动微分、单步参数更新与 tensor 文件往返 |
 | `model.reference`（显式配置制品后） | 调用独立数值对照工具，验收固定 D4 场景的输入、三种模式、全层/缓存覆盖、数值判据和贪心结果；对照能力本身位于 tools |
 | `model.config` | 固定模型配置、几何/层序列/量化错误，以及制品身份、损坏和路径错误拒绝 |
+| `model.state` | request cache 的层类型、完整性、shape、dtype 与 offset 拒绝；无需加载 4B 权重 |
 | `checks.model_preparation` | 无网络模拟分段响应截断续传、重组和 Range 被忽略时的拒绝 |
 | `conversion.rules` | Metal 小张量调用真实上游 sanitizer，核对重命名、转轴、归一化偏移、量化布局及异常拒绝；不替代完整权重复现 |
 | `runner.control` | 正式运行控制模块的信号、入口及更新安全边界、检查点失败和连续执行行为 |
