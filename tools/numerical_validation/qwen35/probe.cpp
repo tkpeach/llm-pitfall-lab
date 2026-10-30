@@ -10,7 +10,7 @@
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <sys/resource.h>
-namespace mx = lab::compute;
+namespace compute = lab::compute;
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 using Clock = std::chrono::steady_clock;
@@ -50,14 +50,14 @@ int main(int argc, char **argv) {
     if (!runtime) {
       throw std::runtime_error(runtime.error());
     }
-    mx::set_memory_limit(10ULL * 1024 * 1024 * 1024);
-    mx::reset_peak_memory();
+    compute::set_memory_limit(10ULL * 1024 * 1024 * 1024);
+    compute::reset_peak_memory();
     auto started = Clock::now();
     lab::model::Qwen35 model(artifact);
     auto state = model.make_state();
     lab::model::TensorMap observations;
     const bool diagnostic = std::getenv("LAB_D4_DIAGNOSTIC") != nullptr;
-    const lab::model::Observer observe = [&](std::string_view name, const mx::Tensor &value) {
+    const lab::model::Observer observe = [&](std::string_view name, const compute::Tensor &value) {
       const bool layer_output =
           name.starts_with("layer.") && name.find('.', 6) == std::string_view::npos;
       if (name == "embedding" || name == "final_hidden" || layer_output ||
@@ -65,7 +65,7 @@ int main(int argc, char **argv) {
         observations.insert_or_assign(std::string(name), value);
       }
     };
-    std::vector<mx::Tensor> parts;
+    std::vector<compute::Tensor> parts;
     auto forward_start = Clock::now();
     const int size = static_cast<int>(tokens.size());
     for (int begin = 0; begin < size;) {
@@ -75,15 +75,15 @@ int main(int argc, char **argv) {
                                     chunk == 0 ? observe : lab::model::Observer{}));
       // 每个分块后都显式求值 logits 和缓存，令分块执行的物化边界与参考路径一致。
       auto cache = model.state_tensors(state);
-      std::vector<mx::Tensor> pending{parts.back()};
+      std::vector<compute::Tensor> pending{parts.back()};
       for (auto &[name, tensor] : cache) {
         (void)name;
         pending.push_back(tensor);
       }
-      mx::eval(pending);
+      compute::eval(pending);
       begin = end;
     }
-    auto logits = mx::concatenate(parts, 1);
+    auto logits = compute::concatenate(parts, 1);
     observations.insert_or_assign("logits", logits);
     for (auto &[name, tensor] : model.state_tensors(state)) {
       observations.insert_or_assign("cache." + name, tensor);
@@ -91,23 +91,23 @@ int main(int argc, char **argv) {
     const double prefill_seconds =
         std::chrono::duration<double>(Clock::now() - forward_start).count();
     std::vector<int> generated;
-    auto next = mx::slice(logits, 1, size - 1, size);
+    auto next = compute::slice(logits, 1, size - 1, size);
     for (int n = 0; n < generation_steps; ++n) {
-      const int id = mx::read_i32(mx::argmax(next, -1)).front();
+      const int id = compute::read_i32(compute::argmax(next, -1)).front();
       generated.push_back(id);
       if (id == 248044 || id == 248046) {
         break;
       }
       next = model.forward({id}, state);
-      const std::array<mx::Tensor, 1> next_value{next};
-      mx::eval(next_value);
+      const std::array<compute::Tensor, 1> next_value{next};
+      compute::eval(next_value);
     }
     if (!generated.empty()) {
-      observations.insert_or_assign("generated",
-                                    mx::from_i32(generated, {static_cast<int>(generated.size())}));
+      observations.insert_or_assign(
+          "generated", compute::from_i32(generated, {static_cast<int>(generated.size())}));
     }
     fs::create_directories(output.parent_path());
-    mx::save_tensors(output.string(), observations);
+    compute::save_tensors(output.string(), observations);
     struct rusage usage{};
     getrusage(RUSAGE_SELF, &usage);
     Json report{{"device", runtime->device_name},
@@ -115,7 +115,7 @@ int main(int argc, char **argv) {
                 {"chunk", chunk},
                 {"prefill_seconds", prefill_seconds},
                 {"total_seconds", std::chrono::duration<double>(Clock::now() - started).count()},
-                {"mlx_peak_bytes", mx::peak_memory()},
+                {"mlx_peak_bytes", compute::peak_memory()},
                 {"max_rss_bytes", usage.ru_maxrss},
                 {"generated", generated},
                 {"final_offset", state.offset}};

@@ -8,7 +8,7 @@
 #include <utility>
 
 namespace lab::model {
-namespace mx = lab::compute;
+namespace compute = lab::compute;
 namespace fs = std::filesystem;
 
 namespace {
@@ -25,8 +25,8 @@ void require(bool condition, const std::string &message) {
   }
 }
 
-mx::Tensor cut(const mx::Tensor &x, int axis, int start, int end) {
-  return mx::slice(x, axis, start, end);
+compute::Tensor cut(const compute::Tensor &x, int axis, int start, int end) {
+  return compute::slice(x, axis, start, end);
 }
 } // namespace
 
@@ -52,68 +52,71 @@ Qwen35State Qwen35::make_state() const {
 // 输入：隐状态 [..., K] 和投影层权重名；输出：量化线性变换 [..., N]。
 // 用途：注意力、线性注意力与 MLP 的投影。
 // 逻辑权重为 [N,K]，按 X·Wᵀ 计算；scale/bias 用于解码 4-bit group-64 权重。
-mx::Tensor Qwen35::linear(const mx::Tensor &x, const std::string &name) const {
-  return mx::quantized_matmul(x,
-                              weights_.at(name + ".weight"),
-                              weights_.at(name + ".scales"),
-                              weights_.at(name + ".biases"),
-                              true,
-                              64,
-                              4);
+compute::Tensor Qwen35::linear(const compute::Tensor &x, const std::string &name) const {
+  return compute::quantized_matmul(x,
+                                   weights_.at(name + ".weight"),
+                                   weights_.at(name + ".scales"),
+                                   weights_.at(name + ".biases"),
+                                   true,
+                                   64,
+                                   4);
 }
 
-mx::Tensor Qwen35::norm(const mx::Tensor &x, const std::string &name) const {
-  return mx::rms_norm(x, weights_.at(name + ".weight"), config_.eps);
+compute::Tensor Qwen35::norm(const compute::Tensor &x, const std::string &name) const {
+  return compute::rms_norm(x, weights_.at(name + ".weight"), config_.eps);
 }
 
 // 输入：形状 [1,T,hidden] 的隐状态、层号、绝对 token offset 和可变 KV 状态。
 // 输出：形状 [1,T,hidden] 的全注意力投影结果；同时将当前 K/V 追加到缓存。
-mx::Tensor Qwen35::attention(const mx::Tensor &x, int i, int offset, AttentionState &state) const {
+compute::Tensor
+Qwen35::attention(const compute::Tensor &x, int i, int offset, AttentionState &state) const {
   const auto &c = config_;
   const auto p = layer_name(i) + "self_attn.";
   const int n = x.shape(1);
   // Q 投影同时产生注意力查询 q 与输出门控 g；Q/K/V 的最后一维先保留 head 结构，
   // 再转成 [batch, heads, sequence, head_dim] 以匹配注意力算子和 KV 缓存布局。
-  auto qg = mx::split(mx::reshape(linear(x, p + "q_proj"), {1, n, c.heads, c.head_dim * 2}), 2, -1);
+  auto qg = compute::split(
+      compute::reshape(linear(x, p + "q_proj"), {1, n, c.heads, c.head_dim * 2}), 2, -1);
   // 转置后注意力张量为 [batch, heads, sequence, head_dim]，便于沿序列轴拼接缓存。
-  auto q = mx::transpose(norm(qg[0], p + "q_norm"), {0, 2, 1, 3});
-  auto k = mx::transpose(
-      norm(mx::reshape(linear(x, p + "k_proj"), {1, n, c.kv_heads, c.head_dim}), p + "k_norm"),
+  auto q = compute::transpose(norm(qg[0], p + "q_norm"), {0, 2, 1, 3});
+  auto k = compute::transpose(
+      norm(compute::reshape(linear(x, p + "k_proj"), {1, n, c.kv_heads, c.head_dim}), p + "k_norm"),
       {0, 2, 1, 3});
-  auto v = mx::transpose(mx::reshape(linear(x, p + "v_proj"), {1, n, c.kv_heads, c.head_dim}),
-                         {0, 2, 1, 3});
+  auto v = compute::transpose(
+      compute::reshape(linear(x, p + "v_proj"), {1, n, c.kv_heads, c.head_dim}), {0, 2, 1, 3});
 
-  q = mx::rotary_embedding(
+  q = compute::rotary_embedding(
       q, static_cast<int>(c.head_dim * c.rotary_factor), c.rope_base, 1.f, offset);
-  k = mx::rotary_embedding(
+  k = compute::rotary_embedding(
       k, static_cast<int>(c.head_dim * c.rotary_factor), c.rope_base, 1.f, offset);
 
   if (state.keys) {
     // 单 token 解码或分块预填充时，将历史 K/V 接到当前块后面；缓存只保存已处理位置。
-    k = mx::concatenate({*state.keys, k}, 2);
-    v = mx::concatenate({*state.values, v}, 2);
+    k = compute::concatenate({*state.keys, k}, 2);
+    v = compute::concatenate({*state.values, v}, 2);
   }
   state.keys = k;
   state.values = v;
 
   // 使用绝对位置构造因果掩码，因此非零 offset 的分块预填充与逐 token 解码共用此路径。
-  auto mask = mx::causal_mask(offset, n);
-  auto out = mx::scaled_dot_product_attention(
+  auto mask = compute::causal_mask(offset, n);
+  auto out = compute::scaled_dot_product_attention(
       q, k, v, 1.f / std::sqrt(static_cast<float>(c.head_dim)), mask);
-  out = mx::reshape(mx::transpose(out, {0, 2, 1, 3}), {1, n, c.heads * c.head_dim});
+  out = compute::reshape(compute::transpose(out, {0, 2, 1, 3}), {1, n, c.heads * c.head_dim});
   // 注意力输出乘以 sigmoid(g)，再经输出投影回到模型 hidden 维度。
-  return linear(out * mx::sigmoid(mx::reshape(qg[1], {1, n, c.heads * c.head_dim})), p + "o_proj");
+  return linear(out * compute::sigmoid(compute::reshape(qg[1], {1, n, c.heads * c.head_dim})),
+                p + "o_proj");
 }
 
 // 输入：形状 [1,T,hidden] 的隐状态、层号、可变卷积/GDN 状态和可选观察器。
 // 输出：形状 [1,T,hidden] 的线性注意力投影结果；状态推进到当前块末尾，观察器可接收命名中间张量。
-mx::Tensor
-Qwen35::delta(const mx::Tensor &x, int i, DeltaState &state, const Observer &observer) const {
+compute::Tensor
+Qwen35::delta(const compute::Tensor &x, int i, DeltaState &state, const Observer &observer) const {
   const auto &c = config_;
   const auto p = layer_name(i) + "linear_attn.";
   const int n = x.shape(1), kd = c.key_heads * c.key_dim, vd = c.value_heads * c.value_dim,
             cd = 2 * kd + vd;
-  auto trace = [&](const std::string &name, const mx::Tensor &value) {
+  auto trace = [&](const std::string &name, const compute::Tensor &value) {
     if (observer) {
       observer("layer." + std::to_string(i) + ".delta." + name, value);
     }
@@ -123,29 +126,30 @@ Qwen35::delta(const mx::Tensor &x, int i, DeltaState &state, const Observer &obs
 
   // 线性注意力的深度卷积同样跨 token：拼接前一块末尾的 kernel-1 个位置，
   // 卷积后仅保留新块末尾的历史，供下一块继续计算。
-  auto previous =
-      state.conv_history ? *state.conv_history : mx::zeros({1, c.conv_kernel - 1, cd}, x.dtype());
-  auto joined = mx::concatenate({previous, qkv}, 1);
+  auto previous = state.conv_history ? *state.conv_history
+                                     : compute::zeros({1, c.conv_kernel - 1, cd}, x.dtype());
+  auto joined = compute::concatenate({previous, qkv}, 1);
   state.conv_history =
-      mx::contiguous(cut(joined, 1, joined.shape(1) - (c.conv_kernel - 1), joined.shape(1)));
-  auto conv_pre = mx::depthwise_conv1d(joined, weights_.at(p + "conv1d.weight"), 1, 0, 1, cd);
+      compute::contiguous(cut(joined, 1, joined.shape(1) - (c.conv_kernel - 1), joined.shape(1)));
+  auto conv_pre = compute::depthwise_conv1d(joined, weights_.at(p + "conv1d.weight"), 1, 0, 1, cd);
   trace("conv_pre", conv_pre);
-  auto conv = mx::silu(conv_pre);
+  auto conv = compute::silu(conv_pre);
   trace("conv", conv);
 
   // 按特征段拆出 Q、K、V，并恢复各自的 head 维度。
-  auto q = mx::reshape(cut(conv, 2, 0, kd), {1, n, c.key_heads, c.key_dim});
-  auto k = mx::reshape(cut(conv, 2, kd, 2 * kd), {1, n, c.key_heads, c.key_dim});
-  auto v = mx::reshape(cut(conv, 2, 2 * kd, cd), {1, n, c.value_heads, c.value_dim});
+  auto q = compute::reshape(cut(conv, 2, 0, kd), {1, n, c.key_heads, c.key_dim});
+  auto k = compute::reshape(cut(conv, 2, kd, 2 * kd), {1, n, c.key_heads, c.key_dim});
+  auto v = compute::reshape(cut(conv, 2, 2 * kd, cd), {1, n, c.value_heads, c.value_dim});
   const float inv = 1.f / std::sqrt(static_cast<float>(c.key_dim));
   // 将注意力读取缩放折入 q；q/k 的归一化与缩放仍按输入 dtype 执行，保持 BF16 路径。
-  q = mx::scalar_f32(inv * inv, q.dtype()) * mx::rms_norm(q, std::nullopt, 1e-6f * inv * inv);
-  k = mx::scalar_f32(inv, k.dtype()) * mx::rms_norm(k, std::nullopt, 1e-6f * inv * inv);
+  q = compute::scalar_f32(inv * inv, q.dtype()) *
+      compute::rms_norm(q, std::nullopt, 1e-6f * inv * inv);
+  k = compute::scalar_f32(inv, k.dtype()) * compute::rms_norm(k, std::nullopt, 1e-6f * inv * inv);
 
   // decay 决定历史状态保留比例，beta 决定当前 value 残差写入比例。
-  auto decay = mx::compute_decay(
+  auto decay = compute::compute_decay(
       linear(x, p + "in_proj_a"), weights_.at(p + "dt_bias"), weights_.at(p + "A_log"));
-  auto beta = mx::sigmoid(linear(x, p + "in_proj_b"));
+  auto beta = compute::sigmoid(linear(x, p + "in_proj_b"));
 
   trace("q", q);
   trace("k", k);
@@ -159,23 +163,23 @@ Qwen35::delta(const mx::Tensor &x, int i, DeltaState &state, const Observer &obs
   trace("raw_out", updated.output);
 
   // GDN 输出经归一化和 z 门控后，再投影回 hidden 维度。
-  auto z = mx::reshape(linear(x, p + "in_proj_z"), {1, n, c.value_heads, c.value_dim});
+  auto z = compute::reshape(linear(x, p + "in_proj_z"), {1, n, c.value_heads, c.value_dim});
   trace("z", z);
   auto normalized = norm(updated.output, p + "norm");
   trace("normalized", normalized);
   // 门控支路 z 与归一化后的 GDN 输出逐元素相乘，保留原 dtype 后进入输出投影。
-  auto gated =
-      mx::cast(mx::cast(normalized, mx::DType::float32) * mx::silu(mx::cast(z, mx::DType::float32)),
-               x.dtype());
+  auto gated = compute::cast(compute::cast(normalized, compute::DType::float32) *
+                                 compute::silu(compute::cast(z, compute::DType::float32)),
+                             x.dtype());
   trace("gated", gated);
-  auto output = linear(mx::reshape(gated, {1, n, vd}), p + "out_proj");
+  auto output = linear(compute::reshape(gated, {1, n, vd}), p + "out_proj");
   trace("out", output);
   return output;
 }
 
-mx::Tensor Qwen35::forward(const std::vector<int> &tokens,
-                           Qwen35State &state,
-                           const Observer &observer) const {
+compute::Tensor Qwen35::forward(const std::vector<int> &tokens,
+                                Qwen35State &state,
+                                const Observer &observer) const {
   const auto &c = config_;
   require(!tokens.empty() && tokens.size() <= static_cast<std::size_t>(c.max_positions),
           "invalid token count");
@@ -186,15 +190,15 @@ mx::Tensor Qwen35::forward(const std::vector<int> &tokens,
   }
 
   validate_state(c, state.offset, state.layers);
-  auto ids = mx::from_i32(tokens, {1, static_cast<int>(tokens.size())});
+  auto ids = compute::from_i32(tokens, {1, static_cast<int>(tokens.size())});
   const auto ep = prefix + "embed_tokens";
 
   // 只取本批 token 对应的量化 embedding 行再反量化，避免把整个词表矩阵展开到内存。
-  auto x = mx::dequantize(mx::take(weights_.at(ep + ".weight"), ids, 0),
-                          mx::take(weights_.at(ep + ".scales"), ids, 0),
-                          mx::take(weights_.at(ep + ".biases"), ids, 0),
-                          64,
-                          4);
+  auto x = compute::dequantize(compute::take(weights_.at(ep + ".weight"), ids, 0),
+                               compute::take(weights_.at(ep + ".scales"), ids, 0),
+                               compute::take(weights_.at(ep + ".biases"), ids, 0),
+                               64,
+                               4);
   if (observer) {
     observer("embedding", x);
   }
@@ -214,7 +218,7 @@ mx::Tensor Qwen35::forward(const std::vector<int> &tokens,
     auto h = norm(x, p + "post_attention_layernorm");
     // 第二个子层是 SwiGLU 前馈网络：门控/上投影两路先组合，再由下投影回隐维并残差相加。
     auto gate = linear(h, p + "mlp.gate_proj"), up = linear(h, p + "mlp.up_proj");
-    auto glu = mx::swiglu(gate, up);
+    auto glu = compute::swiglu(gate, up);
     auto mlp_out = linear(glu, p + "mlp.down_proj");
     if (observer) {
       observer(trace_prefix + "postnorm", h);

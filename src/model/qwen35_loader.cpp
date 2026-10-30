@@ -9,7 +9,7 @@
 #include <utility>
 
 namespace lab::model {
-namespace mx = lab::compute;
+namespace compute = lab::compute;
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
@@ -79,7 +79,7 @@ LoadedQwen35 load_qwen35_artifact(const fs::path &directory) {
     shards.insert(shard.get<std::string>());
   }
   for (const auto &shard : shards) {
-    auto tensors = mx::load_tensors((directory / shard).string());
+    auto tensors = compute::load_tensors((directory / shard).string());
     for (auto &[name, tensor] : tensors) {
       require(index.at("weight_map").contains(name) && index.at("weight_map").at(name) == shard,
               "tensor does not match shard index: " + name);
@@ -88,12 +88,13 @@ LoadedQwen35 load_qwen35_artifact(const fs::path &directory) {
   }
   require(weights.size() == index.at("weight_map").size(), "missing indexed tensors");
   std::set<std::string> expected;
-  auto check = [&](const std::string &name, mx::Shape shape, bool packed = false) {
+  auto check = [&](const std::string &name, compute::Shape shape, bool packed = false) {
     require(weights.contains(name), "missing weight: " + name);
     const auto &w = weights.at(name);
     require(w.shape() == shape, "weight shape mismatch: " + name);
-    require(packed ? w.dtype() == mx::DType::uint32
-                   : (w.dtype() == mx::DType::bfloat16 || w.dtype() == mx::DType::float32),
+    require(packed
+                ? w.dtype() == compute::DType::uint32
+                : (w.dtype() == compute::DType::bfloat16 || w.dtype() == compute::DType::float32),
             "weight dtype mismatch: " + name);
     expected.insert(name);
   };

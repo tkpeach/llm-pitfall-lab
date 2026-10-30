@@ -6,7 +6,7 @@
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 
-namespace mx = lab::compute;
+namespace compute = lab::compute;
 using Json = nlohmann::json;
 
 void require(bool condition, const char *message) {
@@ -70,7 +70,8 @@ int main(int argc, char **argv) {
 
   auto incomplete = empty_layers(config);
   auto &incomplete_delta = std::get<lab::model::DeltaState>(incomplete[0]);
-  incomplete_delta.conv_history = mx::zeros({1, config.conv_kernel - 1, 8192}, mx::DType::bfloat16);
+  incomplete_delta.conv_history =
+      compute::zeros({1, config.conv_kernel - 1, 8192}, compute::DType::bfloat16);
   reject(
       [&] {
         lab::model::validate_state(config, 1, incomplete);
@@ -79,8 +80,9 @@ int main(int argc, char **argv) {
 
   auto bad_shape = empty_layers(config);
   auto &shape_delta = std::get<lab::model::DeltaState>(bad_shape[0]);
-  shape_delta.conv_history = mx::zeros({1, config.conv_kernel - 1, 8192}, mx::DType::bfloat16);
-  shape_delta.recurrent = mx::zeros({1, 1, 1, 1}, mx::DType::float32);
+  shape_delta.conv_history =
+      compute::zeros({1, config.conv_kernel - 1, 8192}, compute::DType::bfloat16);
+  shape_delta.recurrent = compute::zeros({1, 1, 1, 1}, compute::DType::float32);
   reject(
       [&] {
         lab::model::validate_state(config, 1, bad_shape);
@@ -89,9 +91,10 @@ int main(int argc, char **argv) {
 
   auto bad_dtype = empty_layers(config);
   auto &dtype_delta = std::get<lab::model::DeltaState>(bad_dtype[0]);
-  dtype_delta.conv_history = mx::zeros({1, config.conv_kernel - 1, 8192}, mx::DType::float32);
-  dtype_delta.recurrent =
-      mx::zeros({1, config.value_heads, config.value_dim, config.key_dim}, mx::DType::float32);
+  dtype_delta.conv_history =
+      compute::zeros({1, config.conv_kernel - 1, 8192}, compute::DType::float32);
+  dtype_delta.recurrent = compute::zeros({1, config.value_heads, config.value_dim, config.key_dim},
+                                         compute::DType::float32);
   reject(
       [&] {
         lab::model::validate_state(config, 1, bad_dtype);
