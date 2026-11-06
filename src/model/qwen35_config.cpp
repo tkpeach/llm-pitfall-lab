@@ -40,6 +40,8 @@ Qwen35Config Qwen35Config::parse(const std::string &text) {
             std::string("expected integer text configuration: ") + name);
   }
   Qwen35Config c;
+  // hidden_size 表示每个 token 的隐藏向量有多少个特征。
+  // 因此一批输入的形状是 [batch, token数, hidden_size]；它不是 token 的字段列表。
   c.hidden = t.at("hidden_size");
   c.intermediate = t.at("intermediate_size");
   c.layers = t.at("num_hidden_layers");

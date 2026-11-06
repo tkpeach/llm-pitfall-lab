@@ -41,7 +41,7 @@
 | `third_party/` | 固定版本的原生依赖及其来源、许可证与校验信息；当前包括 JSON、TOML 库及混合精度 GDN 内核的来源与许可 |
 | `docs/status.md` | 当前实现、验证边界、代码入口与下一步；逐项审查证据是否足以支持状态结论 |
 | `evidence/current.json` | 唯一当前验收快照，记录代码身份、环境、命令和检查结果；覆盖更新，历史由 Git 管理 |
-| `learning/` | 面向用户的 HTML 主题知识笔记，主要总结提问与讨论；仅收录有分量的真实问题案例，不记录 agent 操作流水 |
+| `learning/` | 面向用户的 HTML 主题知识笔记，主要总结提问与讨论；按[学习索引](../learning/README.html)阅读；仅收录有分量的真实问题案例，不记录 agent 操作流水 |
 | 根 `pyproject.toml`、`uv.lock`、`.python-version` | MLX C++ SDK 供应与 Python 辅助工具环境，不是正式 Python 应用 |
 | `.venv/`、`.cache/` | 本机环境和缓存，不提交 Git，占用计入项目预算 |
 | `decisions/` | 重要决策的理由、取舍与演变；不替代当前规范或验收 |

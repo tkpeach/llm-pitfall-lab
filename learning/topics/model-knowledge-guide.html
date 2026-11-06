@@ -23,7 +23,9 @@
 <td><a href="qwen35-components-and-weight-conversion.html">Qwen3.5-4B 专题</a></td>
 <td>模型组件与层/head/隐藏维度；KV cache、语言参数选择、布局变换和量化。</td>
 </tr>
-<tr><td>2a</td><td><a href="gated-delta-network.html">GDN：计算链、状态与 kernel</a></td><td>从投影和短卷积到关联记忆递推；共享 Q/K、顺序与位置、Metal 并行和分块续接。</td></tr>
+<tr><td>2a</td><td><a href="full-attention-and-output-gating.html">全注意力与输出门控</a></td><td>从 QKV 检索公式到多头、GQA、位置、缓存与门控；区分模型权重、固定算子和激活，再对照 Qwen35::attention。</td></tr>
+<tr><td>2b</td><td><a href="gated-delta-network.html">GDN：计算链、状态与 kernel</a></td><td>对照全注意力与线性注意力，理解融合 QKV、短卷积、门控 Delta 更新和状态读取；再看 head 共享、位置、Metal 并行及分块续接。</td></tr>
+<tr><td>2c</td><td><a href="gpu-kernel-fundamentals.html">GPU kernel 基础</a></td><td>从 CPU 调用、MLX kernel 函数对象到 Metal 线程坐标和 GPU threadgroup 调度；GDN 案例说明索引如何落到张量。</td></tr>
 <tr>
 <td>3</td>
 <td><a href="sft-lora-and-weight-updates.html">SFT、LoRA 与权重更新</a></td>

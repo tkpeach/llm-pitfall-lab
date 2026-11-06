@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU kernel 基础：线程网格、线程组与 MLX CustomKernelFunction</title>
+<style>
+html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:1080px;margin:auto;padding:24px;background:#fafafa;color:#222}a{color:#205ab1}h1,h2,h3{line-height:1.4;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto;margin:1em 0}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}figure{margin:1.2em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:12px}figcaption{margin-top:.7em}nav ul{display:flex;flex-wrap:wrap;gap:.4em 1.4em;padding-left:1.4em}.note{padding:.8em 1em;border-left:4px solid #6d91bb;background:#eef4fa}@media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}td,th{border-color:#56616f}figure,.note{background:#222c38;border-color:#45556b}}
+</style>
+</head>
+<body>
+<nav><a href="../README.html">学习笔记</a> · <a href="model-knowledge-guide.html">模型知识导读</a> · <a href="gated-delta-network.html">GDN 专题</a></nav>
+<main>
+<h1 id="gpu-kernel">GPU kernel 基础：线程网格、线程组与 MLX CustomKernelFunction</h1>
+<p>这篇笔记解释 GPU kernel 如何从 CPU 侧的一次调用变成 GPU 上的一批工作：调用方准备数据和输出规格，给出逻辑线程布局；Metal 为线程提供坐标；GPU 调度线程组执行；kernel 使用坐标计算每个线程读写的数据位置。重点案例是仓库的 MLX/Metal GDN kernel，但线程布局与函数对象的概念也适用于其他自定义 GPU kernel。</p>
+<p>“kernel”在这里指 GPU 上运行的计算函数，不是 CPU kernel（操作系统内核）。CPU 代码负责准备和提交工作；实际 kernel 函数体由 GPU 执行。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#mental-model">派发与执行的职责</a></li>
+<li><a href="#launch-geometry">线程网格、分组与坐标</a></li>
+<li><a href="#simd-and-simt">SIMD 分组与执行模型</a></li>
+<li><a href="#mlx-api">MLX 函数创建与调用</a></li>
+<li><a href="#gdn-example">GDN 的数据与计算分工</a></li>
+<li><a href="#group-layout">布局变化与性能取舍</a></li>
+<li><a href="#two-lane-example">手算与交互演示</a></li>
+<li><a href="#pitfalls">阅读与修改顺序</a></li>
+</ul></nav>
+
+<h2 id="mental-model">1. 派发与执行：线程实例、分组和程序的职责</h2>
+<p class="note"><strong>可以自由设计的是线程坐标与数据的映射。一旦确定布局，grid 决定派发多少个线程实例，threadgroup 决定这些线程如何分组，kernel 决定每个线程执行哪些操作。</strong>三者共同构成执行方案；修改其中一项时，需要核对其余两项是否仍与之匹配。</p>
+<h3 id="execution-contract">1.1 三项职责共同定义一次计算</h3>
+<table><thead><tr><th>组成</th><th>明确决定的内容</th><th>不会自动完成的事情</th></tr></thead><tbody>
+<tr><td>grid</td><td>有效线程位置的范围与线程实例总数；每个位置执行一次 kernel 程序</td><td>不会根据输入 shape 自动决定每线程该处理几个元素</td></tr>
+<tr><td>threadgroup</td><td>组的形状、成员边界，以及可使用组内共享内存与屏障协作的范围</td><td>不会仅凭形状自动为各线程分配数据，也不会自动对整组求和</td></tr>
+<tr><td>kernel</td><td>每线程的寻址、循环、算术、显式通信与输出写入规则</td><td>不会因调用方改大某个轴，就自动缩短循环或补齐归约</td></tr>
+</tbody></table>
+<p>kernel 源码通常写的是<strong>单个线程执行的程序</strong>。派发后，这份程序对应多个线程实例；各实例通过内建坐标区分自己的工作。一个线程可以用循环处理多个元素，多个线程也可以合作产生一个输出。因此输入元素数、输出元素数和线程实例数不必相等。</p>
+<h3>1.2 同一份线程程序在多个坐标上执行</h3>
+<p>下面是独立写入的教学伪代码，不是可直接替换 GDN 的实现。设有长度为 8 的输入和输出：</p>
+<pre><code>grid = {4,1,1}
+threadgroup = {2,1,1}
+
+// 以下程序由每个线程执行；4 个线程分成 2 个组
+x = thread_position_in_grid.x
+for i = 0..1:
+    index = 2*x + i
+    output[index] = 2 * input[index]
+
+线程 x=0 → 元素 0、1     线程 x=1 → 元素 2、3
+线程 x=2 → 元素 4、5     线程 x=3 → 元素 6、7</code></pre>
+<p>如果只把 grid.x 改为 8，会得到八个线程，但源码仍让每线程访问两个元素：x=4 开始就超出长度为 8 的数组。若要改成八线程各处理一个元素，需要同时将寻址改成 <code>index=x</code> 并去掉两次循环。编译器不会仅根据输入长度自动做这项算法改写。若仅把 threadgroup 从 <code>{2,1,1}</code> 改成 <code>{4,1,1}</code>，则四个线程从两组变成一组；由于这个例子只使用全局 x、各线程独立写入，覆盖的元素不变。依赖局部坐标或组内通信的 kernel 则必须另行检查。</p>
+<h3>1.3 编译、派发与物理调度</h3>
+<figure>
+<pre><code>CPU / C++ 主机代码
+  1. 准备输入数组、输出形状和数据类型
+  2. 设定 grid 与 threadgroup
+  3. 调用 MLX 返回的 CustomKernelFunction
+             │ 提交一次 GPU 计算任务
+             ▼
+Metal 执行模型
+  为逻辑线程生成全局坐标和组内坐标
+             │
+             ▼
+GPU 硬件
+  调度 threadgroup 到可用的计算资源
+  kernel 按坐标定位数据并完成计算</code></pre>
+<figcaption>软件给出工作和组织方式，Metal 提供逻辑坐标，GPU 负责实际调度与执行。</figcaption>
+</figure>
+<p><strong>逻辑坐标具有实际执行含义。</strong>“逻辑”用于区分线程身份与物理核心编号，不表示坐标只是可随意更换的标签。编译器把 kernel 及其索引、循环和协作操作编译为 GPU 程序；运行时按启动参数派发工作；GPU 按资源情况调度线程组。不同逻辑线程可以分批使用相同的物理计算资源，而不是每个坐标永久占用一个核心。</p>
+
+<h2 id="launch-geometry">2. 线程网格、分组形状与坐标</h2>
+<h3 id="axes-and-lanes">2.1 三个轴共同决定线程数量</h3>
+<p>此处 MLX C++ 接口使用三个整数描述布局。逻辑一维工作可写成 <code>{N,1,1}</code>，二维工作可写成 <code>{W,H,1}</code>。x、y、z 都是线程坐标轴；每个轴都参与计数，没有“x 是线程、y/z 只是辅助标签”或“z 是线程组数量”的规定。轴的名字也不规定执行先后或自动对应某个 tensor 维度。</p>
+<pre><code>grid = {Gx,Gy,Gz}
+  有效线程实例总数 = Gx × Gy × Gz
+  全局坐标范围 = [0,Gx) × [0,Gy) × [0,Gz)
+
+threadgroup = {Tx,Ty,Tz}
+  一个完整组的线程数 = Tx × Ty × Tz
+  组内坐标范围 = [0,Tx) × [0,Ty) × [0,Tz)</code></pre>
+<p>threadgroup 描述如何切分 grid 中的线程，而不是另加一层工作量，不能把上述两个乘积再相乘。Tz=1 表示每组只有一层线程；若 Gz 大于 1，整个任务仍有多层。</p>
+<h3>2.2 从线程范围计算线程组网格</h3>
+<p>当 grid 各轴均能被 threadgroup 整除时，线程组网格为 <code>{Gx/Tx,Gy/Ty,Gz/Tz}</code>，总组数为三者乘积。以下计数均取整除情况；非整除边界需要核对使用的派发 API 和硬件能力，不能一概直接使用整除式。</p>
+<pre><code>grid={2,2,2}，threadgroup={2,2,1}
+→ 线程组网格={1,1,2}，共 2 组，每组 4 线程
+
+组 0，z=0                    组 1，z=1
+ y=1  (0,1,0) (1,1,0)         y=1  (0,1,1) (1,1,1)
+ y=0  (0,0,0) (1,0,0)         y=0  (0,0,1) (1,0,1)
+        x=0     x=1                   x=0     x=1
+
+grid={4,4,2}，threadgroup={2,2,1}
+→ 线程组网格={2,2,2}，共 8 组；grid.z 仍然只是 2
+
+grid={32,128,32}，threadgroup={32,4,1}
+→ 131072 个线程，1024 组，每组 128 线程</code></pre>
+<h3 id="coordinates">2.3 全局坐标、组内坐标与线程组坐标</h3>
+<table><thead><tr><th>Metal 内建值</th><th>坐标参照范围</th><th>用途</th></tr></thead><tbody>
+<tr><td><code>thread_position_in_grid</code></td><td>整个派发 grid</td><td>标识线程在全局逻辑工作空间的位置</td></tr>
+<tr><td><code>thread_position_in_threadgroup</code></td><td>当前 threadgroup 内部</td><td>标识线程在本组中的局部位置，常用于组内协作和分块索引</td></tr>
+<tr><td><code>threadgroup_position_in_grid</code></td><td>整个 threadgroup 网格</td><td>标识当前是第几个线程组</td></tr>
+</tbody></table>
+<p>对每个轴，组坐标、组大小和组内坐标组合成全局坐标：</p>
+<pre><code>thread_position_in_grid
+  = threadgroup_position_in_grid × threads_per_threadgroup
+  + thread_position_in_threadgroup</code></pre>
+<p>例如某组位于 {0,5,10}，组大小为 {32,4,1}；该组里的线程坐标为 {7,2,0}，那么它的全局坐标是 {7,22,10}。Metal 会通过内建属性把这些坐标提供给 kernel；它们无需由 C++ 调用方作为普通数组参数传入，也无需在 MSL 函数体中自行声明为局部变量。</p>
+<p>坐标到张量轴的解释由程序员写在 kernel 中。例如：</p>
+<pre><code>auto dv_idx = thread_position_in_grid.y;
+auto dk_idx = thread_position_in_threadgroup.x;
+auto n = thread_position_in_grid.z;</code></pre>
+<p>这段代码明确选择全局 y 轴作为 <code>dv_idx</code>、组内 x 轴作为 <code>dk_idx</code>、全局 z 轴作为 <code>n</code>。Metal 不会查看输入 shape 并自动猜出这些含义。</p>
+
+<h2 id="simd-and-simt">3. SIMD 分组、lane 与 SIMT 执行模型</h2>
+<p><strong>SIMT 描述线程执行模型；SIMD group 是 Metal 对这组线程的正式命名，二者不应仅凭缩写判断为互斥概念。</strong>SIMD 是 single instruction, multiple data；SIMT 是 single instruction, multiple threads。SIMT 强调程序员以单个线程表达工作：各线程有自己的索引和局部状态，并可能走不同分支；这些线程由 GPU 分组执行。它与 SIMD 的批量执行有联系，但不能据此把不同平台的术语直接替换。</p>
+<p>Metal 明确使用 <code>SIMD group</code>、<code>simdgroup_index_in_threadgroup</code>、<code>thread_index_in_simdgroup</code> 等名称，组宽由 <code>threadExecutionWidth</code> 给出。CUDA 则将对应层级的线程组称为 <code>warp</code>，用 SIMT 描述其执行方式；CUDA 的 thread block 在组织层级上对应 Metal 的 threadgroup。这里是便于理解的层级对照，不表示两套平台的所有执行、同步与调度规则都相同。参见 <a href="https://developer.apple.com/documentation/metal/creating-threads-and-threadgroups">Metal 的线程分组说明</a>和 <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html">CUDA 的 Warps and SIMT</a>。</p>
+<p>lane 是 SIMD group 内的一条执行通道，在这里对应一个线程，不是包含多个线程的容器。组宽由计算管线的 <code>threadExecutionWidth</code> 给出；当前 GDN 按 32 线程宽度组织。<code>threadgroup={32,4,1}</code> 对应每行 32 个线程、四行共四个 SIMD group。threadgroup.y=4 是该程序的行组织方式，不是在设置 SIMD 宽度。</p>
+<p>SIMD 归约与整个 threadgroup 的协作范围需要分开：<code>simd_sum</code> 合并当前 SIMD group 内的值，不会自动合并同一 threadgroup 内其他 SIMD group 的结果。后文的两线程模型只是在教学上缩小协作宽度；实际八线程组也不会因为画成四对线程就自动产生四个两线程 SIMD group。</p>
+<h2 id="mlx-api">4. MLX 的 kernel 函数对象：创建和调用是两步</h2>
+<p>仓库通过 <code>mx::fast::metal_kernel(...)</code> 创建一个可调用对象。MLX C++ SDK 把返回类型定义为 <code>CustomKernelFunction</code>。名字、输入输出名称和 MSL 源码在创建时确定；张量、输出规格和启动布局在每次调用时传入。</p>
+<h3>4.1 创建参数：描述 kernel 本身</h3>
+<pre><code>auto kernel = mx::fast::metal_kernel(
+    name, input_names, output_names, source,
+    header, ensure_row_contiguous, atomic_outputs, compile_options);</code></pre>
+<table><thead><tr><th>参数</th><th>含义</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>kernel 名称。</td></tr>
+<tr><td><code>input_names</code></td><td>Metal 源码输入的名称列表，与调用时 <code>inputs</code> 按位置绑定。</td></tr>
+<tr><td><code>output_names</code></td><td>输出名称列表，与调用时的输出 shape 和 dtype 按位置对应。</td></tr>
+<tr><td><code>source</code></td><td>Metal Shading Language (MSL) kernel 函数体。MLX 根据输入、输出、模板和源码中用到的 Metal 内建属性生成实际函数签名。</td></tr>
+<tr><td><code>header</code></td><td>可选的辅助 MSL 代码。</td></tr>
+<tr><td><code>ensure_row_contiguous</code></td><td>默认为 true；在需要时整理输入布局，便于 kernel 按连续行访问。若关闭，kernel 通常要使用 shape/stride 正确寻址。</td></tr>
+<tr><td><code>atomic_outputs</code></td><td>是否将输出声明为原子输出，供多个线程安全地原子更新同一位置。</td></tr>
+<tr><td><code>compile_options</code></td><td>Metal 编译选项。</td></tr>
+</tbody></table>
+<h3>4.2 调用参数：描述这次运行</h3>
+<pre><code>// C++ SDK 的概念签名，细节以仓库锁定的 MLX SDK fast.h 为准
+using CustomKernelFunction = std::function&lt;std::vector&lt;array&gt;(
+    const std::vector&lt;array&gt;&amp; inputs,
+    const std::vector&lt;Shape&gt;&amp; output_shapes,
+    const std::vector&lt;Dtype&gt;&amp; output_dtypes,
+    std::tuple&lt;int,int,int&gt; grid,
+    std::tuple&lt;int,int,int&gt; threadgroup,
+    std::vector&lt;std::pair&lt;std::string,TemplateArg&gt;&gt; template_args,
+    std::optional&lt;float&gt; init_value,
+    bool verbose,
+    StreamOrDevice stream)&gt;;</code></pre>
+<table><thead><tr><th>调用参数</th><th>含义与注意事项</th></tr></thead><tbody>
+<tr><td><code>inputs</code></td><td>实际输入数组，顺序要与创建时的 <code>input_names</code> 一致。标量也可通过标量数组传递；它仍是运行时输入，不会自动变成模板常量。</td></tr>
+<tr><td><code>output_shapes</code></td><td>各输出的形状，顺序对应 <code>output_names</code>；由调用方提供。</td></tr>
+<tr><td><code>output_dtypes</code></td><td>各输出的数据类型，顺序与输出名称和形状一致。</td></tr>
+<tr><td><code>grid</code></td><td>三维逻辑线程范围。</td></tr>
+<tr><td><code>threadgroup</code></td><td>一个线程组的三维线程布局。</td></tr>
+<tr><td><code>template</code></td><td>编译期模板值，可为整数、布尔值或 dtype；用于固定维度或类型、专门化 kernel。</td></tr>
+<tr><td><code>init_value</code></td><td>可选的输出初始化值；缺省时输出不自动清零，kernel 应写满所有有效输出位置。</td></tr>
+<tr><td><code>verbose</code></td><td>是否输出生成后的 kernel 代码供调试。它与创建参数 <code>ensure_row_contiguous</code> 不同。</td></tr>
+<tr><td><code>stream</code></td><td>要使用的 MLX stream/device；缺省使用默认执行流。</td></tr>
+</tbody></table>
+<p>输出 shape/dtype 与 grid 都由调用者明确给出，不是 Metal 从源码或输入张量自动推导的。输入名只建立位置到名称的绑定；真正如何读取、如何利用坐标计算地址，仍由 kernel 源码负责。</p>
+
+<h2 id="gdn-example">5. 仓库 GDN kernel：把抽象坐标连到模型张量</h2>
+<p>示例来自 <a href="../../src/compute/mlx/gated_delta.cpp">gated_delta.cpp</a> 中的 BF16 Metal 路径。C++ 先从张量 shape 取出 <code>B,T,Hk,Dk,Hv,Dv</code>，再将这些维度用于输出 shape、grid 和模板参数。派发布局确定线程位置及分组，代码以显式除法、取余和指针偏移把坐标转换成张量地址。</p>
+<pre><code>// 张量布局
+q, k: [B, T, Hk, Dk]
+v:    [B, T, Hv, Dv]
+state:[B, Hv, Dv, Dk]
+
+// 线程派发
+grid        = {32, Dv, B * Hv}
+threadgroup = {32, 4, 1}
+
+// Metal 内核中的坐标解释
+n       = thread_position_in_grid.z
+b_idx   = n / Hv
+hv_idx  = n % Hv
+hk_idx  = hv_idx / (Hv / Hk)
+dv_idx  = thread_position_in_grid.y
+dk_idx  = thread_position_in_threadgroup.x
+n_per_t = Dk / 32</code></pre>
+<h3>5.1 数据坐标与归约依赖</h3>
+<p>固定 <code>(b,hv,dv)</code> 后，需要维护状态的一整行 <code>S[b,hv,dv,:]</code>。这一行长度为 Dk，各 token 按源码顺序执行：状态乘 decay，与 k 点积得到 kv_mem，计算 <code>delta=(v[dv]−kv_mem)×beta</code>，各列加上 <code>k[column]×delta</code>，最后与 q 点积得到输出 y 的一个分量。</p>
+<p>Dv 枚举不同的行与输出分量；Dk 则是两次点积需要汇总的归约轴。同一行的列计算必须在得到完整 kv_mem 后才能使用 delta 更新状态。线程布局需要同时体现这些独立工作和协作依赖，因此不必逐轴复制 tensor shape。</p>
+<h3>5.2 坐标映射与每线程状态分片</h3>
+
+<p>grid.y 是 <code>Dv</code>，所以 <code>thread_position_in_grid.y</code> 遍历 value 特征位置 <code>0..Dv-1</code>。源码将它命名为 <code>dv_idx</code>，用来选递归状态矩阵的一行，也选择当前 V 和输出的对应分量。它是派发工作坐标和张量轴的映射，不是输入张量额外添加的轴。</p>
+<p>grid.z 是 <code>B*Hv</code>。线程先令 <code>n=global_z</code>，再由除法与取余拆出 batch 与 value head：<code>b_idx=n/Hv</code>、<code>hv_idx=n%Hv</code>。head 映射为 <code>hk_idx=hv_idx/(Hv/Hk)</code>。固定 Qwen3.5-4B 配置 <code>Hk=16,Hv=32,Dk=Dv=128</code>，每两个相邻 value head 共享一个 Q/K head：hv=0、1 映射到 hk=0；hv=2、3 映射到 hk=1。若比例为 1，hk_idx 与 hv_idx 数值相同，表示一对一 head 映射；Q/K 与 V 依然是不同张量，通过不同基址和各自的维度做寻址。</p>
+
+<p>输入检查要求 <code>Dk % 32 == 0</code>。grid.x 与 threadgroup.x 都是 32，组内 x 坐标给出 <code>dk_idx=0..31</code>；每个线程处理该行 key 维的一个连续小段，长度为 <code>n_per_t=Dk/32</code>。固定配置 <code>Dk=128</code> 时，每线程处理 4 个列元素。线程计算部分点积后通过 <code>simd_sum</code> 做组内归约。因此这个 32 是 kernel 选择的并行分工宽度，不是 Q/K/V 张量多出的一维。若更改分块宽度，索引、循环、归约以及约束也必须一起改。</p>
+<pre><code>固定 (b, hv, dv)，Dk=128：
+x=0  → 状态列   0..3   → 部分点积 ┐
+x=1  → 状态列   4..7   → 部分点积 │
+ ...                              ├─ simd_sum → 完整点积
+x=31 → 状态列 124..127 → 部分点积 ┘
+
+grid.x = 32       ：一行内部的协作线程
+grid.y = Dv       ：不同的状态行 / 输出分量
+grid.z = B * Hv   ：不同的 batch/head 组合</code></pre>
+<h3 id="why-x32">5.3 行内协作与 SIMD 归约</h3>
+
+<p>这个 x 仍然对应数学上的 key 维，只是对应其分块编号：<code>key_column = x * (Dk/32) + i</code>。固定 Dk=128 时，原来的一个 key 轴被拆为“32 个线程片段 × 每线程循环 4 个元素”。tensor shape 描述数据有哪些坐标；线程布局还要描述哪些坐标由一个线程循环处理、哪些由不同线程独立处理、哪些必须合作归约。因此线程轴不必逐一复制 tensor 轴。</p>
+<p>当前把一行放入一个 32 线程 SIMD group，两次点积均可使用 <code>simd_sum</code>，无须显式安排跨 SIMD group 的共享内存与屏障；这与 <a href="https://developer.apple.com/videos/play/tech-talks/10858/">Apple 的 SIMD 归约示例</a>使用同一类组内操作。分摊方式与归约范围需要一起比较：</p>
+<table><thead><tr><th>Dk=128 时的设计</th><th>每线程持有的状态元素</th><th>每行点积如何合并</th><th>主要取舍</th></tr></thead><tbody>
+<tr><td>一个线程算一行</td><td>128</td><td>线程内累加</td><td>无需线程间归约，但每线程状态和串行工作更多</td></tr>
+<tr><td>32 个线程算一行，当前实现</td><td>4</td><td>一个 SIMD group 内归约</td><td>分摊行内工作，保持归约在一个 SIMD group 内</td></tr>
+<tr><td>128 个线程算一行，每线程对应一个 key 元素</td><td>1</td><td>先组内，再跨四个 SIMD group 合并</td><td>坐标更直接，但需额外的跨组归约和结果传递设计</td></tr>
+</tbody></table>
+<p>32 线程方案减少的是每线程的状态量与串行循环长度，并不减少总状态元素数，也不意味着实测速度必然是单线程方案的 32 倍。每线程 local_state 如何实际分配寄存器、是否溢出以及最终耗时，仍由编译结果和实测决定。把 x 直接设为 Dk，或使用 <code>{Dv,B,Hv}</code> 令每线程算一个输出分量，都能设计出正确算法，但编译器不会仅凭轴的名称或 shape 自动补齐所需的并行分工、跨线程归约与状态递推。当前的 32 是面向该硬件与算法的一种实现选择，不是仅凭源码即可证明的最优值。</p>
+<p>当前布局让一行恰好占满一个 SIMD group；两次点积分别做组内归约，同一行线程使用相同 delta 更新各自的 local_state，最后仅 lane 0 写出该行输出。threadgroup 中四行相互独立，不能把它们的部分点积混在一起。</p>
+<h3 id="grid-alternative">5.4 输出坐标布局与协作坐标布局</h3>
+<p><code>{Dv,B,Hv}</code> 也可以作为另一种 kernel 的布局：令 x/y/z 分别表示 dv/b/hv，每个线程维护整行 Dk 个状态元素、循环计算完整点积，并自行写出输出。它把行内工作交给一个线程，而当前实现把它分给 32 个线程。前者通常需要每线程保存更多状态、执行更长的串行循环；后者需要线程间归约。哪种更快仍取决于硬件、维度、资源占用和实测，不能仅凭线程数量判断。</p>
+<p>不能只把当前调用中的 grid 改为 <code>{Dv,B,Hv}</code>：源码仍将 y 当作 dv、z 拆成 batch/head，并将组内 x 当作 Dk 分块编号；<code>simd_sum</code> 仍假设同一 SIMD group 在合作计算同一行。必须同步改写索引、状态分工、归约和输出写入规则。若希望保留 32 线程协作但让 batch/head 使用不同坐标，也可采用例如 <code>{32*Dv,B,Hv}</code> 的网格，再从 x 拆出 dv 和 lane，并重新设计相应 threadgroup；三维 grid 并不强制把 batch/head 合并。当前合并只是为行内协作宽度和 Dv 分别保留 x/y 轴。</p>
+
+<h3>5.5 行间并行与时间递推</h3>
+<p>这里的 time 不是墙钟时间，而是<strong>本次调用输入的 token 位置数</strong>：C++ 从 <code>q.shape(1)</code> 读取 time，将其作为 T 传给 kernel；循环变量 t=0..T−1 则选择当前输入块中的不同 token 位置。Q/K 的布局是 <code>[B,T,Hk,Dk]</code>，V 是 <code>[B,T,Hv,Dv]</code>，每轮循环后指针推进到下一个 token 的特征。不同位置可以有相同 token ID；这里区分的是序列位置，不是 token 种类。分块时 t 每次调用都从 0 开始，例如已处理五个位置后传入三个新 token，本次 T=3、t=0..2 对应整段序列的零基位置 5..7；此前信息通过传入的 recurrent state 延续。</p>
+<p>固定配置、B=1 时，grid 为 <code>{32,128,32}</code>，含 131072 个逻辑线程位置；threadgroup 为 <code>{32,4,1}</code>，有 1024 个逻辑线程组，每组 128 个线程。每组覆盖四个 y 位置，每个 y 行由 x 方向的 32 个线程分摊 Dk 工作，点积通过 SIMD 归约合并。逻辑工作规模不等于同一时刻运行的硬件线程数。</p>
+<p>时间长度 T 没有作为 grid 轴，而是在 kernel 的 <code>for (t=0; t&lt;T; ++t)</code> 中处理。同一条状态行的 <code>S_t</code> 依赖 <code>S_(t-1)</code>，所以它沿时间递推；不同 batch/head/value 行和行内 key 片段并行。Prefill 可以把多个已知 token 的投影、卷积等计算批量准备，并在一次 kernel 调用中传入 T 个位置，但当前递推 kernel 仍按 t 顺序更新状态。Decode 通常每次调用传一个新 token，复用上次写出的状态。完整模型层会在 GDN 递推前后执行其他运算，见 <a href="gated-delta-network.html#chunks">GDN 的 prefill/decode 说明</a>。</p>
+
+<h3 id="change-x128">5.6 启动布局与源码必须配套修改</h3>
+<p>要区分 grid.x 和 threadgroup.x。若只把 grid.x 从 32 改成 128，仍保留 threadgroup.x=32，则 x 方向有四个线程组。当前源码使用组内 x，且没有使用全局 x 或线程组的 x 坐标区分任务，因此这四组会重复计算同一状态行，并对相同输出和 state_out 地址发生冲突写入；它们不会自动变成四个互补的列片段。</p>
+<p>若把 grid.x 和 threadgroup.x 都改成 128，原样保留 kernel，则一行有 128 个线程，但 <code>n_per_t=Dk/32</code> 仍为 4。线程 x=32 会访问该行的列 128..131，x=127 会访问列 508..511，超出 Dk=128 的行范围，可能读写其他行并在末尾越出缓冲区。此时每行还有四个 SIMD group，各自执行 simd_sum，各自的 lane 0 都满足输出写入条件；它们既没有进行跨 SIMD group 的完整归约，也没有保证唯一输出写入者。</p>
+<p>要实现正确的“128 线程 × 每线程一个元素”，需要同步修改每线程元素数量、列索引、两次点积的跨 SIMD group 归约、delta 的分发和唯一输出写入规则。所以 x=128 是可设计的执行方案，但不能当作对现有方案的坐标重命名。</p>
+<h2 id="group-layout">6. 布局变化与性能取舍</h2>
+<h3 id="same-count-different-shape">6.1 相同线程数量下的形状与数据局部性</h3>
+<p>将每行协作宽度缩小为两个线程作教学比较，固定 <code>grid={2,4,2}</code> 以容纳两种完整分组。这个网格的 y 有四个位置，与后文演示的 grid={2,2,2} 不同。令 n=z 表示 batch/head 的扁平组合，dv=y，x 表示一行的两个 key 片段。两种布局均覆盖 16 个逻辑线程、分成两个八线程组，但组边界不同。</p>
+<pre><code>A：threadgroup={2,4,1}      B：threadgroup={2,2,2}
+组 0                       组 0
+ n=0, dv=0  [x0 x1]         n=0, dv=0  [x0 x1]
+ n=0, dv=1  [x0 x1]         n=0, dv=1  [x0 x1]
+ n=0, dv=2  [x0 x1]         n=1, dv=0  [x0 x1]
+ n=0, dv=3  [x0 x1]         n=1, dv=1  [x0 x1]
+
+组 1                       组 1
+ n=1, dv=0  [x0 x1]         n=0, dv=2  [x0 x1]
+ n=1, dv=1  [x0 x1]         n=0, dv=3  [x0 x1]
+ n=1, dv=2  [x0 x1]         n=1, dv=2  [x0 x1]
+ n=1, dv=3  [x0 x1]         n=1, dv=3  [x0 x1]</code></pre>
+<p>软件上，A 把同一 batch/head 的四条 value 行放进一组；B 把两个 batch/head 组合各两条行放进一组。局部坐标范围、threadgroup_position_in_grid 与组内共享内存/屏障覆盖的线程集合随之改变；固定 grid 下的全局线程位置集合保持不变。若计算只依赖全局坐标且各线程独立，两种分组可以得到相同结果；若使用组内坐标寻址、归约或通信，就必须核对协作集合，线程总数相同不保证计算等价。两种形状也不规定硬件必须先执行某个 y 或 z。</p>
+<p>硬件上，它们不是两种物理核心排布，第三轴不代表另一个 GPU 核心。按当前 32 线程 SIMD 宽度，八线程组通常是一个未填满的 SIMD group，只有八个有效线程，而不是四个两线程 SIMD group。教学图中的每一对 <code>[x0 x1]</code> 是算法规定的协作对；若要在真实八线程组中保留四对独立归约，必须显式实现分段归约，不能直接用一次无分段的 <code>simd_sum</code> 对整个 SIMD group 求和。当前正式 GDN 还有 <code>Dk/32</code> 的固定分片，因此这两种 x=2 的形状都不能直接替换正式调用。</p>
+<p>相同的八线程数量意味着没有直接增加并行工作，但线程访问的数据不同，可能改变内存事务、缓存复用与分支一致性。对连续状态布局 <code>[B,Hv,Dv,Dk]</code>，A 的四行在同一 head 内连续；B 的四行分属两个 batch/head 区段。同一 n 下各行读取相同的 Q/K、decay 和 beta；不同 n 可能仍因 head 映射共享 Q/K，但不能一概当成同一组输入。由此只能提出局部性假设，不能断言 A 或 B 必然更快。</p>
+<p>映射回正式宽度，比较 <code>{32,4,1}</code> 与 <code>{32,2,2}</code> 更贴近真实 GDN：二者各 128 个线程、四个 32 线程 SIMD group；前者把同一 n 的四行分给四个 SIMD group，后者把两个 n 各两行分给四个 SIMD group。在当前行映射保持每行占满一个 SIMD group 的条件下，这种改变可保留行内归约边界，但仍需验证正确性、边界与性能。后一种组在 n 轴末尾可能遇到不足两层的边界；是否可直接使用需核对实际派发机制。</p>
+
+<h3 id="group-size-tradeoffs">6.2 线程组大小、资源占用与实测边界</h3>
+<p>SIMD group 宽度由计算管线给出，不是通过加大 threadgroup 就能任意调整。在当前 32 线程宽度下，<code>{32,4,1}</code> 有四个 SIMD group；改成 <code>{32,8,1}</code> 有八个 SIMD group，每个 SIMD group 仍然是 32 个线程。</p>
+<p>可调整的 threadgroup 大小也不是越大越好。较大的组可能改善数据复用、减少线程组调度数量，但也会增大每组资源需求、减少可同时驻留的组或让工作更难均匀分布到 GPU 计算资源。较小的组提供更多独立调度单元，却也可能不足以充分利用资源或增加调度开销。这些是需要测量的取舍，不是所有 kernel 都会发生的固定结果。具体上限还受 <code>maxTotalThreadsPerThreadgroup</code> 约束；参见 <a href="https://developer.apple.com/documentation/metal/calculating-threadgroup-and-grid-sizes">线程组大小与管线约束</a>和 <a href="https://developer.apple.com/videos/play/wwdc2022/10159/">Apple 的跨 GPU 工作负载调优说明</a>。</p>
+<p>对当前 GDN，固定 <code>grid={32,128,32}</code>，可用下面的候选理解分组变化。它们只是待验证的布局，不是性能实验结果。</p>
+<table><thead><tr><th>threadgroup</th><th>每组线程数</th><th>每组独立状态行 / SIMD group 数</th><th>总线程组数</th></tr></thead><tbody>
+<tr><td>{32,1,1}</td><td>32</td><td>1</td><td>4096</td></tr>
+<tr><td>{32,4,1}</td><td>128</td><td>4</td><td>1024</td></tr>
+<tr><td>{32,8,1}</td><td>256</td><td>8</td><td>512</td></tr>
+</tbody></table>
+<p>三者逻辑线程总数都为 131072，状态行总数和每行计算量相同。增大 y 只是把更多独立行放进一个组，不会减少每行的 Dk 工作，也不会让某行的 <code>simd_sum</code> 跨更多线程。当前 kernel 没有显式 threadgroup 共享内存或跨 SIMD group 的协作，不能直接套用依靠跨组内复用获益的结论。每线程的 local_state 长度仍为 <code>Dk/32</code>；每组的线程与状态总量则随 y 增大。</p>
+<p>若目标是让一行由 64 个线程协作，则需要重新设计索引与跨 SIMD group 归约；在 SIMD 宽度为 32 时，64 个线程属于两个 SIMD group，单次 <code>simd_sum</code> 无法合并它们。当前源码还把列分片固定为 <code>Dk/32</code>，不能只将 x 改成 64。比较候选布局时，应先核对输出与状态正确性，再固定硬件、输入维度和 dtype，预热并同步 GPU，重复测量耗时与资源；当前的四行布局不能据源码宣称已经最优。</p>
+
+<h2 id="two-lane-example">7. 两线程教学模型：手算与逐步演示</h2>
+<h3>7.1 单行状态更新与跨 token 传递</h3>
+<p>为手算缩小为 <code>B=1,Hv=2,Dv=2,Dk=4,T=2</code>，每行由两条 lane 协作，每线程持有两个列元素；示意 grid 为 <code>{2,2,2}</code>、threadgroup 为 <code>{2,2,1}</code>，共两个线程组，每组四个线程。这里同时缩小了行内协作宽度和每组行数；它不是把正式 kernel 的 32 改成 2 就能运行的配置，也不表示真实 Metal SIMD group 只有两个线程。示意中的两线程求和对应正式实现的 <code>simd_sum</code>。</p>
+<p>只跟踪 b=0、hv=0、dv=0 这一行。初始状态为 <code>[1,2,3,4]</code>；第一个 token 的 <code>decay=0.5,beta=0.5,k=[1,0,1,0],q=[0,1,0,1],v[dv]=4</code>。下表按源码的计算顺序手算，列片段始终归同一线程持有。</p>
+<table><thead><tr><th>阶段</th><th>lane 0：列 0、1</th><th>lane 1：列 2、3</th><th>同行合并结果</th></tr></thead><tbody>
+<tr><td>读入 local_state</td><td>[1,2]</td><td>[3,4]</td><td>无需合并</td></tr>
+<tr><td>乘 decay</td><td>[0.5,1]</td><td>[1.5,2]</td><td>无需合并</td></tr>
+<tr><td>与 k 的部分点积</td><td>0.5×1 + 1×0 = 0.5</td><td>1.5×1 + 2×0 = 1.5</td><td>kv_mem = 2；两条 lane 均得到 delta = (4−2)×0.5 = 1</td></tr>
+<tr><td>加 k×delta</td><td>[1.5,1]</td><td>[2.5,2]</td><td>无需合并</td></tr>
+<tr><td>与 q 的部分点积</td><td>1.5×0 + 1×1 = 1</td><td>2.5×0 + 2×1 = 2</td><td>out = 3；仅 lane 0 写 y[0,0,0,0]</td></tr>
+</tbody></table>
+<p>另一条 dv 行由另外两条线程独立处理，归约不能把两行混在一起；另一个 head 属于另一线程组。硬件可能并发调度这两个组，也可能先后调度，示意顺序不代表硬件保证。组内协作也不要求不同组同时执行。</p>
+<p>第一个 token 后，各线程继续保有更新后的 local_state，不重新读入初始状态。若第二个 token 使用 <code>decay=1,beta=0.5,k=[0,1,0,1],q=[1,0,1,0],v[dv]=5</code>，则 kv_mem=3、delta=1，状态变为 <code>[1.5,2,2.5,3]</code>，输出为 4。时间循环结束后，lane 0 写回最终状态的列 0、1，lane 1 写回列 2、3；最终状态写入 state_out，供下一次调用传入。每个 token 的 y 则在对应循环轮次就已写出。这个例子展示逻辑数据流与依赖关系，不模拟真实指令耗时、寄存器分配或 GPU 调度时序。</p>
+
+<h3 id="interactive-walkthrough">7.2 逐步交互：派发、行内协作与状态写回</h3>
+<p>点击“下一步”观察 12 个阶段。这里与上节使用相同的两线程教学模型；两行各自合作，两个 head 分属两个线程组。可直接离线打开本页运行，无需聊天界面或网络。若阅读器禁用脚本，仍可使用上节的静态手算表。</p>
+<noscript><p class="note">当前环境未启用 JavaScript，逐步演示不可用；请在浏览器中启用脚本打开本页，或阅读上节手算表。</p></noscript>
+
+<style>
+#gdn-walk{--font-size-base:16px;--foreground:#222;--muted:#edf1f5;--border:#bbc4cf;--viz-series-1:#205ab1;margin-block:1em}
+#gdn-walk h4{margin:0}
+#gdn-walk .viz-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6em}
+#gdn-walk .btn{font:inherit;line-height:1.4;padding:.5em .9em;color:inherit;background:var(--muted);border:1px solid var(--border);border-radius:6px;cursor:pointer}
+#gdn-walk .btn:disabled{opacity:.45;cursor:default}
+#gdn-walk .btn-primary{background:#205ab1;color:#fff}
+#gdn-walk .btn:focus-visible{outline:3px solid var(--viz-series-1);outline-offset:3px}
+#gdn-walk .text-small{font-size:.875rem}
+#gdn-walk .tabular-nums{font-variant-numeric:tabular-nums}
+@media(prefers-color-scheme:dark){#gdn-walk{--foreground:#e4e8ee;--muted:#262c34;--border:#56616f;--viz-series-1:#9dc2ff}#gdn-walk .btn-primary{background:#9dc2ff;color:#171a1f}}
+@media(pointer:coarse){#gdn-walk .btn{min-height:44px}}
+</style>
+<div id="gdn-walk">
+  <h4>两条 lane 的行内协作</h4>
+  <div class="viz-controls">
+    <button class="btn" data-act="prev" type="button">上一步</button>
+    <button class="btn btn-primary" data-act="next" type="button">下一步</button>
+    <span class="text-small tabular-nums" id="gdn-count"></span>
+  </div>
+  <div id="gdn-stage" aria-live="polite"></div>
+  <div id="gdn-grid" role="img" aria-label="两个线程组，每组两行，每行两个协作线程"></div>
+  <div id="gdn-work"></div>
+  <div id="gdn-detail" class="text-small" aria-live="polite"></div>
+</div>
+<style>
+#gdn-walk{display:grid;gap:calc(var(--font-size-base)*1);color:var(--foreground)}
+#gdn-walk .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--font-size-base)*1)}
+#gdn-walk .group{display:grid;gap:calc(var(--font-size-base)*.4)}
+#gdn-walk .thread-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--font-size-base)*.3)}
+#gdn-walk .thread{padding:calc(var(--font-size-base)*.4);background:var(--muted);text-align:center}
+#gdn-walk .active .thread{background:color-mix(in srgb,var(--viz-series-1) 18%,transparent)}
+#gdn-walk .quiet{opacity:.55}
+#gdn-walk .row-work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--font-size-base)*.6);padding-block:calc(var(--font-size-base)*.6);border-bottom:1px solid var(--border)}
+#gdn-walk .row-title,#gdn-walk .merge{grid-column:1/-1}
+#gdn-walk .lane{display:grid;gap:calc(var(--font-size-base)*.3);min-width:0}
+#gdn-walk .cells{display:flex;gap:calc(var(--font-size-base)*.3)}
+#gdn-walk .cell{flex:1;text-align:center;padding:calc(var(--font-size-base)*.4);background:color-mix(in srgb,var(--viz-series-1) 14%,transparent)}
+#gdn-walk .merge{text-align:center;padding-top:calc(var(--font-size-base)*.3)}
+#gdn-walk .stage-label{font-weight:500}
+@media(max-width:420px){#gdn-walk .groups{grid-template-columns:1fr}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('gdn-walk');
+const el=id=>root.querySelector('#gdn-'+id);
+const prev=root.querySelector('[data-act="prev"]'),next=root.querySelector('[data-act="next"]');
+const states=[[[1,2,3,4],[2,0,1,1]],[[1.5,1,2.5,2],[1.75,0,1.25,.5]]];
+const tokens=[{g:.5,beta:.5,k:[1,0,1,0],q:[0,1,0,1],v:[4,3]},{g:1,beta:.5,k:[0,1,0,1],q:[1,0,1,0],v:[5,2]}];
+const steps=[
+['CPU 提交','grid={2,2,2} · threadgroup={2,2,1}'],
+['调度线程组 0','观察 b=0、head=0；线程组 1 的 head=1 独立计算'],
+['读入状态行','每线程读两个状态元素，保留为自己的 local_state'],
+['t=0 · 衰减状态','四个线程分别更新自己持有的状态片段'],
+['t=0 · 计算部分点积','两条 lane 各自计算状态片段与 k 的点积'],
+['t=0 · 行内归约与残差','每行单独合并；同一行的两条 lane 获得相同 delta'],
+['t=0 · 更新状态','每条 lane 使用 delta 更新自己的两个状态元素'],
+['t=0 · 计算输出的部分点积','每条 lane 计算更新后的状态片段与 q 的点积'],
+['t=0 · 合并并写输出','每行合并后，仅 lane 0 写入该行的输出位置'],
+['t=1 · 保留状态继续循环','同一批线程继续处理下一个 token；无需重新派发'],
+['t=1 · 完成第二轮更新','再次执行衰减、残差、状态更新和输出点积'],
+['退出时间循环 · 写回状态','各线程把自己的两个元素写入 state_out，供下次调用使用']
+];
+function calculate(t){const d=tokens[t],s=states[t].map(row=>row.map(x=>x*d.g));const p=s.map(row=>[0,1].map(l=>row.slice(l*2,l*2+2).reduce((a,x,i)=>a+x*d.k[l*2+i],0)));const kv=p.map(x=>x[0]+x[1]);const delta=kv.map((x,r)=>(d.v[r]-x)*d.beta);const updated=s.map((row,r)=>row.map((x,i)=>x+d.k[i]*delta[r]));const op=updated.map(row=>[0,1].map(l=>row.slice(l*2,l*2+2).reduce((a,x,i)=>a+x*d.q[l*2+i],0)));return {s,p,kv,delta,updated,op,out:op.map(x=>x[0]+x[1])};}
+const results=[calculate(0),calculate(1)];
+function normalized(v){return Number.isInteger(v)&&v>=0&&v<steps.length?v:0;}
+let step=0;
+function render(){
+el('count').textContent=(step+1)+' / '+steps.length;
+el('stage').innerHTML='<span class="stage-label">'+steps[step][0]+'</span><div class="text-small">'+steps[step][1]+'</div>';
+el('grid').innerHTML='<div class="groups">'+[0,1].map(h=>'<div class="group '+(h===0&&step>0?'active':step>0?'quiet':'')+'"><div class="text-small">线程组 '+h+' · b=0, head='+h+'</div>'+[0,1].map(r=>'<div class="thread-row">'+[0,1].map(l=>'<div class="thread text-small">(x='+l+', y='+r+', z='+h+')</div>').join('')+'</div>').join('')+'</div>').join('')+'</div>';
+const t=step>=9?1:0,d=tokens[t],r=results[t];
+let phase=step<=2?'load':step===3?'decay':step===4?'partial':step===5?'delta':step===6?'update':step===7?'output':step===8?'write':step===9?'load':'done';
+const values=phase==='load'?states[t]:['decay','partial','delta'].includes(phase)?r.s:r.updated;
+el('work').innerHTML=step<2?'':
+'<div class="text-small">线程组 0 · token '+t+' · k=['+d.k.join(', ')+'] · q=['+d.q.join(', ')+'] · decay='+d.g+' · beta='+d.beta+'</div>'+
+[0,1].map(row=>'<div class="row-work"><div class="row-title">状态行 dv='+row+' · v='+d.v[row]+'</div>'+[0,1].map(l=>'<div class="lane"><div class="text-small">lane '+l+' · 列 '+(2*l)+'、'+(2*l+1)+'</div><div class="cells tabular-nums">'+values[row].slice(2*l,2*l+2).map(x=>'<span class="cell">'+x+'</span>').join('')+'</div><div class="text-small">'+(['partial','delta'].includes(phase)?'与 k 的部分点积：'+r.p[row][l]:phase==='output'||phase==='write'?'与 q 的部分点积：'+r.op[row][l]:phase==='update'?'使用 delta：'+r.delta[row]:phase==='done'?'写回列 '+(2*l)+'、'+(2*l+1):'local_state')+'</div></div>').join('')+
+'<div class="merge tabular-nums">'+(phase==='delta'?'↓ 行内求和 '+r.kv[row]+' → delta '+r.delta[row]:phase==='write'?'↓ 行内求和 '+r.out[row]+' → lane 0 写 y[0,'+t+',0,'+row+']':phase==='done'?'y[0,'+t+',0,'+row+'] = '+r.out[row]+' · 最终状态如上':'')+'</div></div>').join('');
+el('detail').textContent=step===0?'共 8 个逻辑线程、2 个线程组；坐标没有对应固定的物理 GPU 核心。':step===1?'这里选择先看组 0；实际硬件也可能让两组同时驻留或以其他顺序调度。':step===5||step===8?'归约只合并同一行的两条 lane；两行之间不互相求和。':step===9?'下一 token 使用上一轮更新后的 local_state；时间依赖要求沿 t 顺序推进。':step===11?'输出在每个 token 后写入；state_out 在全部 token 处理结束后写入。':'两行可独立计算；上下两行的 lane 0 是不同线程。';
+prev.disabled=step===0;next.disabled=step===steps.length-1;
+}
+function move(delta){step=normalized(step+delta);render();}
+prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+render();
+})();
+</script>
+
+<h2 id="pitfalls">8. 阅读与修改 kernel 的核对顺序</h2>
+<ol>
+<li><strong>先看数据与依赖：</strong>列出输入、输出与状态的 shape，区分独立输出轴、归约轴和递推轴。</li>
+<li><strong>再数线程与组：</strong>读取 grid 和 threadgroup，计算有效线程数、组大小与线程组网格，核对非整除边界。</li>
+<li><strong>逐个坐标追踪寻址：</strong>核对全局与局部坐标、每线程循环长度，以及每个线程实际读写哪些元素。</li>
+<li><strong>检查协作与写入：</strong>确认归约覆盖需要的元素，区分 SIMD group 与 threadgroup 范围，并保证有效输出有明确写入者。</li>
+<li><strong>最后评估布局变化：</strong>将启动参数、索引、循环和通信作为一个整体修改；先核对输出与状态正确性，再通过固定负载实测性能与资源开销。</li>
+</ol>
+<p>继续阅读：<a href="gated-delta-network.html">GDN 的完整公式、卷积与状态机制</a> · <a href="mlx-and-model-execution.html">MLX、Metal 与模型执行分工</a>。API 说明以仓库锁定的 MLX C++ SDK 声明和 <a href="https://github.com/ml-explore/mlx/blob/main/docs/src/dev/custom_metal_kernels.rst">MLX 自定义 Metal kernel 文档</a>为依据；线程组与网格概念可参照 <a href="https://developer.apple.com/documentation/metal/performing-calculations-on-a-gpu">Apple Metal GPU 计算说明</a>。具体实现仍应回到当前源码核对。</p>
+</main>
+</body>
+</html>

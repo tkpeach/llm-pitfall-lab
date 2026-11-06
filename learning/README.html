@@ -37,7 +37,9 @@
 <td><a href="topics/qwen35-components-and-weight-conversion.html">Qwen3.5-4B：组件、任务路径与权重转换</a></td>
 <td>固定 Qwen 的组件、层与 head 维度；语言参数选择、布局变换、归一化、量化与转换复现。</td>
 </tr>
-<tr><td><a href="topics/gated-delta-network.html">Gated Delta Network：计算链、状态与 Metal kernel</a></td><td>张量与公式、Q/K 复用、短卷积与位置、记忆更新、kernel 步骤、并行维度和 token 分块。</td></tr>
+<tr><td><a href="topics/full-attention-and-output-gating.html">全注意力：QKV、多头、缓存与输出门控</a></td><td>缩放点积公式、投影与维度、ConcatHeads、GQA、RoPE、因果掩码、KV 缓存、门控和参数来源；Qwen35::attention 实例对照。</td></tr>
+<tr><td><a href="topics/gated-delta-network.html">Gated Delta Network：计算链、状态与 Metal kernel</a></td><td>全注意力、线性注意力与 GDN 的关系；QKV/短卷积、门控 Delta 更新、关联记忆、相近架构、kernel 与分块；prefill/decode 伪 3D 计算图。</td></tr>
+<tr><td><a href="topics/gpu-kernel-fundamentals.html">GPU kernel 基础：线程网格、线程组与 MLX CustomKernelFunction</a></td><td>grid、threadgroup、kernel 分别决定线程实例、分组和操作；坐标映射、SIMD 协作、GDN 分片及离线逐步演示。</td></tr>
 <tr>
 <td><a href="topics/sft-lora-and-weight-updates.html">SFT、LoRA 与权重更新</a></td>
 <td>SFT 与 LoRA 有何区别？冻结权重如何仍参与训练？adapter 如何改变模型行为？</td>
@@ -62,6 +64,7 @@
 <li><strong>具体模型知识属于学习内容：</strong> 固定模型的组件关系、计算路径、参数语义、格式转换及适用边界，可作为专门案例归档；不能因其与本项目使用的模型有关，就一概当成项目状态排除。机制与解释写入主题笔记，实时路径、操作命令和验收状态链接到正式文档。</li>
 <li><strong>先合并再新增：</strong> 每次整理前查看本索引并搜索相关主题笔记。已有主题就补充对应章节，避免另开近义笔记；只有现有主题无法自然容纳时才新建，并同步本索引。术语、例子或边界有修正时，直接修订原内容，保持一个权威位置。</li>
 <li><strong>固化内容：</strong> 围绕用户实际问题写清概念、工作机制、因果关系、示例、取舍和适用边界；对话中的项目实现可作例子并链接源码，但不把一次实现或测试通过泛化成普遍结论。必要时附少量复习问题，不复制聊天流水，也不推断用户已掌握。</li>
+<li><strong>实现公式与符号核对：</strong> 学习材料中的工程公式必须对照当前实际调用链核验，数学形式、运算顺序和变量名均应与代码一致；例如代码变量叫 <code>decay</code>、<code>beta</code>，公式不得无说明地改写成 <code>g</code>、<code>β</code>。若为讲解机制而采用抽象记号或简化公式，须明确标为推导/示意，定义其与代码变量的映射及省略条件，并同时给出或链接当前实现的精确公式。记录代码标识符时检查其定义、形状、dtype、参数与激活值身份及调用顺序；代码变化后复核材料，不能把旧实现的公式当作当前实现。</li>
 <li><strong>回答与笔记分别交付：</strong> 知识问题先在对话中针对用户的问题给出自足、可直接阅读的解释和必要例子；随后将值得保留的解释整理进主题笔记，可结合已有内容扩展。最终回复必须包含实际回答，不能以“已更新笔记”或链接代替；同时简短指出笔记位置。若用户明确只要求编辑笔记，按其具体要求处理。内容仍待确认时先回答并说明不确定性，笔记按处理时机收束。</li>
 <li><strong>处理时机：</strong> 优先在相关知识讨论形成完整解释后更新笔记；若讨论仍在进行，先回答当前问题，再于该主题收束时合并，避免写入尚未确认的临时说法。纯项目实现任务不因此额外生成学习笔记。</li>
 <li><strong>收束核对：</strong> 本轮形成完整知识解释后，按实际问题核对已有章节是否覆盖；混合实现任务也要核对其中已解释的知识。检查正文是否真的包含解释、索引是否能找到、相关主题是否互链，不能用更新 <code>docs/</code> 或执行报告代替学习归档。最终回复简短指出新增或更新的笔记，无需另建聊天流水或重复检查表。</li>

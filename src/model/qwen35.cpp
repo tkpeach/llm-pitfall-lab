@@ -53,6 +53,9 @@ Qwen35State Qwen35::make_state() const {
 // 用途：注意力、线性注意力与 MLP 的投影。
 // 逻辑权重为 [N,K]，按 X·Wᵀ 计算；scale/bias 用于解码 4-bit group-64 权重。
 compute::Tensor Qwen35::linear(const compute::Tensor &x, const std::string &name) const {
+  // 输入最后一维有 K 个特征，权重矩阵 W 的形状是 [N,K]，输出最后一维有 N 个特征。
+  // 计算关系为 Y = X · W^T。量化矩阵乘会使用打包权重及其 scale、bias；这里不先展开完整浮点权重。
+  // true 表示按 W^T 参与乘法；当前制品使用 4-bit 权重，每 64 个输入特征一组。
   return compute::quantized_matmul(x,
                                    weights_.at(name + ".weight"),
                                    weights_.at(name + ".scales"),
@@ -114,6 +117,7 @@ compute::Tensor
 Qwen35::delta(const compute::Tensor &x, int i, DeltaState &state, const Observer &observer) const {
   const auto &c = config_;
   const auto p = layer_name(i) + "linear_attn.";
+  // kd 是 Q（也等于 K）的宽度，vd 是 V 的宽度；QKV 合并后的总宽度为 2*kd + vd。
   const int n = x.shape(1), kd = c.key_heads * c.key_dim, vd = c.value_heads * c.value_dim,
             cd = 2 * kd + vd;
   auto trace = [&](const std::string &name, const compute::Tensor &value) {
@@ -121,11 +125,16 @@ Qwen35::delta(const compute::Tensor &x, int i, DeltaState &state, const Observer
       observer("layer." + std::to_string(i) + ".delta." + name, value);
     }
   };
+  // 用同一个权重矩阵一次算出 Q、K、V 三路结果：QKV = X · W_qkv^T。
+  // X 的形状为 [1,T,hidden]，输出 qkv 的形状为 [1,T,2*kd+vd]。
+  // qkv 是由当前输入算出的激活值；权重矩阵本身保存在 weights_ 中。
   auto qkv = linear(x, p + "in_proj_qkv");
   trace("qkv", qkv);
 
   // 线性注意力的深度卷积同样跨 token：拼接前一块末尾的 kernel-1 个位置，
   // 卷积后仅保留新块末尾的历史，供下一块继续计算。
+  // 优化候选：单 token 解码可评估专用因果卷积更新内核，直接读取并更新短历史，
+  // 避免拼接完整 joined；分块路径仍保留批量卷积。须分别测量并做数值对照后再决定是否实现。
   auto previous = state.conv_history ? *state.conv_history
                                      : compute::zeros({1, c.conv_kernel - 1, cd}, x.dtype());
   auto joined = compute::concatenate({previous, qkv}, 1);
@@ -136,7 +145,9 @@ Qwen35::delta(const compute::Tensor &x, int i, DeltaState &state, const Observer
   auto conv = compute::silu(conv_pre);
   trace("conv", conv);
 
-  // 按特征段拆出 Q、K、V，并恢复各自的 head 维度。
+  // qkv 先经过卷积和 SiLU，再沿最后一维拆成三段：前 kd 个特征是 Q，接着 kd 个是 K，其余 vd 个是 V。
+  // 将各段整理为 head 结构：Q/K 的形状为 [1,T,key_heads,key_dim]，V 为
+  // [1,T,value_heads,value_dim]。
   auto q = compute::reshape(cut(conv, 2, 0, kd), {1, n, c.key_heads, c.key_dim});
   auto k = compute::reshape(cut(conv, 2, kd, 2 * kd), {1, n, c.key_heads, c.key_dim});
   auto v = compute::reshape(cut(conv, 2, 2 * kd, cd), {1, n, c.value_heads, c.value_dim});

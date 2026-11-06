@@ -5,31 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gated Delta Network：计算链、状态与 Metal kernel</title>
 <style>
-html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:1080px;margin:auto;padding:24px;background:#fafafa;color:#222}a{color:#205ab1}h1,h2,h3{line-height:1.4;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto;margin:1em 0}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}.figure{overflow-x:auto;margin:1em 0}.figure svg{display:block;min-width:700px;width:100%;height:auto}.node{fill:#edf1f5;stroke:#819cba}.edge{fill:none;stroke:currentColor;stroke-width:1.5}.figure text{fill:currentColor;font-size:15px}figcaption{margin-top:.5em}details{margin:1em 0}nav ul{display:flex;flex-wrap:wrap;gap:.4em 1.4em;padding-left:1.4em}blockquote{border-left:4px solid #bbc4cf;padding-left:1em;margin-left:0}
+html{color-scheme:light dark}body{overflow-wrap:anywhere;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:1080px;margin:auto;padding:24px;background:#fafafa;color:#222}a{color:#205ab1}h1,h2,h3{line-height:1.4;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto;margin:1em 0}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}.figure{overflow-x:auto;margin:1em 0}.figure svg{display:block;min-width:700px;width:100%;height:auto}.node{fill:#edf1f5;stroke:#819cba}.edge{fill:none;stroke:currentColor;stroke-width:1.5}.figure text{fill:currentColor;font-size:15px}figcaption{margin-top:.5em}details{margin:1em 0}nav ul{display:flex;flex-wrap:wrap;gap:.4em 1.4em;padding-left:1.4em}blockquote{border-left:4px solid #bbc4cf;padding-left:1em;margin-left:0}
 @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th,.node{background:#262c34;fill:#262c34}.node{stroke:#68809d}th,td{border-color:#56616f}}
 </style>
+<style>.gdn-model-figure{margin:1.5em 0;overflow-x:auto;border-radius:20px}.gdn-model-figure svg{min-width:820px;width:100%;height:auto}.gdn-figure-help{font-size:.9em}@media(max-width:860px){.gdn-model-figure{margin-left:-12px;margin-right:-12px}.gdn-model-figure svg{width:1080px;max-width:none}.gdn-model-figure figcaption{padding:0 12px;max-width:calc(100vw - 48px)}}</style>
 </head>
 <body>
 <nav><a href="../README.html">学习目录</a> · <a href="model-knowledge-guide.html">模型知识导读</a> · <a href="qwen35-components-and-weight-conversion.html">Qwen 组件概览</a></nav>
 <main>
 <h1 id="gdn">Gated Delta Network：计算链、状态与 Metal kernel</h1>
-<p>GDN 将历史压缩为固定大小的关联记忆矩阵。每个 token 先衰减旧记忆，再根据“当前目标 − 已有预测”修正记忆，最后用 query 读取输出。本页从模型输入走到 GPU 线程，统一解释张量、公式、顺序信息与执行方式。</p>
-<p>具体案例为固定 Qwen3.5-4B 的纯文本实现：调用方 <a href="../../src/model/qwen35.cpp">Qwen35::delta / attention / forward</a>，计算接口 <a href="../../src/compute/gated_delta.hpp">gated_delta.hpp</a>，BF16 内核 <a href="../../src/compute/gated_delta.cpp">gated_delta.cpp</a>。固定数值只适用于该模型；下文线程布局只描述这份 BF16 前向 kernel，不自动适用于原生 float32 路径或其他 GDN 算法。</p>
+<p>Gated Delta Network（GDN，门控 Delta 网络）是一种线性注意力风格的序列模块。它用固定形状的状态矩阵持续汇总历史关联：每个 token 到来时，先衰减旧状态，再比较旧状态对当前 key 的响应与当前 value，按差值修正状态，最后由 query 读取输出。它与标准 Softmax Attention 都使用 Q/K/V，但保存和检索历史的算法不同；GDN 不是“窗口变短的全注意力”。</p>
+<p>本篇整合了<a href="https://chatgpt.com/c/6ae59f7c-232c-83ea-a4f9-55ccc9c29d92">GDN 全面介绍与架构比较</a>、<a href="https://chatgpt.com/c/6ae7fd93-c4e8-83e8-bff5-17c7bdd36b46">GDN 门控、数值例子与关联记忆问答</a>，以及本仓库 Qwen3.5 源码走读。聊天中的概念解释在下文按机制重组；具体实现以链接的仓库源码为准。</p>
+<p>具体案例为固定 Qwen3.5-4B 的纯文本实现：调用方 <a href="../../src/model/qwen35.cpp">Qwen35::delta / attention / forward</a>，计算接口 <a href="../../src/compute/gated_delta.hpp">gated_delta.hpp</a>，BF16 内核 <a href="../../src/compute/mlx/gated_delta.cpp">gated_delta.cpp</a>。固定数值只适用于该模型；下文线程布局只描述这份 BF16 前向 kernel，不自动适用于原生 float32 路径或其他 GDN 算法。</p>
+<p>线程网格、threadgroup、Metal 内建线程坐标以及 MLX <code>CustomKernelFunction</code> 的通用概念已单独整理在 <a href="gpu-kernel-fundamentals.html">GPU kernel 基础专题</a>；本篇只讲这些机制如何映射到 GDN 的张量和状态计算。</p>
 <nav aria-label="本页目录"><ul>
-<li><a href="#pipeline">1. 整体计算链</a></li><li><a href="#tensors">2. 张量与符号</a></li><li><a href="#heads">3. 投影与 head 分组</a></li><li><a href="#convolution">4. 短因果卷积</a></li><li><a href="#recurrence">5. 记忆递推</a></li><li><a href="#position">6. 顺序与位置</a></li><li><a href="#kernel">7. kernel 代码映射</a></li><li><a href="#parallelism">8. 并行维度</a></li><li><a href="#chunks">9. token 块与续接</a></li><li><a href="#boundaries">10. 数值与适用边界</a></li>
+<li><a href="#pipeline">1. 整体计算链</a></li><li><a href="#attention-comparison">全注意力与 GDN</a></li><li><a href="#tensors">2. 张量与符号</a></li><li><a href="#heads">3. 投影与 head 分组</a></li><li><a href="#convolution">4. 短因果卷积</a></li><li><a href="#recurrence">5. 记忆递推</a>（含线性注意力推导）</li><li><a href="#position">6. 顺序与位置</a></li><li><a href="#kernel">7. kernel 代码映射</a></li><li><a href="#parallelism">8. 并行维度</a></li><li><a href="#chunks">9. token 块与续接</a></li><li><a href="#boundaries">10. 数值与适用边界</a></li>
 </ul></nav>
 
 <h2 id="pipeline">1. 整体计算链</h2>
 <p>tokenizer 先将文本编码为 IDs，embedding 再按 ID 查出向量。GDN 接收的是当前层经输入归一化后的隐藏向量 x；它可能已经含有前面层提取的上下文，不是原始 ID。</p>
+<h3 id="attention-comparison">1.1 与标准全注意力的联系和区别</h3>
+<p>在标准因果注意力中，当前 query 与每个历史 key 分别计算匹配分数，再用 softmax 权重加权历史 value：</p>
+<pre><code>s[t,i] = q[t] · k[i] / sqrt(d)
+a[t,i] = softmax_i(s[t,i])
+o[t]   = Σ(i≤t) a[t,i] v[i]
+</code></pre>
+<p>因此，Q/K 决定从哪些历史位置取信息、各取多少，V 是被组合的内容。点积结果是分数，不是 V。全注意力通常缓存每个历史 token 的 K/V，允许 query 显式访问这些位置。完整的多头、GQA、位置与缓存机制，以及全注意力的 sigmoid 输出门控，见 <a href="full-attention-and-output-gating.html">全注意力专题</a>；不要把该门控与下文 GDN 的 decay、beta 或 SiLU(z) 门控混用。</p>
+<p>GDN 保留 Q/K/V 的角色，但把历史表示改成递推状态矩阵。它不为每个新 query 重新与完整历史 K 列表计算 Softmax，而是更新固定形状的状态，再由当前 query 读取。状态大小不随上下文 token 数增长，但这是有容量限制的压缩记忆，不能无损保存无限历史。</p>
+<pre><code>全注意力：当前 q ──匹配所有历史 k──&gt; 权重 ──加权历史 v──&gt; 输出
+           历史缓存：逐 token 保存 K、V
+
+GDN：      当前 k、v ──更新状态 S；当前 q ──读取 S──&gt; 输出
+           历史状态：固定形状的 S + 短卷积尾部
+</code></pre>
+<p>GDN 前的短卷积只直接覆盖最近几个投影位置；递推状态仍可能包含更早 token 的影响。因此短卷积窗口不等于 GDN 的总历史范围，也不能据此把 GDN 称为短窗口全注意力。</p>
+<h3 id="layer-context">1.2 放回完整网络层</h3>
+<pre><code>层输入 x
+  → 输入 RMSNorm
+  → 注意力子层（本层类型为全注意力，或 GDN/delta）
+  → 输出投影
+  → 残差相加
+  → RMSNorm
+  → MLP：gate/up → SwiGLU → down
+  → 再次残差相加，得到层输出
+</code></pre>
+<p>Qwen3.5 在不同层交错使用全注意力和线性注意力。两种分支的内部算法不同，但之后都会回到残差和 MLP 这条外层结构。下文的短卷积与 GDN 递推描述的是线性注意力分支；不是每个 Transformer 层都会执行它们。</p>
 <pre><code>当前层输入 x：[B,T,2560]
   ├─ in_proj_qkv → [B,T,8192]
   │       + 此前 3 个位置的投影向量（卷积缓存）
   │       → 逐通道因果卷积（窗口 4）→ SiLU
   │       → 拆分 Q / K / V → Q/K 归一化，并将读取尺度折入 Q
-  ├─ in_proj_a → 结合 A_log、dt_bias → 衰减 g
-  └─ in_proj_b → sigmoid → 修正强度 β
+  ├─ in_proj_a → 结合 A_log、dt_bias → 衰减 decay
+  └─ in_proj_b → sigmoid → 修正强度 beta
                       ↓
-            gated_delta(Q,K,V,g,β,S_in)
+            gated_delta(q,k,v,decay,beta,state.recurrent)
                       ↓
              全部位置的 y + 最终 S_out
                       ↓
@@ -37,7 +66,7 @@ html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"
                       ↓
              拼接 head → out_proj
 </code></pre>
-<p>kernel 只负责中间的记忆递推。输入投影、短卷积、Q/K 归一化、g/β 生成以及递推后的归一化、输出门控和投影都在调用方。递推后的 z 门控与衰减 g、修正强度 β 是不同的量；GDN 混合模块之后，层外还会执行残差和 MLP。</p>
+<p>kernel 只负责中间的记忆递推。输入投影、短卷积、Q/K 归一化、decay/beta 生成以及递推后的归一化、输出门控和投影都在调用方。递推后的 z 门控与衰减 decay、修正强度 beta 是不同的量；GDN 混合模块之后，层外还会执行残差和 MLP。</p>
 
 <h2 id="tensors">2. 张量、状态与符号</h2>
 <p>B 为 batch 大小，T 为本次调用的 token 数，Hk 为 Q/K head 数，Hv 为 value head 数，Dk/Dv 分别为每个 key/value 向量的长度。固定模型 Hk=16、Hv=32、Dk=Dv=128；计算接口允许独立 B，当前模型调用方使用 B=1。</p>
@@ -45,18 +74,18 @@ html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"
 <tr><td>Q / q</td><td>[B,T,Hk,Dk]</td><td>BF16</td><td>查询向量；投影、卷积和归一化等处理后，用于读取更新后的记忆</td></tr>
 <tr><td>K / k</td><td>[B,T,Hk,Dk]</td><td>BF16</td><td>key 向量；用于读出已有预测，并确定修正写入的方向</td></tr>
 <tr><td>V / v</td><td>[B,T,Hv,Dv]</td><td>BF16</td><td>目标内容向量；来自投影和短卷积</td></tr>
-<tr><td>g / g</td><td>[B,T,Hv]</td><td>float32</td><td>每个 token、每个 value head 的乘法衰减系数</td></tr>
-<tr><td>β / beta</td><td>[B,T,Hv]</td><td>BF16</td><td>每个 token、每个 value head 的修正强度</td></tr>
-<tr><td>S / state_in、state_out</td><td>[B,Hv,Dv,Dk]</td><td>float32</td><td>输入记忆与本次处理完后的记忆；未提供输入状态时从零开始</td></tr>
-<tr><td>y / y</td><td>[B,T,Hv,Dv]</td><td>BF16</td><td>每个 token、每个 value head 的递推读取结果，尚未做模块的输出门控和投影</td></tr>
+<tr><td>衰减 / decay（kernel 参数 g）</td><td>[B,T,Hv]</td><td>float32</td><td>每个 token、每个 value head 的乘法衰减系数</td></tr>
+<tr><td>修正强度 / beta（Metal 参数 beta；C++ 别名 b）</td><td>[B,T,Hv]</td><td>BF16</td><td>每个 token、每个 value head 的修正强度</td></tr>
+<tr><td>state.recurrent / updated.recurrent_state</td><td>[B,Hv,Dv,Dk]</td><td>float32</td><td>输入记忆与本次处理完后的记忆；未提供输入状态时从零开始</td></tr>
+<tr><td>updated.output（kernel 局部 out）</td><td>[B,T,Hv,Dv]</td><td>BF16</td><td>每个 token、每个 value head 的递推读取结果，尚未做模块的输出门控和投影</td></tr>
 </tbody></table>
 <p>公式中的下标 t 表示当前 token。省略 batch、head 后，q_t、k_t 为 Dk 维列向量，v_t 为 Dv 维列向量，S_t 为 Dv × Dk 矩阵。由此 S_t k_t 和 S_t q_t 都是 Dv 维向量。Dk 与 Dv 在本模型恰好相等，概念上没有必须相等的要求。</p>
-<p>m_t 是从记忆中读出的预测向量，δ_t 是预测残差经 β 缩放后的修正向量；它们在 kernel 内计算，不是另外的输入投影。代码按行计算，所以 <code>kv_mem</code>、<code>delta</code>、<code>out</code> 分别只表示 m_t、δ_t、y_t 的一个分量。</p>
+<p>抽象符号映射：g=decay、β=beta、S 为 recurrent state、y 为 updated.output；这些记号用于机制推导，不是新增代码变量。m_t 是从记忆中读出的预测向量，δ_t 是预测残差经 β 缩放后的修正向量；它们在 kernel 内计算，不是另外的输入投影。代码按行计算，所以 <code>kv_mem</code>、<code>delta</code>、<code>out</code> 分别只表示 m_t、δ_t、y_t 的一个分量。</p>
 <p>S 是随请求输入变化的运行状态，不是优化器直接训练的一块权重。投影、卷积等模型参数在推理时固定；它们和当前输入共同决定每步如何更新 S。向量方向是分布式表示，不能将“key 对应的方向”理解成独占的内存地址。</p>
 
 <h2 id="heads">3. QKV 投影与 head 分组</h2>
 <h3 id="projection">3.1 拼接投影与不同输出宽度</h3>
-<p>“一次 QKV 投影”是把三个不同参数块拼接后一起计算，不表示三者共用同一权重，也不要求输出宽度相同。按列向量记法：</p>
+<p>“一次 QKV 投影”是把三个不同参数块按输出通道拼接后，用一次矩阵乘同时计算，不表示 Q、K、V 共用同一组权重，也不要求输出宽度相同。按列向量记法：</p>
 <pre><code>[Q'; K'; V'] = [W_Q; W_K; W_V] x
 
 W_Q：2048 × 2560 → 16 × 128
@@ -64,7 +93,7 @@ W_K：2048 × 2560 → 16 × 128
 W_V：4096 × 2560 → 32 × 128
 合并 W_QKV：8192 × 2560
 </code></pre>
-<p>这些是逻辑矩阵尺寸，实际权重采用量化存储，不能将 packed weight 的物理形状直接当作上述浮点矩阵形状。Q'/K'/V' 表示刚投影得到的各段；先一起经过逐通道卷积和 SiLU，再拆分并处理 Q/K，才成为递推输入。head 是输出通道的计算分组，不要求投影分成等宽的三份。</p>
+<p>这些是逻辑矩阵尺寸，实际权重采用量化存储，不能将 packed weight 的物理形状直接当作上述浮点矩阵形状。拼接投影的结果 Q'/K'/V' 是由当前输入算出的激活值，不是权重本身，也还不是递推所用的最终 Q/K/V：三段先一起经过逐通道卷积和 SiLU，再拆分；随后 Q/K 还会归一化。head 是输出通道的计算分组，不要求投影分成等宽的三份。</p>
 <h3 id="head-sharing">3.2 一组 Q/K 服务两个 value head</h3>
 <p>映射为 <code>hk_idx = hv_idx / (Hv / Hk)</code>，即 value head 0、1 共用 Q/K head 0，value head 2、3 共用 Q/K head 1，依此到 value head 30、31 共用 Q/K head 15。此 kernel 通过索引复用 Q/K，不需要先复制成 32 个物理 head。</p>
 <figure class="figure">
@@ -86,13 +115,13 @@ W_V：4096 × 2560 → 32 × 128
 <p>相对 Q/K/V 都为 16 个 head，保持 Q/K 为 16、把 value head 增至 32，会增加 value 输出宽度和独立状态数量，也增加 V 投影、递推和输出处理成本。相对三者都为 32，则共享 Q/K 减少了 Q/K 投影宽度、相关卷积通道和向量存储。两种比较的基线不同，不能混成“增加 value head 会减少总成本”。这说明一种复用读写方向、扩展内容通道的结构取舍；不能据此认定作者为何恰好选择 2:1，或声称该比例总能提升任务效果。</p>
 
 <h2 id="convolution">4. 短因果卷积与局部历史</h2>
-<p>“短”指窗口为 4 个 token 位置；“因果”指只读取当前和过去；“卷积”指同一套可训练权重沿序列滑动。对 QKV 投影结果 z 的一个通道 c，激活前计算为：</p>
-<pre><code>u[t,c] = w[c,0] z[t−3,c] + w[c,1] z[t−2,c]
-       + w[c,2] z[t−1,c] + w[c,3] z[t,c]
+<p>“短”指窗口为 4 个 token 位置；“因果”指只读取当前和过去；“卷积”指同一套可训练权重沿序列滑动。以下卷积示意用 h 表示 QKV 投影结果（对应代码 qkv，不是输出门控 z）。对 h 的一个通道 c，激活前计算为：</p>
+<pre><code>u[t,c] = w[c,0] h[t−3,c] + w[c,1] h[t−2,c]
+       + w[c,2] h[t−1,c] + w[c,3] h[t,c]
 conv[t,c] = SiLU(u[t,c])
 </code></pre>
 <p>固定通道数 C=8192，权重形状 [C,4,1]，调用 <code>conv1d(joined, weight, 1, 0, 1, C)</code> 的分组数等于通道数，因此每个通道使用自己的四个系数，只混合该通道在不同时间的值。这是逐通道（depthwise）时间卷积；通道间的特征混合已经由前面的线性投影完成，卷积本身不混合 Q/K/V 或不同 head。</p>
-<p>首次调用左侧补三个零向量；后续拼接此前三个卷积前投影向量，再做无额外 padding 的卷积。输入 [B,T+3,C]，输出 [B,T,C]。当前块结束保留拼接序列的最后三行作为 <code>state.first</code>，不是保存卷积输出，也不是保存 S。</p>
+<p>首次调用左侧补三个零向量；后续拼接此前三个卷积前投影向量，再做无额外 padding 的卷积。输入 [B,T+3,C]，输出 [B,T,C]。当前块结束保留拼接序列的最后三行作为 <code>state.conv_history</code>，不是保存卷积输出，也不是保存递推状态 <code>state.recurrent</code>。</p>
 <details id="convolution-example"><summary>两通道手算示例：输入窗口、输出与缓存更新</summary>
 <p>用人为构造的两通道向量缩小真实计算：窗口为 4，两个通道从最旧到当前的系数分别为 <code>[0.1, 0.2, 0.3, 0.4]</code> 和 <code>[0.4, 0.3, 0.2, 0.1]</code>；历史初始为三个零向量。每个 token 的卷积输入是一个向量，逐通道分别乘加，下面结果是 SiLU 前的输出：</p>
 <table>
@@ -142,24 +171,86 @@ conv[t,c] = SiLU(u[t,c])
 <p>分块边界例如先处理 A/B/C，再处理 D/E：第二块拼接 [A,B,C,D,E]，两个输出窗口分别为 [A,B,C,D] 与 [B,C,D,E]。块内各位置的窗口输入已知，当前卷积输出不依赖前一个卷积输出，因此可以沿位置并行计算。</p>
 
 <h2 id="recurrence">5. 门控与关联记忆递推</h2>
-<h3 id="gates">5.1 衰减与修正强度的生成</h3>
-<pre><code>a_t = in_proj_a(x_t)
-g_t = exp(−exp(A_log) · softplus(a_t + dt_bias))
-β_t = sigmoid(in_proj_b(x_t))
+<h3 id="from-linear-attention">5.1 从线性注意力到 Delta 更新</h3>
+<p>标准 Softmax Attention 对每个历史位置单独算分数并归一化。为理解 GDN 的状态矩阵，可以先看一个省略 softmax、归一化等细节的线性注意力形式：</p>
+<pre><code>o[t] = Σ(i≤t) v[i] (k[i]ᵀ q[t])
+     = (Σ(i≤t) v[i] k[i]ᵀ) q[t]
+
+定义 S[t] = Σ(i≤t) v[i] k[i]ᵀ，则：
+S[t] = S[t−1] + v[t] k[t]ᵀ
+o[t] = S[t] q[t]
 </code></pre>
-<p>A_log、dt_bias 和投影矩阵是模型参数；g_t 与 β_t 是根据当前输入生成的系数，对每个 value head 各有一个数。有限精确实数下 0&lt;g_t&lt;1、0&lt;β_t&lt;1；浮点可能舍入或下溢到边界。更小的 g 更强地衰减旧状态，更大的 β 更强地修正当前 key 对应的预测。</p>
-<p>g 没有从 g_{t−1} 递推生成，也不在 kernel 内更新。调用方为整块输入算好 g，kernel 每步读取 g_t；<code>g_ += Hv</code> 只是移动到下一 token 的系数。模型训练可以更新生成 g 的参数，这与推理时推进 token 是不同层面的更新。</p>
-<h3 id="equations">5.2 每个 token 的五步计算</h3>
-<pre><code>① 衰减旧记忆：S̃_t = g_t S_{t−1}                  [Dv,Dk]
-② 读取已有预测：m_t = S̃_t k_t                    [Dv]
-③ 计算修正量：  δ_t = β_t (v_t − m_t)             [Dv]
-④ 更新记忆：    S_t = S̃_t + δ_t k_tᵀ             [Dv,Dk]
-⑤ 读取当前输出：y_t = S_t q_t                     [Dv]
+<p>外积 <code>v kᵀ</code> 写入一条可由 key 检索的关联；矩阵乘 <code>S q</code> 则把各历史 value 按 key 与 query 的匹配程度组合起来。这个等式解释了状态矩阵为何能汇总线性注意力历史；它不是标准 Softmax Attention 的等价变形，去掉 softmax 改变了权重和数值行为。</p>
+<p>以下先用抽象记号解释无衰减的 Delta Rule 机制；这不是本项目的完整 GDN 实现公式。当前实现还包含 <code>decay</code> 衰减，且在源码与变量映射中使用 <code>local_state</code>、<code>kv_mem</code>、<code>delta</code>、<code>out</code> 等名称，见本节“本仓库前向公式”。简单累加会让旧关联不断叠加。Delta Rule 因而先检查旧状态在当前 key 上的响应，再朝当前 value 修正：</p>
+<pre><code>m[t]   = S[t−1] k[t]                 # 旧状态对当前 key 的响应
+e[t]   = v[t] − m[t]                 # 当前目标与旧响应的差
+S[t]   = S[t−1] + β[t] e[t] k[t]ᵀ  # 沿当前 key 方向修正状态
+o[t]   = S[t] q[t]                   # query 从更新后的状态读取
 </code></pre>
-<p>m_t 表示“衰减后的记忆已经能预测出什么”，v_t 表示“本次希望记住什么”。目标与预测的差值使更新具有纠错含义；当 m_t=v_t 时，该次修正为零，但此前的衰减仍然发生。δ_t k_tᵀ 是一个外积，使修正沿当前 key 的方向写入矩阵。y_t 使用更新后的状态，包含本次写入的影响。</p>
+<p><code>m[t]</code> 不是当前真实的 value，也不“代表”当前 key-value 关联；它只是旧状态这个线性映射对新 key 的输出。当前要写入的关联由当前生成的 <code>(k[t],v[t])</code> 指定。差值 <code>e[t]</code> 表示旧映射还差多少，Delta 更新尝试让新状态在该 key 上更接近目标 value。由于 key 可能不正交、彼此重叠，修正可能影响其他关联，状态也不是无冲突的数据库。</p>
+<details id="state-mapping-example"><summary>小例子：为什么 S k 是旧状态响应，不是当前 value</summary>
+<p>设旧状态为 <code>S=[[2,3],[4,5]]</code>，当前 key 为 <code>k=[1,0]ᵀ</code>。那么：</p>
+<pre><code>旧状态响应：m = S k = [2,4]ᵀ
+当前 token 给出的目标：v = [8,6]ᵀ
+需要修正的差：e = v − m = [6,2]ᵀ
+</code></pre>
+<p>矩阵乘法只是在询问“旧映射收到这个 key 会输出什么”。它没有理由预先知道当前 token 的 value。Delta Rule 再用差值和当前 key 更新 S，使之后的映射朝这次目标靠近。</p>
+</details>
+<h3 id="gates">5.2 衰减与修正强度的生成</h3>
+<pre><code>auto a = linear(x, p + "in_proj_a");
+auto decay = compute::compute_decay(
+    a, weights_.at(p + "dt_bias"), weights_.at(p + "A_log"));
+auto beta = compute::sigmoid(linear(x, p + "in_proj_b"));
+
+# compute_decay(input, bias, log_rate) 的数学展开：
+decay = exp(−exp(float32(log_rate)) * softplus(input + bias))</code></pre>
+<p>第一段按调用方展开，a 是 in_proj_a 返回值的教学别名（源码内联传入 compute_decay），其余保留实际变量与参数查找；第二段是 <code>compute_decay</code> 内部运算的数学展开，源码用 <code>logaddexp(input + bias, 0)</code> 实现 <code>softplus</code>。接口将 <code>decay</code> 和 <code>beta</code> 分别作为 gated_delta 的第四、第五个输入；BF16 Metal kernel 内对应参数名 <code>g</code> 和 <code>beta</code>（C++ 包装层别名分别为 <code>g</code>、<code>b</code>）。<code>weights_.at(p + "A_log")</code>、<code>weights_.at(p + "dt_bias")</code> 与投影权重是模型参数；<code>a</code>、<code>decay</code>、<code>beta</code> 是由当前输入算出的激活值，每个 value head 各有一个值。代码将 log_rate（也就是 A_log 权重）转为 FP32 后计算指数。实数数学下 0&lt;decay&lt;1、0&lt;beta&lt;1；浮点可能舍入或下溢到边界。更小的 <code>decay</code> 更强地衰减旧状态，更大的 <code>beta</code> 更强地修正当前 key 对应的预测。</p>
+<p>门控值不是人工为某个 token 指定的标签。训练时，预测损失的梯度会更新生成门控的投影参数；推理时这些参数不再更新，但每个新 token 仍会产生自己的门控值。序列中的状态 S 也会随 token 更新，不过它是请求运行状态，不是模型权重的训练更新。</p>
+<p><code>decay</code> 没有从上一个 token 的 <code>decay</code> 递推生成，也不在 kernel 内更新。调用方为整块输入算好 <code>decay</code>，kernel 每步读取一个系数；<code>g_ += Hv</code> 只是移动到下一 token 的系数位置。模型训练可以更新生成 <code>decay</code> 的参数，这与推理时推进 token 是不同层面的更新。</p>
+<details id="implementation-equations"><summary>本仓库前向公式：调用顺序与代码变量名</summary>
+<p>以下按固定 Qwen3.5-4B 路径的实际调用顺序书写；n 对应本次 token 数 T，p 为当前层的 linear_attn 权重键前缀。等号表示对应实现操作；抽象推导符号另行标注，不伪装成源码变量名。</p>
+<pre><code>auto qkv = linear(x, p + "in_proj_qkv");
+auto previous = state.conv_history ? *state.conv_history
+                                   : compute::zeros({1, c.conv_kernel - 1, cd}, x.dtype());
+auto joined = compute::concatenate({previous, qkv}, 1);
+state.conv_history = compute::contiguous(
+    cut(joined, 1, joined.shape(1) - (c.conv_kernel - 1), joined.shape(1)));
+auto conv_pre = compute::depthwise_conv1d(
+    joined, weights_.at(p + "conv1d.weight"), 1, 0, 1, cd);
+auto conv = compute::silu(conv_pre);
+auto q = compute::reshape(cut(conv, 2, 0, kd), {1, n, c.key_heads, c.key_dim});
+auto k = compute::reshape(cut(conv, 2, kd, 2 * kd), {1, n, c.key_heads, c.key_dim});
+auto v = compute::reshape(cut(conv, 2, 2 * kd, cd), {1, n, c.value_heads, c.value_dim});
+const float inv = 1.f / std::sqrt(static_cast<float>(c.key_dim));
+q = compute::scalar_f32(inv * inv, q.dtype()) *
+    compute::rms_norm(q, std::nullopt, 1e-6f * inv * inv);
+k = compute::scalar_f32(inv, k.dtype()) *
+    compute::rms_norm(k, std::nullopt, 1e-6f * inv * inv);
+
+auto decay = compute::compute_decay(
+    linear(x, p + "in_proj_a"), weights_.at(p + "dt_bias"), weights_.at(p + "A_log"));
+auto beta = compute::sigmoid(linear(x, p + "in_proj_b"));
+auto updated = compute::gated_delta(q, k, v, decay, beta, state.recurrent);
+state.recurrent = updated.recurrent_state;
+auto z = compute::reshape(linear(x, p + "in_proj_z"), {1, n, c.value_heads, c.value_dim});
+auto normalized = norm(updated.output, p + "norm");
+auto gated = compute::cast(compute::cast(normalized, compute::DType::float32) *
+                               compute::silu(compute::cast(z, compute::DType::float32)),
+                           x.dtype());
+auto output = linear(compute::reshape(gated, {1, n, vd}), p + "out_proj");</code></pre>
+<p>在 <code>gated_delta</code> 的 BF16 kernel 中，参数名对应为 <code>g=decay</code>、<code>beta=beta</code>（C++ 包装层的后者别名为 <code>b</code>）；逐行递推局部变量名是 <code>local_state</code>、<code>kv_mem</code>、<code>delta</code>、<code>out</code>。固定几何为 Hk=16、Hv=32、Dk=Dv=128、cd=2×Hk×Dk+Hv×Dv=8192。源码：<a href="../../src/model/qwen35.cpp">Qwen35::delta</a>、<a href="../../src/compute/mlx/tensor.cpp">compute_decay</a>、<a href="../../src/compute/mlx/gated_delta.cpp">gated_delta BF16 kernel</a>。</p>
+</details>
+<h3 id="equations">5.3 每个 token 的五步计算</h3>
+<pre><code>① 衰减旧记忆：local_state ← decay_t × local_state       [Dv,Dk]
+② 读取已有预测：kv_mem = local_state · k_t              [Dv]
+③ 计算修正量：  delta = (v_t − kv_mem) × beta_t          [Dv]
+④ 更新记忆：    local_state ← local_state + delta k_tᵀ   [Dv,Dk]
+⑤ 读取当前输出：out = local_state · q_t                 [Dv]
+</code></pre>
+<p>这里使用实现中的名称：<code>local_state</code> 是逐步更新的状态行片段，<code>kv_mem</code> 是衰减后状态对当前 key 的响应，<code>delta</code> 是按 <code>beta</code> 缩放的 value 残差，<code>out</code> 是当前输出分量；<code>decay_t</code> 和 <code>beta_t</code> 分别是张量 <code>decay</code>、<code>beta</code> 在当前 token/head 的值。代码用 <code>g_</code>/<code>beta_</code> 指针读取它们。目标与预测的差值使更新具有纠错含义；当 <code>kv_mem=v_t</code> 时，该次修正为零，但此前的衰减仍然发生。<code>delta k_tᵀ</code> 是一个外积（行沿 Dv、列沿 Dk），使修正沿当前 key 的方向写入矩阵；<code>out</code> 使用更新后的状态，包含本次写入的影响。</p>
 <p>即使 β=1，也不能一般性声称一步后 S_t k_t 必然等于 v_t：数学上新预测为 m_t + β_t(v_t−m_t)‖k_t‖²，还依赖 key 范数和数值精度。不同 key 方向也可能重叠，所以这不是互不干扰的键值字典。</p>
-<h3 id="scalar-example">5.3 一个可手算方向</h3>
-<p>取 q=k=[1,0,…]，只观察状态行的第一分量 s，递推退化为 <code>s′ = g·s + β(v−g·s)</code>，输出该行分量等于 s′。假设旧值 0.5、g=0.9、v=2、β=0.25：</p>
+<h3 id="scalar-example">5.4 一个可手算方向</h3>
+<p>以下为机制示意：g 映射到 decay、β 映射到 beta。取 q=k=[1,0,…]，只观察状态行的第一分量 s，递推退化为 <code>s′ = g·s + β(v−g·s)</code>，输出该行分量等于 s′。假设旧值 0.5、g=0.9、v=2、β=0.25：</p>
 <pre><code>衰减旧值： 0.5 × 0.9 = 0.45
 已有预测： 0.45
 修正量：   (2 − 0.45) × 0.25 = 0.3875
@@ -189,7 +280,7 @@ g_t = exp(−exp(A_log) · softplus(a_t + dt_bias))
 
 <h2 id="kernel">7. C++ 包装与 Metal kernel 的逐步映射</h2>
 <h3 id="wrapper">7.1 路径选择与输入契约</h3>
-<p><a href="../../src/compute/gated_delta.cpp">源码第 12～30 行</a> 先按 q dtype 分流：float32 直接使用原生 <code>mx::fast::gated_delta_update</code>；BF16 进入本文的混合精度路径；其他类型拒绝。BF16 路径要求默认设备为 GPU，再检查 rank、形状与 dtype。要求 B/T/Hk/Hv/Dk/Dv 为正，Dk 为 32 的倍数，Hv 为 Hk 的倍数，v/g/β 的 batch 和 token/head 轴与输入相符。未提供 state 则生成 float32 零状态，传入状态必须匹配 [B,Hv,Dv,Dk]。</p>
+<p><a href="../../src/compute/mlx/gated_delta.cpp">源码第 12～30 行</a> 先按 q dtype 分流：float32 直接使用原生 <code>mx::fast::gated_delta_update</code>；BF16 进入本文的混合精度路径；其他类型拒绝。BF16 路径要求默认设备为 GPU，再检查 rank、形状与 dtype。要求 B/T/Hk/Hv/Dk/Dv 为正，Dk 为 32 的倍数，Hv 为 Hk 的倍数，v/g/β 的 batch 和 token/head 轴与输入相符。未提供 state 则生成 float32 零状态，传入状态必须匹配 [B,Hv,Dv,Dk]。</p>
 <p><code>mx::fast::metal_kernel</code> 接收 kernel 名、输入/输出名称与 MSL 源码字符串，构造可调用操作；<code>static const auto operation</code> 避免每次重新创建该包装对象，但不同模板几何的编译和缓存由 MLX 管理，不能据此声称程序只编译一次。当前 SDK 的创建接口默认要求行连续输入，允许源码按扁平下标定位；非连续切片的布局准备由接口负责。</p>
 <h3 id="indexing">7.2 线程坐标与指针</h3>
 <pre><code>n = grid.z 的当前位置
@@ -223,7 +314,11 @@ grid：       {32,Dv,B*Hv}
 threadgroup：{32,4,1}
 模板参数：Dk、Dv、Hk、Hv、InT=BF16、StT=float32
 </code></pre>
-<p>一个 threadgroup 有 128 个线程，按此布局形成四个 32 线程的 SIMD 组，分别处理四行。尺寸模板让编译器知道片段长度等几何；T 作为输入标量控制循环长度。第 80～82 行返回的两个数组依次为全部 token 输出 y 和最终状态 S_out；这是 MLX 操作的图构建接口，返回数组不应等同于 GPU 已同步执行完毕。</p>
+<p>本次 kernel 调用将 <code>q,k,v,g,b,initial,time</code> 按创建时的输入名称顺序绑定，输出为 BF16 的 <code>y=[B,T,Hv,Dv]</code> 和 FP32 的 <code>state_out=[B,Hv,Dv,Dk]</code>。模板参数为 <code>Dk,Dv,Hk,Hv,InT,StT</code>；网格为 <code>{32,Dv,B*Hv}</code>，threadgroup 为 <code>{32,4,1}</code>。<code>T</code> 是运行时输入，控制 kernel 内时间循环。MLX 自定义 kernel 创建与调用参数、grid/threadgroup 的一般含义见 <a href="gpu-kernel-fundamentals.html">GPU kernel 基础专题</a>。</p>
+<h3 id="grid-and-hardware">7.5 本 kernel 的模型轴映射与分工</h3>
+<p>对固定模型 <code>B=1,Hv=32,Dv=128,Dk=128</code>，grid 是 <code>{32,128,32}</code>，threadgroup 是 <code>{32,4,1}</code>。kernel 用 <code>thread_position_in_grid.y</code> 作为 <code>dv_idx</code>，遍历 value 维；用全局 z 得到 <code>n</code> 并拆出 batch/value head；用组内 x 作为 <code>dk_idx</code>，把每行的 Dk 片段分给 32 个线程。y 轴的 128 个坐标是派发工作，不是输入张量新增一维。</p>
+<p>分块宽度 32 不是 Q/K/V 张量的某个轴。输入检查要求 <code>Dk % 32 == 0</code>，每个 x 线程通过 <code>n_per_t=Dk/32</code> 处理一段 key 列，再以 <code>simd_sum</code> 合并部分点积。固定 <code>Dk=128</code> 时每线程处理 4 列。Q/K head 到 V head 的映射为 <code>hk_idx=hv_idx/(Hv/Hk)</code>；固定模型 <code>Hk=16,Hv=32</code>，两个相邻 value head 共享一个 Q/K head，例如 hv=3 映射到 hk=1。即使其他配置中的比例为 1、两个索引数值相同，Q/K 与 V 仍是不同张量，地址计算使用各自的基址和维度。</p>
+<p>每个 threadgroup 有 128 个线程，沿 y 覆盖 4 个 value 维位置；每一行由 x 方向的 32 个线程分摊 Dk。B=1 时共有 4096 个状态行处理位置，分布在 1024 个 threadgroup 中。实际硬件同时驻留多少组由 GPU 资源和调度决定。时间 T 则在 kernel 的循环中按顺序递推，细节见下一节。</p>
 
 <h2 id="parallelism">8. 串行时间与并行计算维度</h2>
 <p>当前 kernel 的时间 T 只出现在循环中，没有成为 grid 轴。同一状态行必须使用上一步该行的更新结果，因而按时间串行；这不表示 head 之外都无法并行。</p>
@@ -246,15 +341,325 @@ threadgroup：{32,4,1}
 <tr><td>八次调用，每次 T=1</td><td>每次加载状态、更新一步、写回，再传给下次</td><td>更多操作启动和状态读写边界</td></tr>
 <tr><td>一次调用，T=8</td><td>加载一次，连续做八步，最后写回</td><td>grid 不变、循环更长；可摊薄启动和状态读写开销</td></tr>
 </tbody></table>
-<p>相同 q/k/v/g/β 和初始状态下，正确续接表达相同的数学递推，输出都是八个位置的结果，最终状态大小不随 T 增长。T 增大不会创建八条独立状态链；Q/K/V 等输入、输出和整层中间激活则随块长增加。具体性能需要测量，不能把减少调用次数直接当成已验证加速。</p>
+<p>相同 q/k/v/decay/beta 和初始状态下，正确续接表达相同的数学递推，输出都是八个位置的结果，最终状态大小不随 T 增长。T 增大不会创建八条独立状态链；Q/K/V 等输入、输出和整层中间激活则随块长增加。具体性能需要测量，不能把减少调用次数直接当成已验证加速。</p>
 <h3 id="chunk-model">9.2 整层中的跨位置计算</h3>
-<p>给定一个已知输入块，输入投影、局部卷积、归一化、g/β 计算以及输出投影和 MLP 都可以处理多个位置。矩阵运算可复用权重读取和利用批量计算能力；GDN 中间的时间循环并不要求整层逐 token 调用。改变块大小也改变其他算子的运算形状，可能改变浮点归约与舍入。跨方式不应自动要求逐位相等，实际诊断见 <a href="fixed-model-numerical-validation.html#第二处验证问题跨语言误差与分块固有漂移混在了一起">完整与分块数值漂移</a>。</p>
+<p>给定一个已知输入块，输入投影、局部卷积、归一化、decay/beta 计算以及输出投影和 MLP 都可以处理多个位置。矩阵运算可复用权重读取和利用批量计算能力；GDN 中间的时间循环并不要求整层逐 token 调用。改变块大小也改变其他算子的运算形状，可能改变浮点归约与舍入。跨方式不应自动要求逐位相等，实际诊断见 <a href="fixed-model-numerical-validation.html#第二处验证问题跨语言误差与分块固有漂移混在了一起">完整与分块数值漂移</a>。</p>
 <h3 id="prefill-decode">9.3 已知输入与自回归生成</h3>
-<p>Prefill 的 prompt 已知，可以整段或分块输入。普通自回归 decode 的下一个新 token 需要根据上一步模型输出选择，因此通常每条序列每步输入一个新 token。增大 T 是让同一序列的状态链多走几步，增大 B 则增加独立序列的状态链，两者并行性不同；此处没有讨论预测式生成等其他方案。</p>
+<p>两阶段调用相同的 Qwen GDN 计算链。区别是每次 <code>Qwen35::delta</code> 收到多少 token：prefill 可一次输入一块已知 prompt；自回归 decode 通常每次输入一个新 token。图中从可训练投影矩阵开始，沿数据流追到 GDN 状态，再对照两种调用调度。公式变量与<a href="#implementation-equations">实现公式</a>和<a href="#equations">逐 token 递推</a>一致。</p>
+<figure class="figure gdn-model-figure" aria-labelledby="gdn-inference-caption">
+<svg xmlns="http://www.w3.org/2000/svg" class="gdn-flow" viewBox="0 0 1080 2050" width="1080" height="2050" role="img" aria-labelledby="gdn-flow-title gdn-flow-desc">
+<title id="gdn-flow-title">Qwen3.5-4B GDN：一条计算链，两种调用节奏</title>
+<desc id="gdn-flow-desc">隐状态分成 QKV、decay、beta 和 z 四路。QKV 拼接卷积历史，经逐通道因果卷积、SiLU 和 Q/K 归一化，与 decay 和 beta 汇入按 token 顺序推进的 FP32 递推状态。z 只用于递推后的输出门控。底部对照多 token prefill 与单 token decode 的状态续接。</desc>
+<defs>
+<pattern id="gdn-grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="currentColor" stroke-opacity=".13" stroke-width=".7"/></pattern>
+<marker id="gdn-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L8 5 1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+</defs>
+<style>
+.gdn-flow{--paper:#f6f8fc;--ink:#203047;--muted:#52647b;--line:#cfdae7;--qkv:#286cc5;--decay:#087f83;--beta:#a26908;--z:#8054b5;--state:#b34568;--accent:var(--ink);background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border-radius:20px}
+.gdn-flow text{fill:var(--ink);font-size:18px}.gdn-flow .title{font-size:30px;font-weight:700;letter-spacing:.5px}.gdn-flow .eyebrow{font-size:14px;letter-spacing:2px;fill:var(--muted)}.gdn-flow .section{font-size:22px;font-weight:650}.gdn-flow .label{font-size:19px;font-weight:650}.gdn-flow .small{font-size:15px;fill:var(--muted)}.gdn-flow .micro{font-size:14px;fill:var(--muted)}.gdn-flow .math{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px}.gdn-flow .flow{fill:none;stroke:var(--accent);stroke-width:2;marker-end:url(#gdn-tip);stroke-linejoin:round}.gdn-flow .bus{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}.gdn-flow .feedback{fill:none;stroke:var(--state);stroke-width:2;stroke-dasharray:6 5;marker-end:url(#gdn-tip)}.gdn-flow .rule{fill:none;stroke:var(--line);stroke-width:1}.gdn-flow .slab{fill:color-mix(in srgb,var(--accent) 10%,var(--paper));stroke:var(--accent);stroke-width:1.4}.gdn-flow .slab-top{fill:color-mix(in srgb,var(--accent) 20%,var(--paper));stroke:var(--accent)}.gdn-flow .slab-side{fill:color-mix(in srgb,var(--accent) 30%,var(--paper));stroke:var(--accent)}.gdn-flow .step{fill:var(--paper);stroke:var(--accent);stroke-width:2}.gdn-flow .step-num{fill:var(--accent);font-size:18px;font-weight:700}.gdn-flow a:hover text{fill:var(--accent);text-decoration:underline}
+@media(prefers-color-scheme:dark){.gdn-flow{--paper:#18222f;--ink:#e5edf8;--muted:#b0bfd2;--line:#394b60;--qkv:#80b6ff;--decay:#60d4c8;--beta:#efc268;--z:#c3a0fa;--state:#f397b4}}
+</style>
+<text x="40" y="42" class="eyebrow" text-anchor="start">COMPUTATION ATLAS   /   QWEN3.5–4B</text>
+<text x="40" y="84" class="title" text-anchor="start">GDN：一条计算链，两种调用节奏</text>
+<text x="40" y="116" class="small" text-anchor="start">先准备当前位置特征，再衰减、纠错、读出；最后由 z 决定输出通道。</text>
+<g style="--accent:var(--qkv)">
+<rect x="410" y="155" width="260" height="66" rx="33.0" class="slab"/>
+<text x="540.0" y="185.0" class="label" text-anchor="middle">x_t  ·  当前隐状态</text>
+<text x="540.0" y="209.0" class="small" text-anchor="middle">整块 x：[1,T,2560]</text>
+</g>
+<path d="M540 221V242H156M540 242H906" class="bus"/>
+<path d="M156 242V273" class="flow" style="--accent:var(--qkv)"/>
+<path d="M426 242V273" class="flow" style="--accent:var(--decay)"/>
+<path d="M666 242V273" class="flow" style="--accent:var(--beta)"/>
+<path d="M906 242V273" class="flow" style="--accent:var(--z)"/>
+<g style="--accent:var(--qkv)">
+<path d="M58 285l16 -12h196v76l-16 12Z" class="slab-side"/>
+<path d="M58 285l16 -12h196l-16 12Z" class="slab-top"/>
+<rect x="58" y="285" width="196" height="76" rx="2" class="slab"/>
+<rect x="58" y="285" width="196" height="76" fill="url(#gdn-grid)"/>
+<text x="156.0" y="320.0" class="label" text-anchor="middle">W_qkv</text>
+<text x="156.0" y="344.0" class="small" text-anchor="middle">in_proj_qkv</text>
+</g>
+<g style="--accent:var(--decay)">
+<path d="M338 285l16 -12h176v76l-16 12Z" class="slab-side"/>
+<path d="M338 285l16 -12h176l-16 12Z" class="slab-top"/>
+<rect x="338" y="285" width="176" height="76" rx="2" class="slab"/>
+<rect x="338" y="285" width="176" height="76" fill="url(#gdn-grid)"/>
+<text x="426.0" y="320.0" class="label" text-anchor="middle">W_a</text>
+<text x="426.0" y="344.0" class="small" text-anchor="middle">in_proj_a</text>
+</g>
+<g style="--accent:var(--beta)">
+<path d="M578 285l16 -12h176v76l-16 12Z" class="slab-side"/>
+<path d="M578 285l16 -12h176l-16 12Z" class="slab-top"/>
+<rect x="578" y="285" width="176" height="76" rx="2" class="slab"/>
+<rect x="578" y="285" width="176" height="76" fill="url(#gdn-grid)"/>
+<text x="666.0" y="320.0" class="label" text-anchor="middle">W_b</text>
+<text x="666.0" y="344.0" class="small" text-anchor="middle">in_proj_b</text>
+</g>
+<g style="--accent:var(--z)">
+<path d="M818 285l16 -12h176v76l-16 12Z" class="slab-side"/>
+<path d="M818 285l16 -12h176l-16 12Z" class="slab-top"/>
+<rect x="818" y="285" width="176" height="76" rx="2" class="slab"/>
+<rect x="818" y="285" width="176" height="76" fill="url(#gdn-grid)"/>
+<text x="906.0" y="320.0" class="label" text-anchor="middle">W_z</text>
+<text x="906.0" y="344.0" class="small" text-anchor="middle">in_proj_z</text>
+</g>
+<text x="156" y="388" class="math" text-anchor="middle">[8192,2560]</text>
+<text x="426" y="388" class="math" text-anchor="middle">[32,2560]</text>
+<text x="666" y="388" class="math" text-anchor="middle">[32,2560]</text>
+<text x="906" y="388" class="math" text-anchor="middle">[4096,2560]</text>
+<path d="M156 398V424" class="flow" style="--accent:var(--qkv)"/>
+<path d="M426 398V424" class="flow" style="--accent:var(--decay)"/>
+<path d="M666 398V424" class="flow" style="--accent:var(--beta)"/>
+<path d="M906 398V424" class="flow" style="--accent:var(--z)"/>
+<g style="--accent:var(--qkv)">
+<rect x="58" y="432" width="196" height="54" rx="27.0" class="slab"/>
+<text x="156.0" y="456.0" class="label" text-anchor="middle">qkv</text>
+<text x="156.0" y="480.0" class="small" text-anchor="middle">[1,T,8192]</text>
+</g>
+<g style="--accent:var(--decay)">
+<rect x="346" y="432" width="160" height="54" rx="27.0" class="slab"/>
+<text x="426.0" y="456.0" class="label" text-anchor="middle">a</text>
+<text x="426.0" y="480.0" class="small" text-anchor="middle">[1,T,32]</text>
+</g>
+<g style="--accent:var(--beta)">
+<rect x="586" y="432" width="160" height="54" rx="27.0" class="slab"/>
+<text x="666.0" y="456.0" class="label" text-anchor="middle">b</text>
+<text x="666.0" y="480.0" class="small" text-anchor="middle">[1,T,32]</text>
+</g>
+<g style="--accent:var(--z)">
+<rect x="826" y="432" width="160" height="54" rx="27.0" class="slab"/>
+<text x="906.0" y="456.0" class="label" text-anchor="middle">z</text>
+<text x="906.0" y="480.0" class="small" text-anchor="middle">[1,T,32,128]</text>
+</g>
+<path d="M156 486V499H28V584H40" class="flow" style="--accent:var(--qkv)"/>
+<g style="--accent:var(--qkv)">
+<rect x="40" y="550" width="240" height="68" rx="34.0" class="slab"/>
+<text x="160.0" y="581.0" class="label" text-anchor="middle">joined</text>
+<text x="160.0" y="605.0" class="small" text-anchor="middle">[1,T+3,8192]</text>
+</g>
+<g style="--accent:var(--qkv)">
+<path d="M40 660l16 -12h240v78l-16 12Z" class="slab-side"/>
+<path d="M40 660l16 -12h240l-16 12Z" class="slab-top"/>
+<rect x="40" y="660" width="240" height="78" rx="2" class="slab"/>
+<rect x="40" y="660" width="240" height="78" fill="url(#gdn-grid)"/>
+<text x="160.0" y="696.0" class="label" text-anchor="middle">conv1d.weight</text>
+<text x="160.0" y="720.0" class="small" text-anchor="middle">[8192,4,1] · 每通道 4 系数</text>
+</g>
+<path d="M160 618V648" class="flow" style="--accent:var(--qkv)"/>
+<text x="63" y="519" class="math" text-anchor="start">state.conv_history</text>
+<text x="63" y="541" class="small" text-anchor="start">[1,3,8192] · BF16</text>
+<path d="M160 543V550" class="flow" style="--accent:var(--state)"/>
+<path d="M280 584H317V523H512" class="feedback"/>
+<text x="300" y="512" class="micro" text-anchor="start">保留 joined 最后 3 行 → 下次调用</text>
+<path d="M160 738V765" class="flow" style="--accent:var(--qkv)"/>
+<text x="160" y="791" class="math" text-anchor="middle">conv_pre → SiLU → conv</text>
+<text x="160" y="820" class="math" text-anchor="middle">split / reshape → q、k、v</text>
+<path d="M426 486V573" class="flow" style="--accent:var(--decay)"/>
+<text x="572" y="552" class="math" text-anchor="middle">A_log [32]  ·  dt_bias [32]</text>
+<a href="#gates" style="--accent:var(--decay)">
+<g style="--accent:var(--decay)">
+<path d="M378 573h372l14 41.0-14 41.0H378l-14 -41.0Z" class="slab"/>
+<text x="564.0" y="611.0" class="label" text-anchor="middle">decay = exp(−exp(float32(A_log))</text>
+<text x="564.0" y="635.0" class="small" text-anchor="middle">× softplus(a + dt_bias))</text>
+</g>
+</a>
+<text x="564" y="681" class="micro" text-anchor="middle">softplus(a + dt_bias) = logaddexp(a + dt_bias, 0)</text>
+<text x="564" y="705" class="small" text-anchor="middle">decay [1,T,32] · FP32 · Metal 参数 g</text>
+<path d="M666 486V528H782V743H674" class="flow" style="--accent:var(--beta)"/>
+<g style="--accent:var(--beta)">
+<path d="M468 724h192l14 29.0-14 29.0H468l-14 -29.0Z" class="slab"/>
+<text x="564.0" y="750.0" class="label" text-anchor="middle">sigmoid(b) → beta</text>
+</g>
+<text x="564" y="809" class="small" text-anchor="middle">beta [1,T,32] · BF16</text>
+<path d="M906 486V1378H746" class="flow" style="--accent:var(--z)"/>
+<text x="922" y="779" class="small" text-anchor="start">输出门控</text>
+<text x="922" y="805" class="small" text-anchor="start">不进入</text>
+<text x="922" y="830" class="small" text-anchor="start">状态递推</text>
+<a href="#implementation-equations" style="--accent:var(--qkv)">
+<text x="40" y="861" class="small" text-anchor="start">q/k：RMSNorm 后缩放（精确公式点此）</text>
+<text x="40" y="888" class="math" text-anchor="start">q、k [1,T,16,128]；v [1,T,32,128]</text>
+</a>
+<path d="M160 899V923H401V948" class="flow" style="--accent:var(--qkv)"/>
+<path d="M564 823V922H603V948" class="flow" style="--accent:var(--beta)"/>
+<path d="M764 614H807V922H702V948" class="flow" style="--accent:var(--decay)"/>
+<text x="40" y="949" class="section" text-anchor="start">01  /  递推记忆</text>
+<text x="40" y="977" class="small" text-anchor="start">每个 value head 独立更新；两个 value head 共享一组 q/k。</text>
+<g style="--accent:var(--state)">
+<path d="M40 1047l16 -12h220v104l-16 12Z" class="slab-side"/>
+<path d="M40 1047l16 -12h220l-16 12Z" class="slab-top"/>
+<rect x="40" y="1047" width="220" height="104" rx="2" class="slab"/>
+<rect x="40" y="1047" width="220" height="104" fill="url(#gdn-grid)"/>
+<text x="150.0" y="1096.0" class="label" text-anchor="middle">state.recurrent</text>
+<text x="150.0" y="1120.0" class="small" text-anchor="middle">[1,32,128,128] · FP32</text>
+</g>
+<text x="150" y="1182" class="small" text-anchor="middle">无输入状态时从零开始</text>
+<path d="M260 1099H320V1036H352" class="flow" style="--accent:var(--state)"/>
+<text x="360" y="1016" class="label" text-anchor="start">BF16 kernel · 对 t = 0…T−1 顺序循环</text>
+<a href="#equations">
+<circle cx="374" cy="1048" r="18" class="step" style="--accent:var(--decay)"/>
+<text x="374" y="1054" class="step-num" text-anchor="middle">1</text>
+<text x="407" y="1054" class="math" text-anchor="start">local_state[i] *= decay_t</text>
+<path d="M374 1067V1086" class="flow" style="--accent:var(--state)"/>
+<circle cx="374" cy="1106" r="18" class="step" style="--accent:var(--qkv)"/>
+<text x="374" y="1112" class="step-num" text-anchor="middle">2</text>
+<text x="407" y="1112" class="math" text-anchor="start">kv_mem = Σ_(lanes,i) local_state[i] * k_t[j]</text>
+<path d="M374 1125V1144" class="flow" style="--accent:var(--state)"/>
+<circle cx="374" cy="1164" r="18" class="step" style="--accent:var(--beta)"/>
+<text x="374" y="1170" class="step-num" text-anchor="middle">3</text>
+<text x="407" y="1170" class="math" text-anchor="start">delta = (v_t[r] − kv_mem) * beta_t</text>
+<path d="M374 1183V1202" class="flow" style="--accent:var(--state)"/>
+<circle cx="374" cy="1222" r="18" class="step" style="--accent:var(--state)"/>
+<text x="374" y="1228" class="step-num" text-anchor="middle">4</text>
+<text x="407" y="1228" class="math" text-anchor="start">local_state[i] += k_t[j] * delta</text>
+<path d="M374 1241V1260" class="flow" style="--accent:var(--state)"/>
+<circle cx="374" cy="1280" r="18" class="step" style="--accent:var(--qkv)"/>
+<text x="374" y="1286" class="step-num" text-anchor="middle">5</text>
+<text x="407" y="1286" class="math" text-anchor="start">out = Σ_(lanes,i) local_state[i] * q_t[j]</text>
+</a>
+<path d="M807 1290H844V1027H807" class="feedback"/>
+<text x="852" y="1100" class="micro" text-anchor="start">下一</text>
+<text x="852" y="1122" class="micro" text-anchor="start">token</text>
+<text x="407" y="1320" class="micro" text-anchor="start">Σ_(lanes,i) 含 simd_sum；j = n_per_t*dk_idx+i；r = dv_idx</text>
+<path d="M374 1298V1330H170V1347" class="flow" style="--accent:var(--qkv)"/>
+<g style="--accent:var(--qkv)">
+<rect x="40" y="1347" width="260" height="66" rx="33.0" class="slab"/>
+<text x="170.0" y="1377.0" class="label" text-anchor="middle">updated.output</text>
+<text x="170.0" y="1401.0" class="small" text-anchor="middle">[1,T,32,128] · BF16</text>
+</g>
+<path d="M807 1298H865V1471H815" class="feedback"/>
+<g style="--accent:var(--state)">
+<path d="M620 1440l16 -12h195v78l-16 12Z" class="slab-side"/>
+<path d="M620 1440l16 -12h195l-16 12Z" class="slab-top"/>
+<rect x="620" y="1440" width="195" height="78" rx="2" class="slab"/>
+<rect x="620" y="1440" width="195" height="78" fill="url(#gdn-grid)"/>
+<text x="717.5" y="1476.0" class="label" text-anchor="middle">updated.</text>
+<text x="717.5" y="1500.0" class="small" text-anchor="middle">recurrent_state</text>
+</g>
+<text x="717" y="1547" class="small" text-anchor="middle">[1,32,128,128] · FP32</text>
+<text x="717" y="1571" class="micro" text-anchor="middle">写回 state.recurrent，续接下次调用</text>
+<path d="M300 1380H346" class="flow" style="--accent:var(--qkv)"/>
+<g style="--accent:var(--z)">
+<path d="M368 1347h364l14 33.0-14 33.0H368l-14 -33.0Z" class="slab"/>
+<text x="550.0" y="1377.0" class="label" text-anchor="middle">norm(updated.output) × SiLU(z)</text>
+<text x="550.0" y="1401.0" class="small" text-anchor="middle">乘法在 FP32；cast 回 x.dtype()</text>
+</g>
+<text x="40" y="1435" class="micro" text-anchor="start">norm.weight [128]；合并 head → [1,T,4096]</text>
+<path d="M550 1413V1479H373" class="flow" style="--accent:var(--z)"/>
+<g style="--accent:var(--z)">
+<path d="M172 1450l16 -12h200v74l-16 12Z" class="slab-side"/>
+<path d="M172 1450l16 -12h200l-16 12Z" class="slab-top"/>
+<rect x="172" y="1450" width="200" height="74" rx="2" class="slab"/>
+<rect x="172" y="1450" width="200" height="74" fill="url(#gdn-grid)"/>
+<text x="272.0" y="1484.0" class="label" text-anchor="middle">W_o / out_proj</text>
+<text x="272.0" y="1508.0" class="small" text-anchor="middle">[2560,4096]</text>
+</g>
+<path d="M272 1524V1550" class="flow" style="--accent:var(--z)"/>
+<text x="272" y="1578" class="math" text-anchor="middle">output [1,T,2560]</text>
+<path d="M40 1611H1040" class="rule"/>
+<text x="40" y="1651" class="section" text-anchor="start">02  /  Prefill 与 decode：相同公式，不同调用边界</text>
+<text x="40" y="1691" class="label" text-anchor="start">PREFILL  ·  T &gt; 1</text>
+<text x="40" y="1718" class="small" text-anchor="start">已知多个位置，投影 / 卷积 / 门值可一次准备</text>
+<g style="--accent:var(--qkv)">
+<path d="M103 1747l16 -12h92v48l-16 12Z" class="slab-side"/>
+<path d="M103 1747l16 -12h92l-16 12Z" class="slab-top"/>
+<rect x="103" y="1747" width="92" height="48" rx="2" class="slab"/>
+<rect x="103" y="1747" width="92" height="48" fill="url(#gdn-grid)"/>
+<text x="149.0" y="1768.0" class="label" text-anchor="middle">x_t</text>
+</g>
+<path d="M149 1795V1828" class="flow" style="--accent:var(--qkv)"/>
+<g style="--accent:var(--qkv)">
+<path d="M238 1747l16 -12h92v48l-16 12Z" class="slab-side"/>
+<path d="M238 1747l16 -12h92l-16 12Z" class="slab-top"/>
+<rect x="238" y="1747" width="92" height="48" rx="2" class="slab"/>
+<rect x="238" y="1747" width="92" height="48" fill="url(#gdn-grid)"/>
+<text x="284.0" y="1768.0" class="label" text-anchor="middle">x_t+1</text>
+</g>
+<path d="M284 1795V1828" class="flow" style="--accent:var(--qkv)"/>
+<g style="--accent:var(--qkv)">
+<path d="M373 1747l16 -12h92v48l-16 12Z" class="slab-side"/>
+<path d="M373 1747l16 -12h92l-16 12Z" class="slab-top"/>
+<rect x="373" y="1747" width="92" height="48" rx="2" class="slab"/>
+<rect x="373" y="1747" width="92" height="48" fill="url(#gdn-grid)"/>
+<text x="419.0" y="1768.0" class="label" text-anchor="middle">x_t+2</text>
+</g>
+<path d="M419 1795V1828" class="flow" style="--accent:var(--qkv)"/>
+<g style="--accent:var(--state)">
+<path d="M106 1840l16 -12h90v47l-16 12Z" class="slab-side"/>
+<path d="M106 1840l16 -12h90l-16 12Z" class="slab-top"/>
+<rect x="106" y="1840" width="90" height="47" rx="2" class="slab"/>
+<rect x="106" y="1840" width="90" height="47" fill="url(#gdn-grid)"/>
+<text x="151.0" y="1860.5" class="label" text-anchor="middle">S</text>
+</g>
+<g style="--accent:var(--state)">
+<path d="M241 1840l16 -12h90v47l-16 12Z" class="slab-side"/>
+<path d="M241 1840l16 -12h90l-16 12Z" class="slab-top"/>
+<rect x="241" y="1840" width="90" height="47" rx="2" class="slab"/>
+<rect x="241" y="1840" width="90" height="47" fill="url(#gdn-grid)"/>
+<text x="286.0" y="1860.5" class="label" text-anchor="middle">S</text>
+</g>
+<g style="--accent:var(--state)">
+<path d="M376 1840l16 -12h90v47l-16 12Z" class="slab-side"/>
+<path d="M376 1840l16 -12h90l-16 12Z" class="slab-top"/>
+<rect x="376" y="1840" width="90" height="47" rx="2" class="slab"/>
+<rect x="376" y="1840" width="90" height="47" fill="url(#gdn-grid)"/>
+<text x="421.0" y="1860.5" class="label" text-anchor="middle">S</text>
+</g>
+<path d="M62 1863H104" class="flow" style="--accent:var(--state)"/>
+<path d="M196 1863H239" class="flow" style="--accent:var(--state)"/>
+<path d="M331 1863H374" class="flow" style="--accent:var(--state)"/>
+<path d="M466 1863H510" class="flow" style="--accent:var(--state)"/>
+<text x="40" y="1920" class="small" text-anchor="start">一次 kernel：状态仍按 t → t+1 → t+2 推进</text>
+<text x="40" y="1947" class="small" text-anchor="start">同时保存各位置的 updated.output</text>
+<path d="M540 1680V1960" class="rule"/>
+<text x="576" y="1691" class="label" text-anchor="start">DECODE  ·  通常 T = 1</text>
+<text x="576" y="1718" class="small" text-anchor="start">一个新 token，执行同样的投影、门控与递推</text>
+<g style="--accent:var(--qkv)">
+<path d="M714 1747l16 -12h130v48l-16 12Z" class="slab-side"/>
+<path d="M714 1747l16 -12h130l-16 12Z" class="slab-top"/>
+<rect x="714" y="1747" width="130" height="48" rx="2" class="slab"/>
+<rect x="714" y="1747" width="130" height="48" fill="url(#gdn-grid)"/>
+<text x="779.0" y="1768.0" class="label" text-anchor="middle">x_t</text>
+</g>
+<path d="M779 1795V1828" class="flow" style="--accent:var(--qkv)"/>
+<g style="--accent:var(--state)">
+<path d="M714 1840l16 -12h130v47l-16 12Z" class="slab-side"/>
+<path d="M714 1840l16 -12h130l-16 12Z" class="slab-top"/>
+<rect x="714" y="1840" width="130" height="47" rx="2" class="slab"/>
+<rect x="714" y="1840" width="130" height="47" fill="url(#gdn-grid)"/>
+<text x="779.0" y="1860.5" class="label" text-anchor="middle">S</text>
+</g>
+<path d="M582 1863H712" class="flow" style="--accent:var(--state)"/>
+<path d="M844 1863H995" class="flow" style="--accent:var(--state)"/>
+<text x="581" y="1840" class="micro" text-anchor="start">输入状态</text>
+<text x="872" y="1840" class="micro" text-anchor="start">块末状态</text>
+<path d="M995 1863V1900H604V1880" class="feedback"/>
+<text x="576" y="1947" class="small" text-anchor="start">两份状态缓存续接下一调用；下一个 token 待生成</text>
+<path d="M40 1974H1040" class="rule"/>
+<text x="40" y="2005" class="small" text-anchor="start">形状均为逻辑张量；W 为教学别名。量化物理布局与符号映射见图下注释。</text>
+<text x="40" y="2031" class="small" text-anchor="start">不是两种 GDN 公式，也不承诺不同分块方式浮点结果逐位相同。</text>
+</svg>
+<figcaption id="gdn-inference-caption">蓝色网格矩阵表示 QKV，青色六边门表示 decay，金色六边门表示 beta，紫色门控旁路表示 z，玫红色矩阵和虚线表示持久状态。矩阵有透视厚度；它们不代表量化物理布局。Prefill 与 decode 共用<a href="#implementation-equations">同一实现公式</a>。</figcaption>
+</figure>
+<p class="gdn-figure-help">窄屏可横向滑动图查看原尺寸标签。图内门控、Q/K 处理与递推公式可点击跳转到本页说明；所有图形内嵌，不依赖网络或脚本。</p>
+<p><strong>符号与执行顺序：</strong><code>x_t</code> 表示 <code>x</code> 的一个位置；<code>W_qkv / W_a / W_b / W_z / W_o</code> 是教学用逻辑矩阵别名，分别对应 <code>linear_attn.in_proj_qkv / in_proj_a / in_proj_b / in_proj_z / out_proj</code> 的权重键，按 <code>X·Wᵀ</code> 计算。<code>a</code>、<code>b</code> 是两次内联 <code>linear</code> 返回值的教学别名，<code>Qwen35::delta</code> 未将它们单独命名。四路共源表示数据依赖，不表示源码同步执行四个投影：实际先完成 QKV 与卷积、Q/K 处理，再算 decay、beta、递推；z 在递推返回后计算。</p>
+<p><strong>逐行递推映射：</strong>图中 <code>decay_t / beta_t / q_t / k_t / v_t</code> 是当前 token/head 的张量切片；<code>r=dv_idx</code>、<code>j=n_per_t*dk_idx+i</code> 是图用索引，<code>local_state[i]</code> 是状态第 r 行第 j 列的线程局部片段。图中求和包含 <code>simd_sum</code> 的线程间归约；每行的 <code>kv_mem</code>、<code>delta</code>、<code>out</code> 都是标量。向量化表达见<a href="#equations">五步公式</a>；状态写入项按 [Dv,Dk] 方向为 <code>delta k_tᵀ</code>。所有位置循环完成后才写回 <code>updated.recurrent_state</code>；每步 out 则转成 BF16 存入 <code>updated.output</code>。<code>decay</code> 的 Metal 参数名为 <code>g</code>；<code>beta</code> 的 C++ native 别名为 <code>b</code>，Metal 参数仍名为 <code>beta</code>。</p>
+<p><strong>几何与存储：</strong>固定配置 hidden=2560、Hk=16、Hv=32、Dk=Dv=128、卷积窗口=4，因此 kd=2048、vd=4096、cd=8192。图中保留 batch=1。线性参数的逻辑 [N,K] 在制品中存为 UINT32 <code>.weight [N,K/8]</code>，BF16 或 FP32 <code>.scales / .biases [N,K/64]</code>（affine 4-bit/group-64）；它们的 biases 是量化重建偏移，并非额外线性层偏置。卷积、norm、A_log 和 dt_bias 不采用这套 packed 矩阵布局。形状来源：<a href="../../src/model/qwen35_config.cpp">配置校验</a>、<a href="../../fixtures/qwen35-4b/config.json">固定配置样例</a>与<a href="../../src/model/qwen35_loader.cpp">加载器</a>。</p>
 <h3 id="continuation">9.4 续接所需状态</h3>
-<p>每个 GDN 层要同时保存卷积历史 <code>state.first</code> 和矩阵 <code>state.second</code>：只保留 S 无法补齐下一块的卷积窗口，只保留三个卷积输入无法重建已累积的 S。完整模型还需保存各全注意力层的 KV 与公共 offset。两种层的 <code>first/second</code> 字段含义不同；KV 随历史长度增长，GDN 两份缓存形状固定。</p>
+<p>每个 GDN 层要同时保存卷积历史 <code>state.conv_history</code> 和递推矩阵 <code>state.recurrent</code>：只保留递推状态无法补齐下一块的卷积窗口，只保留三个卷积输入无法重建已累积的递推状态。完整模型还需保存各全注意力层的 KV 与公共 offset。全注意力与 GDN 状态字段含义不同；KV 随历史长度增长，GDN 两份缓存形状固定。</p>
 
 <h2 id="boundaries">10. 数值、来源与适用边界</h2>
+<h3 id="related-architectures">10.1 与 GDN 相近的架构路线</h3>
+<p>“非传统全注意力”不是一种单一算法。下面这些路线与 GDN 有部分共同目标，例如改变历史保存方式或提高长序列计算效率，但不能互换公式，也不能仅因都使用递归状态就视为同一种结构：</p>
+<table><thead><tr><th>路线</th><th>与 GDN 的关系</th><th>主要区别</th></tr></thead><tbody>
+<tr><td>Mamba / Mamba-2</td><td>都可用固定形状的状态处理长序列；Mamba-2 的状态空间对偶与某些线性注意力形式有数学联系。</td><td>源自选择性状态空间模型；GDN 的核心更新来自线性注意力关联记忆与 Delta Rule。</td></tr>
+<tr><td>Kimi Delta Attention（KDA）</td><td>沿用 Delta 状态更新的思路，是最直接的相关方向之一。</td><td>进一步采用更细粒度的遗忘控制；不能把 GDN 的标量门控公式直接套用到所有 KDA 版本。</td></tr>
+<tr><td>RWKV</td><td>与 GDN 一样关注递归状态和固定状态推理。</td><td>具有自己的时间混合与状态更新形式；RWKV-7 与广义 Delta Rule 有联系，但不等于 Qwen GDN。</td></tr>
+<tr><td>Lightning Attention</td><td>同样属于线性注意力相关路线，关注长序列计算组织。</td><td>重点在分块计算与硬件执行方式；不能仅凭“线性注意力”推断采用 GDN 的 Delta 写入规则。</td></tr>
+</tbody></table>
+<p>MoE、MLA、滑动窗口或稀疏注意力也会改变模型计算，但它们针对的是专家路由、KV 表示压缩或访问位置选择等不同问题，和 GDN 的状态更新机制正交。模型可以把这些设计组合起来；一个模型采用混合架构，不会让各子层变成同一算法。</p>
+<p>这张表说明概念关系，不承载某个产品当前是否采用某架构的结论；产品和模型发布状态会变化，应以对应厂商或论文资料单独核对。</p>
+<h3 id="implementation-boundaries">10.2 数值、来源与实现边界</h3>
 <p>这份 BF16 kernel 的 q/k/v/β 和输出为 BF16，g 与递推状态为 float32，局部状态和点积累加变量使用 float。输入已经具有 BF16 表示误差，输出又会转为 BF16；float32 累加不表示整个计算无误差。接近 1 的 g 及多步状态累积对精度敏感，改变 dtype、运算次序或归约方式需单独对照。</p>
 <p>float32 输入保留原生 SDK 路径；当前混合精度 Metal 路径仅定义前向，没有据此建立 BF16 递推反向。它来自固定 MLX-LM 0.32.2 内核的改编，许可与来源见 <a href="../../third_party/mlx-lm-gdn/README.md">第三方说明</a>。适配背景、失败尝试和真实模型比较统一保留在 <a href="fixed-model-numerical-validation.html">数值对照笔记</a>；本页不把历史测量重标为新验收。</p>
 <p>kernel 不接收 padding mask，本模型当前短验收也不覆盖带 padding 批量、长上下文或目标训练。公式支持某种几何、包装器接受参数、短测试通过是不同层面的事实。更长时间影响、更多 value head 或更大 token 块的效果与速度，都应在指定模型、硬件和负载下观察。</p>

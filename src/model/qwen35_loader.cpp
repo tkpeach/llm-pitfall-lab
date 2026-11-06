@@ -99,6 +99,9 @@ LoadedQwen35 load_qwen35_artifact(const fs::path &directory) {
     expected.insert(name);
   };
   auto matrix = [&](const std::string &name, int out, int in) {
+    // 逻辑矩阵的形状是 [输出特征数, 输入特征数]，转置后与输入相乘。
+    // 制品将 4-bit 权重打包存储：每个 uint32 放 8 个权重；每 64 个输入特征共用一组 scale 和 bias。
+    // 反量化关系：权重值 = 量化编码 × scale + bias。
     check(name + ".weight", {out, in / 8}, true);
     check(name + ".scales", {out, in / 64});
     check(name + ".biases", {out, in / 64});
@@ -122,6 +125,8 @@ LoadedQwen35 load_qwen35_artifact(const fs::path &directory) {
       check(p + "self_attn.k_norm.weight", {c.head_dim});
     } else {
       const int kd = c.key_heads * c.key_dim, vd = c.value_heads * c.value_dim, cd = 2 * kd + vd;
+      // Q、K、V 的权重按输出特征方向拼成一张矩阵，行数是 kd + kd + vd，列数是 hidden。
+      // 记作 W_qkv = [W_q; W_k; W_v]，后续一次矩阵乘就能同时得到三路投影结果。
       matrix(p + "linear_attn.in_proj_qkv", cd, c.hidden);
       matrix(p + "linear_attn.in_proj_z", vd, c.hidden);
       matrix(p + "linear_attn.in_proj_a", c.value_heads, c.hidden);

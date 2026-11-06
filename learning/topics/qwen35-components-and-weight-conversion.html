@@ -85,8 +85,7 @@
 <li><a href="gated-delta-network.html#kernel">kernel 逐步映射</a>、<a href="gated-delta-network.html#parallelism">并行维度</a>与<a href="gated-delta-network.html#chunks">token 分块</a></li>
 </ul>
 <h3 id="kv-cache-仍然使用-k-和-v为什么通常不缓存-q">KV cache 仍然使用 K 和 V，为什么通常不缓存 Q</h3>
-<p>因果增量推理中，处理 A、B 后，本层缓存 <code>[kA, kB]</code> 和 <code>[vA, vB]</code>。处理 C 时计算新 <code>qC、kC、vC</code>，将新 K/V 加入缓存，用 <code>qC</code> 与 <code>kA、kB、kC</code> 计算权重，再读取 <code>vA、vB、vC</code>；下一步 D 同理。缓存避免对旧位置重复计算 K/V，注意力仍要读取它们，缓存也会随上下文增长。</p>
-<p>旧的 <code>qA、qB</code> 已用于计算它们各自位置的输出。因果生成中旧位置不关注未来位置，追加 C 不需要重新计算 A、B 的注意力输出；D 需要的是新算的 <code>qD</code>。因此普通增量解码不需要保存旧 Q，并非 Q 在技术上无法缓存：若另一个算法要重算旧输出、做诊断或处理非因果注意力，是否缓存取决于其计算需求。缓存成立依赖模型权重和已处理前缀等条件不变；改变它们需重新计算受影响状态。</p>
+<p>全注意力缓存每个已处理位置的 K/V，新位置用自己的 Q 读取这些历史；普通因果增量解码不需要保存旧 Q。机制、前缀复用条件和分块示例统一见 <a href="full-attention-and-output-gating.html#cache">全注意力的 token 位置与 KV 缓存</a>。QKV 投影、多头拼接、GQA、RoPE、输出门控，以及本模型 q_proj 的 8192 维来源和函数映射，见 <a href="full-attention-and-output-gating.html">全注意力专题</a>。</p>
 <h3 id="tokenizer-适配与字节级表示">Tokenizer 与模型制品</h3>
 <span id="tokenizer-端到端实例"></span><p>Tokenizer 的程序、Qwen 词表与模板的分工，以及本机“你好”的加载、编码、解码实例，统一见 <a href="tokenizers-and-transformers.html">Tokenizer 与 Transformers</a>。输入对照中曾出现的容器误判见 <a href="fixed-model-numerical-validation.html#6-真实模型中的误差定位与验证设计调整">数值诊断案例</a>。</p>
 <h2 id="2-不同目的会用到哪些组件">2. 不同目的会用到哪些组件</h2>

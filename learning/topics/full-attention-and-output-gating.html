@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全注意力：QKV、多头、缓存与输出门控</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafafa;--fg:#222;--muted:#526173;--panel:#edf1f5;--line:#bbc4cf;--link:#205ab1;--soft:#eff4fb;--node:#fff;--yes:#e4f1e8;--no:#eee}
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:1080px;margin:auto;padding:24px;background:var(--bg);color:var(--fg)}a{color:var(--link)}h1,h2,h3{line-height:1.4;scroll-margin-top:1em}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.35em}code,.equation{font-family:ui-monospace,monospace}code{overflow-wrap:anywhere}pre{overflow:auto;background:var(--panel);padding:1em;border-radius:8px}pre code{overflow-wrap:normal}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid var(--line);padding:.5em;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:var(--panel)}.table-scroll{overflow-x:auto}.equation{background:var(--panel);padding:.8em 1em;margin:1em 0;overflow-wrap:anywhere}.equation .line{display:block;margin:.3em 0}.note{border-left:4px solid var(--link);background:var(--soft);padding:.8em 1em}.example{border-left:3px solid var(--line);padding-left:1em}figure{margin:1.4em 0;padding:1em;background:var(--soft);border-radius:10px}figcaption{color:var(--muted);margin-top:.8em}.flow{display:grid;gap:.5em;text-align:center}.node{border:1px solid var(--line);border-radius:7px;padding:.65em;background:var(--node);overflow-wrap:anywhere}.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}.branches.triple{grid-template-columns:repeat(3,minmax(0,1fr))}.branch{display:grid;gap:.4em;align-content:start}.arrow{color:var(--muted);text-align:center}.join{font-weight:600}.mask td,.mask th{text-align:center}.allow{background:var(--yes)}.deny{background:var(--no)}nav ul{display:flex;flex-wrap:wrap;gap:.3em 1.4em;padding-left:1.3em}.compact{font-size:.92em}.sources li{margin-bottom:.5em}
+@media(prefers-color-scheme:dark){:root{--bg:#171a1f;--fg:#e4e8ee;--muted:#bac4d0;--panel:#262c34;--line:#56616f;--link:#9dc2ff;--soft:#222c38;--node:#202831;--yes:#253d31;--no:#303036}}
+@media(max-width:600px){body{padding:16px}.branches,.branches.triple{grid-template-columns:1fr}figure{padding:.7em}td,th{padding:.4em}.equation{padding:.7em}}
+</style>
+</head>
+<body>
+<nav><a href="../README.html">学习笔记</a> · <a href="model-knowledge-guide.html">模型知识导读</a> · <a href="gated-delta-network.html">GDN 对照</a></nav>
+<main>
+<h1>全注意力：QKV、多头、缓存与输出门控</h1>
+<p>注意力把当前查询与允许访问的位置逐一匹配，再加权组合这些位置携带的信息。本篇从这一机制出发，依次建立投影、多头、位置、因果约束、缓存和输出门控的联系，最后用 Qwen3.5-4B 与仓库实现说明公式怎样落到权重、张量和代码上。</p>
+<p class="note">标准缩放点积注意力是 <strong>O = softmax(QKᵀ / √d + M)V</strong>。输出门控是模型可以增加的结构：在得到 O 后，逐特征乘以 sigmoid(G)，再经输出投影。它不是标准注意力公式本身必有的部分。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#core">1. 信息检索与基本公式</a></li><li><a href="#projection">2. 投影、多头与输出投影</a></li><li><a href="#gqa">3. GQA 与 KV 共享</a></li><li><a href="#position">4. 归一化、位置与因果约束</a></li><li><a href="#cache">5. token 位置与 KV 缓存</a></li><li><a href="#gate">6. 输出门控</a></li><li><a href="#provenance">7. 参数、算子与运行时数据</a></li><li><a href="#equations">8. 完整计算链</a></li><li><a href="#repository">9. Qwen35::attention 实例</a></li><li><a href="#sources">参考资料</a></li>
+</ul></nav>
+
+<h2 id="core">1. 信息检索与缩放点积注意力</h2>
+<h3>1.1 Query、Key、Value 的分工</h3>
+<p>对一个查询位置，Q 表示用于匹配的查询向量，K 表示各个可访问位置的匹配向量，V 表示这些位置供读取和组合的内容。Q 与 K 的点积产生一个分数，而不是直接产生 V；softmax 把分数转成非负且总和为 1 的权重，之后才用这些权重对 V 求和。</p>
+<p>在自注意力中，Q、K、V 都由同一序列的隐藏表示投影得到，但投影权重不同，所以是不同张量。当前隐藏表示可能已经包含前面层形成的上下文，不应把 Q/K/V 当成原始 token ID 或词典条目。向量的具体语义由训练形成，不宜预先将某个 head 固定解释为语法、实体等功能。</p>
+<figure aria-labelledby="read-caption">
+<div class="flow" role="img" aria-label="Q 与各位置 K 点积得到分数，经缩放、因果掩码和 softmax 形成权重，再对 V 加权求和得到输出">
+<div class="branches"><div class="node">当前查询 Q</div><div class="node">允许访问的位置 K</div></div>
+<div class="arrow">↓ 点积匹配</div><div class="node">每个查询与每个 key 的分数 QKᵀ</div>
+<div class="arrow">↓ 除以 √d，加掩码 M</div><div class="node">沿 key 位置轴 softmax → 注意力权重 A</div>
+<div class="arrow">↓ 用 A 加权各位置的 V</div><div class="node">O = AV：每个查询的输出向量</div>
+</div><figcaption id="read-caption">匹配负责决定从哪些位置读取、各读多少；V 提供被组合的向量内容。图示是单个 head 的逻辑计算，不规定底层 kernel 必须物化完整分数矩阵。</figcaption>
+</figure>
+<h3>1.2 公式与形状</h3>
+<p>先忽略 batch 和 head。令当前查询数为 T、可访问的 key/value 数为 L，Q/K 的每个向量维度为 d，V 的每个向量维度为 d<sub>v</sub>：</p>
+<div class="equation">
+<span class="line">Q ∈ ℝ<sup>T×d</sup>，K ∈ ℝ<sup>L×d</sup>，V ∈ ℝ<sup>L×dᵥ</sup></span>
+<span class="line">E = QKᵀ / √d + M　∈ ℝ<sup>T×L</sup></span>
+<span class="line">A = softmax<sub>key位置</sub>(E)　∈ ℝ<sup>T×L</sup></span>
+<span class="line">O = AV　∈ ℝ<sup>T×dᵥ</sup></span>
+</div>
+<p>展开到某个查询 t、某个输出特征 a：</p>
+<div class="equation">
+<span class="line">e<sub>t,s</sub> = (Σ<sub>b=0..d−1</sub> q<sub>t,b</sub> k<sub>s,b</sub>) / √d + M<sub>t,s</sub></span>
+<span class="line">A<sub>t,s</sub> = exp(e<sub>t,s</sub>) / Σ<sub>u=0..L−1</sub> exp(e<sub>t,u</sub>)</span>
+<span class="line">O<sub>t,a</sub> = Σ<sub>s=0..L−1</sub> A<sub>t,s</sub> V<sub>s,a</sub></span>
+</div>
+<p>softmax 对每个查询独立地沿 key/token 轴归一化，不沿特征轴或 head 轴。因果掩码保证每行至少允许当前位置等有效位置。除以 √d 用于控制点积的尺度：在分量具有一定方差等常见分析假设下，点积的尺度会随维度增大，缩放可缓解 softmax 过早饱和；它不是由 token 数量决定的缩放。</p>
+<p>这里的全注意力指逐位置访问完整的允许范围；在因果语言模型中，这个范围是自身及过去，并不包含未来。标准机制与多头定义见 <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>。</p>
+
+<h2 id="projection">2. 可学习投影、多头表示与输出投影</h2>
+<h3>2.1 线性投影可以改变每个 token 的特征宽度</h3>
+<p>下文使用 B 表示 batch 大小，T 表示当前输入块的 token 数，D 表示模型隐藏宽度，H 表示 head 数。T、D 和 H 是不同含义：投影改变特征宽度，拆 head 组织特征，两者都不增加 token 数。</p>
+<p>对输入 X∈ℝ<sup>B×T×D</sup>，采用与仓库一致的权重约定 W∈ℝ<sup>N×D</sup>，无偏置线性投影为 Y=XWᵀ，输出形状是 [B,T,N]。每个输出特征由输入 D 个特征的加权和产生：</p>
+<div class="equation">Y<sub>b,t,j</sub> = Σ<sub>a=0..D−1</sub> X<sub>b,t,a</sub> W<sub>j,a</sub></div>
+<p>有 N 行权重就能得到 N 个输出特征，不要求 N=D。增加输出宽度不会增加 token 数，也不是凭空增加独立信息；它是对原有表示进行可学习的变换。一般线性层还可带输出偏置，本篇实例的注意力投影不带这种偏置。</p>
+<p>q_proj、k_proj、v_proj 是投影模块及其参数的名称，proj 是 projection。通常 q_proj 生成 Query，但具体模型可以把多路投影融合在同一矩阵中。<strong>名称不决定完整输出含义，实际结构和权重尺寸才决定。</strong></p>
+<h3>2.2 多头分别读取，ConcatHeads 只负责拼接</h3>
+<p>多头注意力让不同 Query head 使用各自的查询表示进行读取。各 head 得到输出 O<sub>h</sub> 后，ConcatHeads 把同一 token 的这些输出沿特征方向首尾连接：</p>
+<pre><code>同一 token，两个 head，每个输出三维：
+head 0：[a,b,c]
+head 1：[d,e,f]
+ConcatHeads → [a,b,c,d,e,f]</code></pre>
+<p>ConcatHeads 是数学描述，不是另一个训练出的模块：没有可学习参数，不对 head 求和、不平均，也不混合 token。实现中常见 [B,H,T,d<sub>v</sub>] → transpose → [B,T,H,d<sub>v</sub>] → reshape → [B,T,Hd<sub>v</sub>]；reshape 本身只重新组织已有元素，不产生投影结果。</p>
+<h3>2.3 W<sub>o</sub> 学习混合各 head，并投影回模型宽度</h3>
+<div class="equation">
+<span class="line">C = ConcatHeads(O<sub>0</sub>,…,O<sub>H−1</sub>)</span>
+<span class="line">Y = C W<sub>o</sub>ᵀ，W<sub>o</sub> ∈ ℝ<sup>D×Hdᵥ</sup></span>
+</div>
+<p>下标 o 表示 output，对应 o_proj。不同于拼接，W<sub>o</sub> 是可学习权重：每个输出特征可以组合所有 head 的输入特征，同时把 Hd<sub>v</sub> 维映射回 D 维，供残差相加。某些文献将权重写成 [Hd<sub>v</sub>,D] 并直接右乘；那是转置约定不同，不是另一个算法。head 拼接宽度不必等于 D。</p>
+
+<h2 id="gqa">3. 分组查询注意力：不同查询共享 K/V</h2>
+<p>普通多头注意力（MHA）通常有相同数量的 Q head 与 KV head。分组查询注意力（GQA）保留多个 Q head，让其中若干个共享同一套 K/V；只有一个 KV head 的情形常称为 MQA。这改变的是 KV 表示和共享方式，不是将多个 Q head 的输出平均。</p>
+<p>设 Q head 数为 H<sub>q</sub>，KV head 数为 H<sub>kv</sub>，且 r=H<sub>q</sub>/H<sub>kv</sub> 为整数，采用相邻分组映射 j(h)=⌊h/r⌋：</p>
+<div class="equation">O<sub>h</sub> = softmax<sub>s</sub>(Q<sub>h</sub>K<sub>j(h)</sub>ᵀ / √d + M) V<sub>j(h)</sub></div>
+<p>共享 KV 的几个 head 仍有不同 Q，因而可产生不同的分数、注意力分布和输出。KV 缓存按 H<sub>kv</sub> 而非 H<sub>q</sub> 保存，可以减少缓存量与相应读取需求；这不意味着 GQA 与相同 Q head 数的 MHA 使用相同参数或给出相同结果。参见 <a href="https://arxiv.org/abs/2305.13245">GQA 论文</a>。</p>
+<div class="example"><p><strong>Qwen3.5-4B 例子：</strong>16 个 Q head、4 个 KV head，每个 head 为 256 维，j(h)=⌊h/4⌋。Q head 0～3 共享 KV head 0，4～7 共享 1，8～11 共享 2，12～15 共享 3。它们最终仍产生 16×256=4096 维的拼接输出。</p></div>
+
+<h2 id="position">4. 归一化、位置编码与因果约束</h2>
+<h3>4.1 Q/K 归一化控制特征尺度</h3>
+<p>一些模型在投影后对每个 Q/K head 的向量做 RMSNorm。对长度 d 的向量 u：</p>
+<div class="equation">RMSNorm<sub>w</sub>(u)<sub>a</sub> = w<sub>a</sub> u<sub>a</sub> / √[(Σ<sub>b=0..d−1</sub> u<sub>b</sub>²)/d + ε]</div>
+<p>w 是可学习的逐特征缩放向量，ε 是数值稳定常量。归一化沿最后一个特征轴，不跨 token 或 head。当前实例的 q_norm、k_norm 各保存一个 256 维 w，在该支路的所有 token 和 head 上复用；各向量的均方根仍分别计算。Q/K Norm 并非标准注意力必需步骤，也不是 softmax；后者归一化的是查询对 key 位置的分数。模型层输入的 RMSNorm 与投影后每 head 的 Q/K Norm 也是不同操作。</p>
+<h3>4.2 RoPE 将位置信息带入 Q/K 匹配</h3>
+<p>旋转位置编码（RoPE）在位置 p 对 Q/K 的成对坐标做角度随 p 变化的旋转。相同旋转规则下，两位置的内积可以体现相对位置差。V 通常不在这一步旋转。部分 RoPE 只旋转 head 向量的一部分，保留其余坐标。参见 <a href="https://arxiv.org/abs/2104.09864">RoFormer / RoPE</a>。</p>
+<div class="example"><p><strong>当前文本实例：</strong>Q/K Norm 后，256 维 head 的前 64 维参与 RoPE（partial_rotary_factor=0.25），其余 192 维不变。调用使用 base=10⁷、scale=1、traditional=false。旋转的前 64 维中，a 与 a+32 配对（a=0..31），位置 p=offset+t。以 θ<sub>p,a</sub>=p·base<sup>−2a/64</sup> 为角度，成对旋转为：</p></div>
+<div class="equation">
+<span class="line">u′<sub>a</sub> = u<sub>a</sub> cos θ<sub>p,a</sub> − u<sub>a+32</sub> sin θ<sub>p,a</sub></span>
+<span class="line">u′<sub>a+32</sub> = u<sub>a</sub> sin θ<sub>p,a</sub> + u<sub>a+32</sub> cos θ<sub>p,a</sub></span>
+</div>
+<p>以上配对与维度是当前 MLX 非 traditional 布局的例子，不是所有模型的通用尺寸。RoPE 不负责禁止未来位置；那是因果掩码的职责。</p>
+<h3>4.3 因果掩码限定可见位置</h3>
+<p>设此前已有 P 个 token，本次输入 T 个位置，key 总长 L=P+T。当前块内查询 t 的绝对位置是 P+t，因此允许访问 s≤P+t：</p>
+<div class="equation">M<sub>t,s</sub> = 0（s≤P+t）；否则 M<sub>t,s</sub> = −∞</div>
+<p>加 −∞ 后，被屏蔽位置的 softmax 权重为 0。软件接口也可接收等价布尔掩码；当前 MLX 路径使用 True 表示允许、False 表示屏蔽，不能把布尔值直接当成要加到分数上的 0/1。其他 API 的布尔约定应单独核对。</p>
+<figure aria-labelledby="mask-caption"><div class="table-scroll"><table class="mask"><thead><tr><th>查询绝对位置</th><th>key 0</th><th>key 1</th><th>key 2</th><th>key 3</th><th>key 4</th></tr></thead><tbody>
+<tr><th>2（t=0）</th><td class="allow">✓</td><td class="allow">✓</td><td class="allow">✓</td><td class="deny">×</td><td class="deny">×</td></tr>
+<tr><th>3（t=1）</th><td class="allow">✓</td><td class="allow">✓</td><td class="allow">✓</td><td class="allow">✓</td><td class="deny">×</td></tr>
+<tr><th>4（t=2）</th><td class="allow">✓</td><td class="allow">✓</td><td class="allow">✓</td><td class="allow">✓</td><td class="allow">✓</td></tr>
+</tbody></table></div><figcaption id="mask-caption">P=2、T=3 时的 [3,5] 掩码。✓ 允许，× 屏蔽；本次块较早的位置仍看不到块内未来。掩码可广播到 batch 和 Query head 轴。</figcaption></figure>
+
+<h2 id="cache">5. token 位置、KV 缓存与增量计算</h2>
+<h3>5.1 序列轴与绝对位置</h3>
+<p>张量中的 T / time 表示 token 位置数，不是墙钟时间；t 表示其中某个位置。不同位置可以有相同的 token ID。分块调用时 T 是当前块长度，t 从 0 重新计数；offset=P 才把本次局部位置接到已有前缀，例如已处理五个 token 后，本次 t=0..2 对应整段零基位置 5..7。</p>
+<h3>5.2 缓存保存历史内容，位置与掩码保证续接</h3>
+<div class="equation">
+<span class="line">K<sup>all</sup> = Concat<sub>token轴</sub>(K<sup>past</sup>, K<sup>new</sup>)</span>
+<span class="line">V<sup>all</sup> = Concat<sub>token轴</sub>(V<sup>past</sup>, V<sup>new</sup>)</span>
+</div>
+<p>当前块只生成新的 Q/K/V，Q 与全部允许的历史和当前 K 匹配，再读取对应 V。当前实例缓存的是已经做 Q/K Norm 与 RoPE 的 K，以及投影后的 V；历史 K 不在新一轮重新旋转。缓存长度必须与 offset 一致，各层状态分别维护。</p>
+<pre><code>已有前缀：A、B
+缓存：K=[kA,kB]，V=[vA,vB]
+
+新 token C：生成 qC、kC、vC
+更新缓存：K=[kA,kB,kC]，V=[vA,vB,vC]
+计算：qC 匹配三个 key → 权重 → 加权三个 value → C 的输出
+
+新 token D：同样追加 kD、vD，用新的 qD 读取四个位置</code></pre>
+<p>因果计算中，旧位置的输出不应因追加未来 token 而改变；新位置使用新的 Q，所以普通增量解码无需缓存旧 Q。Q 不是技术上无法保存，只是这条计算链不需要它。输出 Gate 同样只用于当前位置，不作为 KV 缓存保存。复用缓存要求模型权重、前缀、位置规则等保持兼容；改变这些条件时需重算受影响状态。</p>
+<p>Prefill 一次处理多个已知位置，因果掩码约束块内可见性；decode 通常每次加入一个位置。缓存避免旧位置的 K/V 重投影，但仍要读取历史 K/V。对固定 head 数和维度，全注意力 KV 占用随 L 增长，单新 token 的读取工作也随 L 增长；它与 <a href="gated-delta-network.html#attention-comparison">GDN 的固定形状递推状态</a>不同。</p>
+
+<h2 id="gate">6. 输出门控：对读取结果进行输入相关的调节</h2>
+<h3>6.1 门控在公式中的位置</h3>
+<p>记 C=ConcatHeads(O)，门控原始激活 G 的形状与 C 相同。sigmoid 对每个分量独立执行：</p>
+<div class="equation">
+<span class="line">γ = σ(G)，σ(z) = 1 / (1 + exp(−z))</span>
+<span class="line">C<sup>gated</sup> = C ⊙ γ</span>
+<span class="line">Y = (C ⊙ σ(G)) W<sub>o</sub>ᵀ</span>
+</div>
+<p>⊙ 表示逐元素乘法。门控在 softmax 与 V 加权汇总之后、W<sub>o</sub> 投影之前，不在 QKᵀ 分数或 softmax 内部。将门控放在每个 head 的输出上，再拼接，与先拼接再乘正确排列的门控等价；不能因此把其他门控位置都视为等价。</p>
+<figure aria-labelledby="gating-caption"><div class="flow" role="img" aria-label="输入分为注意力读取和门控两路。注意力读取结果经 ConcatHeads，与另一支 sigmoid 门控逐元素相乘，最后做输出投影">
+<div class="node">当前隐藏表示 X</div><div class="arrow">↓ 两路计算</div>
+<div class="branches"><div class="branch"><div class="node">Q/K/V 投影及模型规定的预处理</div><div class="arrow">↓ 历史 KV + 因果掩码</div><div class="node">softmax(QKᵀ/√d + M)V</div><div class="arrow">↓ ConcatHeads</div><div class="node">C：读取结果 [B,T,Hdᵥ]</div></div><div class="branch"><div class="node">门控投影：G = XW<sub>g</sub>ᵀ</div><div class="arrow">↓ sigmoid</div><div class="node">γ：逐特征系数 [B,T,Hdᵥ]</div></div></div>
+<div class="arrow">↓ 两路汇合</div><div class="node join">C ⊙ γ：逐特征调节</div><div class="arrow">↓ 乘 W<sub>o</sub>ᵀ</div><div class="node">Y：注意力分支输出 [B,T,D]</div>
+</div><figcaption id="gating-caption">带输出门控的注意力结构。W<sub>g</sub> 表示生成 G 的逻辑权重；实现可将其融合在 q_proj 中，不必存在独立的 g_proj 模块。残差相加在分支外执行。</figcaption></figure>
+<h3>6.2 门控调节特征，注意力权重选择位置</h3>
+<div class="table-scroll"><table><thead><tr><th>机制</th><th>作用对象</th><th>归一化约束</th></tr></thead><tbody>
+<tr><td>注意力权重 A</td><td>对某个 Query head，从允许的 token 位置读取多少 V 信息</td><td>每个查询沿 key 位置求和为 1</td></tr>
+<tr><td>输出门控 γ</td><td>对每个 token、head、输出特征，调节读取结果的幅度</td><td>各分量独立，sigmoid 数学值在 0 与 1 之间，不要求总和为 1</td></tr>
+</tbody></table></div>
+<pre><code>C：          [ 2.0, −3.0, 4.0 ]
+sigmoid(G)： [ 0.9,  0.1, 0.5 ]
+C ⊙ γ：     [ 1.8, −0.3, 2.0 ]</code></pre>
+<p>门值接近 1 时较多保留该分量，接近 0 时较强抑制其幅度。对有限实数它不是严格二值开关；有限精度计算可能出现接近或舍入到端点的值。门控不直接放大被乘分量的幅度，但不代表经过 W<sub>o</sub> 混合或残差相加后，最终向量的每个分量也都变小。</p>
+<p>推理时 W<sub>o</sub> 固定，γ 则随当前输入变化，因此门控增加了输入相关的非线性调节，不能一般地吸收到一个固定 W<sub>o</sub> 中。模型可在训练中学会抑制某些输出特征；这不等于仅观察一个门值就能断言它过滤了某种人类语义。<a href="https://arxiv.org/abs/2505.06708">Gated Attention 研究</a>报告了特定实验中的性能、稳定性与 attention sink 改善；这些结果不能替代对当前固定模型和负载的实测，也不表示门控自动跳过计算或获得稀疏加速。</p>
+<h3>6.3 一个可手算的完整例子</h3>
+<p>以下是单 Query、单 head、两个允许 key 的教学例子，省略 Norm、RoPE、量化与残差；d=d<sub>v</sub>=2。取 q=[√2,0]，k₀=[1,0]、k₁=[0,1]，v₀=[2,0]、v₁=[0,4]：</p>
+<div class="equation">
+<span class="line">缩放分数 = [q·k₀, q·k₁]/√2 = [1,0]</span>
+<span class="line">A = softmax([1,0]) ≈ [0.731059,0.268941]</span>
+<span class="line">C = O = 0.731059[2,0] + 0.268941[0,4] ≈ [1.462117,1.075766]</span>
+<span class="line">设 G=[0,ln 3]，则 γ=[0.5,0.75]</span>
+<span class="line">C ⊙ γ ≈ [0.731059,0.806824]</span>
+<span class="line">设 W<sub>o</sub>=[1,2]，Y≈0.731059 + 2×0.806824≈2.344707</span>
+</div>
+<p>这里指定 G 和 W<sub>o</sub> 是为了手算；真实模型的 G 由当前 X 与门控投影权重计算，W<sub>o</sub> 是训练得到并加载的参数。例子分别展示位置加权、特征调节和输出混合，不能当成固定模型效果实验。</p>
+
+<h2 id="provenance">7. 权重、固定算子与运行时激活的来源</h2>
+<p>模型架构规定计算图和激活函数，配置记录结构参数和选项，权重文件保存训练得到的参数，运行时输入与状态产生本次激活。即使门控函数没有自己的可训练参数，它仍可属于模型架构，而非仓库自行增加的逻辑。</p>
+<div class="table-scroll"><table><thead><tr><th>对象</th><th>来源与身份</th><th>推理时的变化</th></tr></thead><tbody>
+<tr><td>W<sub>q</sub>、W<sub>k</sub>、W<sub>v</sub>、W<sub>g</sub>、W<sub>o</sub></td><td>训练得到，保存在模型制品中；投影可融合存储</td><td>普通推理不更新参数</td></tr>
+<tr><td>Q/K Norm 的 w</td><td>模型中的可学习缩放权重</td><td>普通推理不更新</td></tr>
+<tr><td>σ / sigmoid</td><td>架构选择的固定函数 1/(1+exp(−z))，由代码调用算子</td><td>函数规则固定；不是从权重文件读出的矩阵</td></tr>
+<tr><td>reshape、transpose、ConcatHeads、softmax、⊙</td><td>计算图规定的操作，本身不包含本例中的可学习矩阵</td><td>处理的张量随输入变化</td></tr>
+<tr><td>head 数、维度、RoPE base、ε、门控开关</td><td>模型配置，由实现读取或校验</td><td>本次模型加载后固定</td></tr>
+<tr><td>X、Q/K/V、G、σ(G)、A、O</td><td>当前前向计算得到的激活</td><td>随输入、层、位置和历史变化</td></tr>
+<tr><td>KV cache、offset</td><td>每个请求的运行状态</td><td>处理新 token 后推进；不是权重更新</td></tr>
+</tbody></table></div>
+<p>因此，G=XW<sub>g</sub>ᵀ 中的 W<sub>g</sub> 来自模型权重，G 与 σ(G) 都是前向计算结果；σ 是固定函数。训练时可以通过 sigmoid 的导数把损失梯度传到 W<sub>g</sub>，并不需要把 σ 本身变成可学习参数。</p>
+
+<h2 id="equations">8. 带 Q/K Norm、部分 RoPE、GQA 和输出门控的完整计算链</h2>
+<p>下面的组合公式对应本文实例的数学结构；省略 batch 下标，显式区分 head 与 token，reshape/transpose 通过文字说明。统一采用输入为行向量、权重按 [输出,输入] 存储的约定，投影无输出偏置。令 X 是进入注意力分支的已归一化隐藏表示：</p>
+<div class="equation">
+<span class="line">Q<sup>raw</sup>, G = SplitPerHead(Reshape(XW<sub>qg</sub>ᵀ))</span>
+<span class="line">K<sup>raw</sup> = Heads(XW<sub>k</sub>ᵀ)，V<sup>new</sup> = Heads(XW<sub>v</sub>ᵀ)</span>
+<span class="line">Q<sub>h,t</sub> = R<sub>P+t</sub> RMSNorm<sub>wq</sub>(Q<sup>raw</sup><sub>h,t</sub>)</span>
+<span class="line">K<sup>new</sup><sub>j,t</sub> = R<sub>P+t</sub> RMSNorm<sub>wk</sub>(K<sup>raw</sup><sub>j,t</sub>)</span>
+<span class="line">K<sup>all</sup>=[K<sup>past</sup>;K<sup>new</sup>]，V<sup>all</sup>=[V<sup>past</sup>;V<sup>new</sup>]</span>
+<span class="line">O<sub>h</sub> = softmax<sub>s</sub>(Q<sub>h</sub>(K<sup>all</sup><sub>j(h)</sub>)ᵀ / √d + M) V<sup>all</sup><sub>j(h)</sub></span>
+<span class="line">C=ConcatHeads(O)，Y=(C ⊙ σ(FlattenHeads(G)))W<sub>o</sub>ᵀ</span>
+</div>
+<p>Heads 表示按 head 整理并转换到注意力使用的 [B,H,T,d] 布局；SplitPerHead 表示在每个 head 内拆开 Query 与 Gate；FlattenHeads(G) 把 [B,T,H,d] 的 Gate 整理为 [B,T,Hd]。分号表示沿 token 轴拼接，不沿 head 或特征轴。R 只旋转规定的部分坐标。普通 MHA 取 j(h)=h，无输出门控的结构则直接使用 CW<sub>o</sub>ᵀ；不能把所有扩展都当成标准注意力的必需步骤。</p>
+<p>外层若采用 pre-norm 残差结构，设层输入为 U，则 X=RMSNorm<sub>input</sub>(U)，U′=U+Y；之后通常还有另一个归一化、MLP 与残差。输出门控调节 Y 分支，不直接将整个残差输入 U 乘小。</p>
+
+<h2 id="repository">9. 实际例子：Qwen3.5-4B 与 Qwen35::attention</h2>
+<h3>9.1 模型结构与固定尺寸</h3>
+<p>实例限定于仓库固定的 Qwen3.5-4B 纯文本路径。官方固定 revision 的 <a href="https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json">配置</a>声明 attn_output_gate=true；仓库 <a href="../../src/model/qwen35_config.cpp">配置解析器</a>校验此项，<a href="../../src/model/qwen35.cpp">模型实现</a>复现门控计算。它是模型带来的结构，不是仓库临时添加的策略。其他模型可能没有这个门控，也可能使用不同位置和粒度。</p>
+<div class="table-scroll"><table><thead><tr><th>符号 / 配置</th><th>固定值</th><th>含义</th></tr></thead><tbody>
+<tr><td>B、D / hidden</td><td>1、2560</td><td>当前实现单请求，每 token 的模型隐藏宽度</td></tr>
+<tr><td>H<sub>q</sub> / heads</td><td>16</td><td>Query head 数</td></tr>
+<tr><td>H<sub>kv</sub> / kv_heads</td><td>4</td><td>KV head 数，4 个 Query head 共享一个 KV head</td></tr>
+<tr><td>d=d<sub>v</sub> / head_dim</td><td>256</td><td>全注意力 head 宽度，缩放为 1/√256=1/16</td></tr>
+<tr><td>Q/K Norm ε；RoPE 维度</td><td>10⁻⁶；64</td><td>沿每 head 的 256 维归一化，随后部分坐标旋转</td></tr>
+<tr><td>T=n；P=offset；L</td><td>随本次输入和历史变化</td><td>当前块长；历史 token 数；P+T</td></tr>
+</tbody></table></div>
+<p>模型共有 32 层，每四层中的第四层是全注意力，另三层使用 GDN。因此零基层号 i=3、7、…、31 调用 attention；其余调用 delta。全注意力的 16/4 个 head 和 256 维，不能与 GDN 的 16/32 个 head 和 128 维混用。两者的外层模块关系见 <a href="qwen35-components-and-weight-conversion.html">Qwen 组件专题</a>。</p>
+<h3 id="q-proj-shape">9.2 q_proj 的 8192 维来自投影矩阵</h3>
+<p>函数中的 p 拼出当前层 self_attn 的权重前缀，例如 language_model.model.layers.3.self_attn.。linear(x,p+"q_proj") 按这个名字取出训练权重，而不是调用另一个名为 q_proj 的通用数学函数。该逻辑矩阵为 [8192,2560]：</p>
+<pre><code>x：[1,T,2560]
+q_proj 逻辑权重 W_qg：[8192,2560]
+x W_qgᵀ：[1,T,8192]
+      ↓ reshape
+[1,T,16,512]
+      ↓ 每个 head 的最后一维等分
+qg[0] = Qraw：[1,T,16,256]
+qg[1] = G：   [1,T,16,256]
+
+8192 = 16 × (256 Query特征 + 256 Gate特征)</code></pre>
+<p>这里是<strong>先按 head 分组，再在每个 head 内拆 Query/Gate</strong>。逻辑输出顺序为 [Q₀,G₀,Q₁,G₁,…]，不是把完整 8192 维直接全局切成两半。本文 W<sub>g</sub> 指从 W<sub>qg</sub> 选出生成各 head Gate 的逻辑权重行；当前不存在必须另行加载的 g_proj。产生 8192 个特征的是矩阵乘，reshape 只负责组织它们。</p>
+<h3>9.3 从输入到返回值的形状与代码对应</h3>
+<div class="table-scroll"><table><thead><tr><th>计算阶段</th><th>代码操作</th><th>固定实例的形状 / 结果</th></tr></thead><tbody>
+<tr><td>输入</td><td>n=x.shape(1)，p=layer_name(i)+"self_attn."</td><td>x=[1,T,2560]，i 选择本层参数</td></tr>
+<tr><td>Query/Gate 投影</td><td>linear → reshape → split(...,2,-1)</td><td>qg[0]、qg[1] 各 [1,T,16,256]</td></tr>
+<tr><td>Query 预处理</td><td>norm(qg[0],q_norm) → transpose({0,2,1,3})</td><td>q=[1,16,T,256]</td></tr>
+<tr><td>Key 投影与预处理</td><td>linear(k_proj) → reshape → norm(k_norm) → transpose</td><td>[1,T,1024] → k=[1,4,T,256]</td></tr>
+<tr><td>Value 投影</td><td>linear(v_proj) → reshape → transpose</td><td>[1,T,1024] → v=[1,4,T,256]；无这里的 Q/K Norm</td></tr>
+<tr><td>位置编码</td><td>rotary_embedding(q/k,64,10⁷,1,offset)</td><td>Q/K 前 64 维旋转；G、V 不旋转</td></tr>
+<tr><td>历史续接</td><td>concatenate({state.keys,k},2)，V 同理</td><td>K/V 各 [1,4,L,256]，写回 state.keys/values</td></tr>
+<tr><td>因果掩码</td><td>causal_mask(offset,n)</td><td>[T,L]；True 当且仅当 key位置≤offset+t</td></tr>
+<tr><td>GQA 读取</td><td>scaled_dot_product_attention(q,k,v,1/16,mask)</td><td>out=[1,16,T,256]</td></tr>
+<tr><td>合并 head</td><td>transpose → reshape</td><td>out=[1,T,4096]，对应 C</td></tr>
+<tr><td>输出门控</td><td>out * sigmoid(reshape(qg[1],{1,n,4096}))</td><td>Gate 与 out 对齐，[1,T,4096] 逐元素相乘</td></tr>
+<tr><td>输出投影</td><td>linear(...,p+"o_proj")</td><td>W<sub>o</sub>=[2560,4096]；返回 [1,T,2560]</td></tr>
+</tbody></table></div>
+<p>完整函数见 <a href="../../src/model/qwen35.cpp">Qwen35::attention</a>；Norm、RoPE、mask 与 SDPA 的底层封装见 <a href="../../src/compute/mlx/tensor.cpp">MLX Tensor 实现</a>。底层 mx::fast::scaled_dot_product_attention 支持不同数量的 Q/KV head，无需在调用方显式复制 K/V；其 softmax 使用 FP32。公式不保证完整分数矩阵一定被分配，实际融合与数值实现由后端选择。接口语义参见 <a href="https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.fast.scaled_dot_product_attention.html">MLX 文档</a>。</p>
+<h3>9.4 函数外的状态约束与残差</h3>
+<p>attention 的四个参数是当前块 x、层号 i、绝对起点 offset 和可变 AttentionState。调用前 forward 使用 <a href="../../src/model/qwen35_state.cpp">validate_state</a> 校验每层历史 K/V 同时存在、形状为 [1,4,P,256]、BF16 dtype 与 offset 一致；首次 P=0 时缓存为空。attention 只更新本层 KV，不自行推进公共 offset，forward 完成本块全部层后再增加 T。</p>
+<pre><code>// 以 U 表示进入当前整个模型层的隐藏状态
+X = norm(U, input_layernorm)
+Y = attention(X, i, offset, layer_state)
+U1 = U + Y
+H = norm(U1, post_attention_layernorm)
+U2 = U1 + MLP(H)</code></pre>
+<p>因此 attention 返回的是一个分支结果，不是包含输入残差、后续 MLP 或词表 logits 的完整层输出；函数也不返回注意力权重 A。这里的全注意力调用没有 GDN 的逐 token 状态循环：当前 T 个查询可作为张量批量计算，因果约束由掩码表达。</p>
+<h3>9.5 逻辑权重、量化存储与归一化参数</h3>
+<p><a href="../../src/model/qwen35_loader.cpp">加载器</a>校验投影的逻辑尺寸，linear 使用 affine 4-bit/group-64 量化矩阵乘。可用有效权重 Ŵ 表示其数学变换，但运行时无需先把整个权重展开为浮点矩阵。W<sub>o</sub> 的 [2560,4096] 是逻辑尺寸，不是打包文件的物理 shape。</p>
+<p>量化制品中的 .weight 保存编码，.scales 与 .biases 用于按组还原有效权重，概念关系为 Ŵ=code×scale+bias。这里的 .biases 不是线性输出的常规偏置；attention_bias=false 与存在量化 .biases 并不矛盾。Q/K Norm 使用加载后的有效缩放参数，运行时直接乘 w；部分源权重的加一适配在制品转换阶段处理，不能运行时再加一次。转换边界见 <a href="qwen35-components-and-weight-conversion.html">权重转换专题</a>。</p>
+
+<h2 id="sources">参考资料与继续阅读</h2>
+<ul class="sources">
+<li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>：标准缩放点积注意力与多头结构。</li>
+<li><a href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a>：Query 分组与 KV 共享。</li>
+<li><a href="https://arxiv.org/abs/2104.09864">RoFormer: Enhanced Transformer with Rotary Position Embedding</a>：旋转位置编码。</li>
+<li><a href="https://arxiv.org/abs/2505.06708">Gated Attention for Large Language Models</a>：输出门控的研究背景；实验收益不自动作为当前仓库结论。</li>
+<li><a href="https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json">固定 Qwen3.5-4B 官方配置</a>：尺寸、全注意力周期与输出门控开关。</li>
+<li><a href="https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.fast.rope.html">MLX RoPE</a>、<a href="https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.fast.scaled_dot_product_attention.html">MLX SDPA</a>：当前调用涉及的算子语义；具体签名以仓库锁定 SDK 为准。</li>
+<li><a href="gated-delta-network.html">GDN 机制与状态</a>、<a href="gpu-kernel-fundamentals.html">GPU kernel 基础</a>、<a href="fixed-model-numerical-validation.html">数值对照实践</a>：不同历史表示、执行布局和验证方法。</li>
+</ul>
+</main>
+</body>
+</html>
