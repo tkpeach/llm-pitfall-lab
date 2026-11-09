@@ -36,7 +36,7 @@
 | `tools/model_artifacts/` | 显式模型制品工具；[Qwen3.5 工具入口](../tools/model_artifacts/qwen35/README.md) 维护下载、转换规则、完整性审计与复现比较，不被正式 C++ 运行调用 |
 | `tools/numerical_validation/` | [Qwen3.5 数值对照入口](../tools/numerical_validation/qwen35/README.md) 维护开发/运行诊断所需的参考执行、原生观测和对照报告；不依赖测试，关闭测试仍可构建原生探针 |
 | `tests/` | 仅维护仓库设计目标的契约、集成与验收测试，以及仓库检查器；测试可调用制品或数值对照工具，但不拥有这些能力的实现；`CMakeLists.txt` 集中注册测试 |
-| 根 `CMakeLists.txt`、`cmake/` | C++23 构建、SDK 集成和构建时信息 |
+| 根 `CMakeLists.txt`、`CMakePresets.json`、`cmake/` | C++23 构建、统一开发构建目录、SDK 集成和构建时信息 |
 | `cmake/mlx/` | MLX 构建集成与 SDK 定位、版本及必要文件校验；不承担模型执行 |
 | `third_party/` | 固定版本的原生依赖及其来源、许可证与校验信息；当前包括 JSON、TOML 库及混合精度 GDN 内核的来源与许可 |
 | `docs/status.md` | 当前实现、验证边界、代码入口与下一步；逐项审查证据是否足以支持状态结论 |

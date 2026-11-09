@@ -20,16 +20,15 @@ UV_CACHE_DIR="$PWD/.cache/uv" uv sync --locked
 ## 配置与构建
 
 ```sh
-cmake -S . -B runs/d0/build \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DPython3_EXECUTABLE="$PWD/.venv/bin/python" \
-  -DLAB_MLX_ROOT="$(.venv/bin/python cmake/mlx/locate_sdk.py)"
-cmake --build runs/d0/build -j 2
+cmake --preset dev
+cmake --build --preset dev
 ```
 
-构建目录必须独立于源码目录。SDK 路径须显式提供，并与选定 Python 环境中的固定版本一致；不会自动改用系统 MLX 或研究环境。`cmake/mlx/MLXSDK.cmake` 集中处理 SDK 集成及本机 framework 路径，不修改 SDK 包文件。
+受版本控制的 `CMakePresets.json` 定义 `dev` 配置：命令行和 VS Code CMake Tools 共用 `runs/build`、Unix Makefiles、Apple Clang、项目 `.venv` Python 与对应 MLX SDK 路径。先按上文准备 `.venv`；preset 显式绑定该环境，不会自动改用系统 MLX 或研究环境。`cmake/mlx/MLXSDK.cmake` 集中处理 SDK 集成及本机 framework 路径，不修改 SDK 包文件。
 
 CMake 配置会在仓库根目录建立 `compile_commands.json` 符号链接，指向当前构建目录导出的编译数据库，供 clangd 自动发现。该文件是本机生成产物，已加入 Git 忽略规则；切换或删除构建目录后重新配置即可更新链接。
+
+命令行和 VS Code 的 CMake Tools 都读取 `dev` preset，不维护两套构建参数。仓库中其他 `runs/d*` 构建目录属于既有阶段验证材料，不是日常构建入口。
 
 构建定义按职责和模块组织，源文件在所属目标中显式列出，不递归扫描整个源码目录：
 
@@ -69,8 +68,8 @@ GPU 运行时及其集成测试绑定配置时的 SDK 动态库和 `mlx.metallib
 ## 原生程序
 
 ```sh
-./runs/d0/build/pitfall-lab --help
-./runs/d0/build/pitfall-lab --version
+./runs/build/pitfall-lab --help
+./runs/build/pitfall-lab --version
 ```
 
 `--version` 中的 MLX SDK 版本是构建时身份，不表示执行了 GPU 初始化。GPU 初始化由计算模块负责，固定数值样例属于独立集成测试。
@@ -82,7 +81,7 @@ CLI 还提供下述离线评估和资源预检。退出码：`0` 操作完成（
 先准备符合 [任务契约](task-spec.md#离线评估输入与报告) 的预测文件，再执行：
 
 ```sh
-./runs/d0/build/pitfall-lab evaluate \
+./runs/build/pitfall-lab evaluate \
   --gold fixtures/task_contract.json \
   --predictions predictions.json
 ```
@@ -92,7 +91,7 @@ CLI 还提供下述离线评估和资源预检。退出码：`0` 操作完成（
 ## 只读资源预检
 
 ```sh
-./runs/d0/build/pitfall-lab resources \
+./runs/build/pitfall-lab resources \
   --root "$PWD" --config configs/resources.toml --peak-bytes 0
 ```
 
@@ -109,7 +108,7 @@ CLI 还提供下述离线评估和资源预检。退出码：`0` 操作完成（
 ## 统一检查
 
 ```sh
-ctest --test-dir runs/d0/build --output-on-failure --no-tests=error
+ctest --test-dir runs/build --output-on-failure --no-tests=error
 ```
 
 | 测试 | 检查内容 |
@@ -145,7 +144,7 @@ ctest --test-dir runs/d0/build --output-on-failure --no-tests=error
 `tests/integration/gpu_smoke.cpp` 保存固定输入、解析结果、容差断言和测试报告；这些不属于正式计算接口。测试检查小矩阵乘法与 loss 对权重的梯度，最大绝对误差不得超过 `1e-5`，失败退出码为 `1`。GPU 不可用时明确失败，不执行 CPU 替代路径。需要单独诊断时可直接运行：
 
 ```sh
-./runs/d0/build/lab_gpu_smoke
+./runs/build/lab_gpu_smoke
 ```
 
 该测试报告设备、实际 MLX/C++ 版本、两类数值误差及 MLX 分配峰值；它不是模型性能基线，也不证明完整模型可行。原生 CLI 不调用测试程序。
@@ -153,7 +152,7 @@ ctest --test-dir runs/d0/build --output-on-failure --no-tests=error
 仅检查不需要 GPU 的部分时，可执行：
 
 ```sh
-ctest --test-dir runs/d0/build -L host --output-on-failure --no-tests=error
+ctest --test-dir runs/build -L host --output-on-failure --no-tests=error
 ```
 
 验收保持 `BUILD_TESTING=ON`（默认值）；`--no-tests=error` 防止零测试被当作通过。只运行 `host` 不算 D0 全部通过。`gpu` 标签的测试必须在具有本机 Metal 访问能力的执行环境中运行；失败不能改为跳过后宣称验收通过。各测试有超时，GPU 测试串行执行，不创建常驻进程。

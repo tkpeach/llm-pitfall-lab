@@ -63,9 +63,9 @@
 
 ```sh
 .venv/bin/python tools/model_artifacts/qwen35/prepare_qwen35.py download \
-  --root "$PWD" --binary "$PWD/runs/d2/build/pitfall-lab"
+  --root "$PWD" --binary "$PWD/runs/build/pitfall-lab"
 .venv/bin/python tools/model_artifacts/qwen35/prepare_qwen35.py convert \
-  --root "$PWD" --binary "$PWD/runs/d2/build/pitfall-lab"
+  --root "$PWD" --binary "$PWD/runs/build/pitfall-lab"
 ```
 
 转换和数值对照需要本机 Metal；下载只使用网络和磁盘。准备程序属于显式数据准备，不被正式 C++ 模块导入或调用。
@@ -90,7 +90,7 @@
 
 ```sh
 .venv/bin/python tools/model_artifacts/qwen35/prepare_qwen35.py convert \
-  --root "$PWD" --binary "$PWD/runs/d2/build/pitfall-lab" \
+  --root "$PWD" --binary "$PWD/runs/build/pitfall-lab" \
   --output "$PWD/runs/models/qwen35-4b-text-4bit-repro"
 .venv/bin/python tools/model_artifacts/qwen35/verify_qwen35_reproduction.py \
   --baseline "$PWD/runs/models/qwen35-4b-text-4bit" \
@@ -117,8 +117,8 @@
   --root "$PWD" \
   --artifact "$PWD/runs/models/qwen35-4b-text-4bit" \
   --input "$PWD/fixtures/qwen35-4b/numerical-input.json" \
-  --binary "$PWD/runs/d2/build/tools/numerical_validation/qwen35/lab_qwen35_probe" \
-  --resource-binary "$PWD/runs/d2/build/pitfall-lab" \
+  --binary "$PWD/runs/build/tools/numerical_validation/qwen35/lab_qwen35_probe" \
+  --resource-binary "$PWD/runs/build/pitfall-lab" \
   --report "$PWD/runs/d4/model-reference.json"
 ```
 
@@ -129,10 +129,10 @@
 对照工具不依赖 CTest；`BUILD_TESTING=OFF` 时仍可构建 `lab_qwen35_probe`。若要验证仓库是否满足固定 D4 场景的设计目标，可在开启测试并准备好制品后，用显式 CMake 选项注册验收测试。该 [验收入口](../tests/model/test_qwen35_comparison.py) 调用工具，核对固定输入、三种模式、全部层/状态的覆盖、既定判据和贪心结果，不在测试中实现参考模型或对照算法：
 
 ```sh
-cmake -S . -B runs/d2/build \
+cmake -S . -B runs/build \
   -DLAB_QWEN35_ARTIFACT="$PWD/runs/models/qwen35-4b-text-4bit"
-cmake --build runs/d2/build -j 2
-ctest --test-dir runs/d2/build -R '^model.reference$' --output-on-failure
+cmake --build runs/build -j 2
+ctest --test-dir runs/build -R '^model.reference$' --output-on-failure
 ```
 
 不配置 `LAB_QWEN35_ARTIFACT` 时只注册小型检查，不能据其全通过宣布 D4 完成。配置后如果制品不完整则明确失败，不自动下载、不跳过，也不使用合成模型替代。

@@ -16,7 +16,7 @@
 两个 gold 文件直接使用现有原生 `evaluate` 的输入格式；标注信息独立保存，避免为数据元信息修改评分协议。开发阶段使用：
 
 ```sh
-./runs/d1/build/pitfall-lab evaluate \
+./runs/build/pitfall-lab evaluate \
   --gold fixtures/order-evaluation/v1/dev.json \
   --predictions your-dev-predictions.json
 ```

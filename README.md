@@ -26,9 +26,9 @@
 首次使用先按 [构建与检查](docs/build.md) 完成资源预检、辅助环境准备和 CMake 构建。默认构建目录下可执行：
 
 ```sh
-./runs/d0/build/pitfall-lab --help
-./runs/d0/build/pitfall-lab --version
-ctest --test-dir runs/d0/build --output-on-failure --no-tests=error
+./runs/build/pitfall-lab --help
+./runs/build/pitfall-lab --version
+ctest --test-dir runs/build --output-on-failure --no-tests=error
 ```
 
 GPU 测试需要本机 Metal 访问能力。依赖版本、SDK 定位、完整构建步骤和检查范围统一由构建指南维护。

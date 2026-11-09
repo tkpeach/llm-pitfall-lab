@@ -53,10 +53,10 @@ optimizer.bin    # 按实际任务提供，格式不由 D2 容器解释
 这只是容器请求示例，不是完整训练检查点。`peak_bytes` 是本次操作的额外峰值估算，应包括暂存副本、控制/清单、目录和发布元数据。预检只用该值核对卷空闲，不自动核算项目内现有文件或检查点。示例 4 MiB 仅用于小型材料，不能直接用作真实模型预算。
 
 ```sh
-./runs/d0/build/pitfall-lab checkpoint-save \
+./runs/build/pitfall-lab checkpoint-save \
   --root "$PWD" --config configs/resources.toml --request request.json
 
-./runs/d0/build/pitfall-lab checkpoint-verify \
+./runs/build/pitfall-lab checkpoint-verify \
   --root "$PWD" --name step-0001 --identity expected-identity.json
 ```
 
