@@ -82,15 +82,19 @@ ConcatHeads → [a,b,c,d,e,f]</code></pre>
 <h3>4.1 Q/K 归一化控制特征尺度</h3>
 <p>一些模型在投影后对每个 Q/K head 的向量做 RMSNorm。对长度 d 的向量 u：</p>
 <div class="equation">RMSNorm<sub>w</sub>(u)<sub>a</sub> = w<sub>a</sub> u<sub>a</sub> / √[(Σ<sub>b=0..d−1</sub> u<sub>b</sub>²)/d + ε]</div>
-<p>w 是可学习的逐特征缩放向量，ε 是数值稳定常量。归一化沿最后一个特征轴，不跨 token 或 head。当前实例的 q_norm、k_norm 各保存一个 256 维 w，在该支路的所有 token 和 head 上复用；各向量的均方根仍分别计算。Q/K Norm 并非标准注意力必需步骤，也不是 softmax；后者归一化的是查询对 key 位置的分数。模型层输入的 RMSNorm 与投影后每 head 的 Q/K Norm 也是不同操作。</p>
+<p>w 是可学习的逐特征缩放向量，ε 是数值稳定常量。归一化因子由当前 u 的均方根动态计算；w 则提供归一化之后的逐维校准能力，使模型可以学习哪些特征维度应恢复较大或较小的幅度。由于每一维可有不同缩放，w 也可能改变向量方向，不只是整体乘一个常数。代码中的 w 对应 <code>weights_.at(p + "q_norm.weight")</code> 或 <code>weights_.at(p + "k_norm.weight")</code>：它们在训练中学习、保存在模型权重中，普通推理时固定。归一化沿最后一个特征轴，不跨 token 或 head。当前实例的 q_norm、k_norm 各保存一个 256 维 w，在该支路的所有 token 和 head 上复用；各向量的均方根仍分别计算。Q/K Norm 并非标准注意力必需步骤，也不是 softmax；后者归一化的是查询对 key 位置的分数。模型层输入的 RMSNorm 与投影后每 head 的 Q/K Norm 也是不同操作。</p>
 <h3>4.2 RoPE 将位置信息带入 Q/K 匹配</h3>
 <p>旋转位置编码（RoPE）在位置 p 对 Q/K 的成对坐标做角度随 p 变化的旋转。相同旋转规则下，两位置的内积可以体现相对位置差。V 通常不在这一步旋转。部分 RoPE 只旋转 head 向量的一部分，保留其余坐标。参见 <a href="https://arxiv.org/abs/2104.09864">RoFormer / RoPE</a>。</p>
-<div class="example"><p><strong>当前文本实例：</strong>Q/K Norm 后，256 维 head 的前 64 维参与 RoPE（partial_rotary_factor=0.25），其余 192 维不变。调用使用 base=10⁷、scale=1、traditional=false。旋转的前 64 维中，a 与 a+32 配对（a=0..31），位置 p=offset+t。以 θ<sub>p,a</sub>=p·base<sup>−2a/64</sup> 为角度，成对旋转为：</p></div>
+<p>这里输入的原始位置信息是 token 在序列中的整数位置 <code>p</code>，不是 token ID、时间戳或额外训练出来的位置向量。分块推理时，<code>p=offset+t</code>：<code>t</code> 是当前块内位置，<code>offset</code> 是块开始前已处理的 token 数。RoPE 把这个整数位置转换成多组角度，再将这些角度作用于 Q/K 的特征对；相同 token 出现在不同位置时，内容投影可以相同，但旋转后的 Q/K 会因位置不同而不同。</p>
+<div class="example"><p><strong>当前文本实例：</strong>Q/K Norm 后，256 维 head 的前 64 维参与 RoPE（<code>partial_rotary_factor=0.25</code>，即 <code>rotary_dimensions=head_dim×partial_rotary_factor=64</code>），其余 192 维不变。调用使用 <code>base=rope_theta=10⁷</code>、<code>scale=1</code>、<code>traditional=false</code>。旋转的前 64 维中，<code>a</code> 是频率对索引（<code>a=0..31</code>），每对为坐标 <code>(a,a+32)</code>；64 是参与旋转的维数，不是训练出的数字。位置 <code>p=offset+t</code>。以 θ<sub>p,a</sub>=p·base<sup>−2a/64</sup> 为角度，成对旋转为：</p></div>
 <div class="equation">
 <span class="line">u′<sub>a</sub> = u<sub>a</sub> cos θ<sub>p,a</sub> − u<sub>a+32</sub> sin θ<sub>p,a</sub></span>
 <span class="line">u′<sub>a+32</sub> = u<sub>a</sub> sin θ<sub>p,a</sub> + u<sub>a+32</sub> cos θ<sub>p,a</sub></span>
 </div>
-<p>以上配对与维度是当前 MLX 非 traditional 布局的例子，不是所有模型的通用尺寸。RoPE 不负责禁止未来位置；那是因果掩码的职责。</p>
+<p>以上配对与维度是当前 MLX 非 traditional 布局的例子，不是所有模型的通用尺寸。<code>base</code> 来自模型配置 <code>rope_theta</code>，<code>64</code> 来自 head_dim 与 partial_rotary_factor，<code>a</code> 是枚举频率对的下标；它们都是确定 RoPE 变换的配置或索引，不是反向传播更新的参数。模型设计者可以通过实验选择配置，但当前源码只能确认本模型采用这些值，不能单凭代码断言当初选择 <code>10⁷</code> 的具体实验理由。RoPE 不负责禁止未来位置；那是因果掩码的职责。</p>
+<p>为什么它能让注意力使用位置？令 <code>q̄</code>、<code>k̄</code> 表示位置旋转前的 query/key，R(p) 表示按位置 p 旋转，则位置 p 的 query 与位置 s 的 key 匹配时：</p>
+<div class="equation">(R(p)q̄)ᵀ(R(s)k̄) = q̄ᵀ R(p)ᵀR(s) k̄ = q̄ᵀR(s−p)k̄</div>
+<p>旋转矩阵满足 <code>R(p)ᵀR(s)=R(s−p)</code>，所以点积带有两位置之差 <code>s−p</code> 的影响。这是“每个向量按绝对位置旋转”与“注意力分数体现相对位置”的连接。RoPE 本身不负责屏蔽未来位置；因果 mask 仍负责可见性约束。角度频率由 head 特征维和 <code>base</code> 规定：不同维度转速不同，使模型能从多个尺度利用位置差。经典 RoPE 的旋转规则本身固定、无可训练位置表；模型通过训练学会利用经过旋转的 Q/K。</p>
 <h3>4.3 因果掩码限定可见位置</h3>
 <p>设此前已有 P 个 token，本次输入 T 个位置，key 总长 L=P+T。当前块内查询 t 的绝对位置是 P+t，因此允许访问 s≤P+t：</p>
 <div class="equation">M<sub>t,s</sub> = 0（s≤P+t）；否则 M<sub>t,s</sub> = −∞</div>
@@ -120,6 +124,31 @@ ConcatHeads → [a,b,c,d,e,f]</code></pre>
 新 token D：同样追加 kD、vD，用新的 qD 读取四个位置</code></pre>
 <p>因果计算中，旧位置的输出不应因追加未来 token 而改变；新位置使用新的 Q，所以普通增量解码无需缓存旧 Q。Q 不是技术上无法保存，只是这条计算链不需要它。输出 Gate 同样只用于当前位置，不作为 KV 缓存保存。复用缓存要求模型权重、前缀、位置规则等保持兼容；改变这些条件时需重算受影响状态。</p>
 <p>Prefill 一次处理多个已知位置，因果掩码约束块内可见性；decode 通常每次加入一个位置。缓存避免旧位置的 K/V 重投影，但仍要读取历史 K/V。对固定 head 数和维度，全注意力 KV 占用随 L 增长，单新 token 的读取工作也随 L 增长；它与 <a href="gated-delta-network.html#attention-comparison">GDN 的固定形状递推状态</a>不同。</p>
+<h3>5.3 混合架构如何管理不同层的历史</h3>
+<p>主流混合模型按层的计算机制使用不同缓存。全注意力层需要保留当前请求可见的历史 K/V；GDN、Mamba 等线性递推层保存固定形状的递推/卷积状态。Qwen3.5-4B 的官方配置每四层有一层全注意力，其余为线性注意力；MLX-LM 的对应实现也为线性层创建定长 <code>ArraysCache</code>、为全注意力层创建 <code>KVCache</code>。SGLang 将 Qwen3.5 的 GDN 与注意力层分开实现，并通过混合缓存池管理不同状态。</p>
+<table><thead><tr><th>策略</th><th>主流处理方式</th><th>对语义/资源的影响</th></tr></thead><tbody>
+<tr><td>全注意力 KV</td><td>动态追加或按块/页分配；请求仍活动时保留模型要求可见的历史 K/V。vLLM 的混合缓存管理器明确让全注意力层为请求的全部 token 分配块。</td><td>分页减少连续大块分配和碎片，便于调度；不会减少单条独有序列的逻辑 KV 总量。</td></tr>
+<tr><td>线性注意力 / GDN</td><td>保存递推矩阵、卷积历史等固定大小状态，而不是为每个历史 token 保存普通 K/V。</td><td>状态大小通常不随上下文长度线性增长；必须按该层实现定义的状态更新方式续接。</td></tr>
+<tr><td>滑动窗口层</td><td>只有模型层本身定义了局部窗口时，缓存管理器才可回收窗口以外的 KV。</td><td>这是架构规定的可见性范围。对全注意力层擅自丢弃旧 KV 会改成局部注意力，改变模型计算。</td></tr>
+<tr><td>前缀缓存</td><td>对不同请求中相同的已处理前缀复用 KV 块。</td><td>减少相同前缀的重复计算与存储；不裁剪某个请求独有的历史。</td></tr>
+<tr><td>KV 量化 / CPU 卸载</td><td>以较低精度保存 KV，或将部分缓存移出 GPU 内存。</td><td>量化可省显存但可能影响数值效果；卸载可降低 GPU 占用但增加传输与延迟。</td></tr>
+</tbody></table>
+<p>因此，“按页存储”不等于“只保留最近若干页”。分页改变物理布局，滑动窗口才改变可见历史。服务引擎还会用 KV 容量、最大请求长度、并发与准入调度限制资源；模型配置的最大位置数只是位置上限，不保证当前设备能为一个请求分配到该长度的完整 KV。</p>
+<p>本仓库的 <code>Qwen35::attention</code> 在全注意力层把旧 K/V 与当前块沿 token 轴拼接，并在上下文位置上限处拒绝继续处理；没有对这些层实现滑动窗口。以 Qwen3.5-4B 配置为例，8 个全注意力层、每层 4 个 KV head、head_dim=256、BF16 时，KV 理论载荷约为 32 KiB/token，262,144 个位置约 8 GiB/序列（不含 GDN 状态、权重、工作区与分配开销）。这说明上下文上限和可承载并发量是两个不同约束。</p>
+<h3>5.4 不同推理项目遇到上下文上限时的行为</h3>
+<p>先区分三种“上限”：模型配置/训练所支持的位置范围、推理引擎为缓存分配的容量、单个请求允许的总 token 数（输入加生成）。即使 KV 尚有内存，位置上限也可能先到；即使模型支持很长上下文，设备内存也可能让引擎只能接纳较短请求或较低并发。各项目不会都用同一种“自动处理超限”规则。</p>
+<table><thead><tr><th>项目</th><th>输入或生成达到上限时</th><th>适用边界</th></tr></thead><tbody>
+<tr><td>本仓库 Qwen35</td><td>在 forward 入口检查 <code>state.offset + tokens.size() ≤ max_positions</code>，超出就报错；不裁剪输入、不移动 KV、不重置状态。</td><td>这是明确的拒绝策略。调用方需缩短输入或减少生成预算；KV 仍按完整历史追加。</td></tr>
+<tr><td>vLLM</td><td>用 <code>max_model_len</code> 作为请求总长度限制。输入本身超过会在校验时拒绝；输入恰好占满长度时，也拒绝至少需要生成一个 token 的请求。</td><td>通常由调用方缩短 prompt、降低输出 token 预算，或在模型及资源允许时调整服务配置；PagedAttention 不会自动把全注意力变成滑窗。</td></tr>
+<tr><td>llama.cpp server</td><td>每个 slot 有运行时 <code>n_ctx</code>。启用 context shift 时，生成过程达到容量后保留开头的一段并丢弃中间/较旧部分，将剩余 KV 位置左移，再继续生成；关闭时则报错并结束请求。</td><td>这是“有限窗口继续生成”策略，会改变后续 token 可见的历史；不等于模型原生全上下文注意力。多模态或共享 prompt 等路径可能不支持 shift。</td></tr>
+<tr><td>MLX-LM</td><td>通用生成器的 <code>max_kv_size</code> 会选用 <code>RotatingKVCache</code>，覆盖较旧条目（保留最前面的少量 token）；没有该设置时普通 KV cache 会增长。若模型实现了自己的 <code>make_cache</code>，缓存构造会交给模型，通用轮转设置不一定适用。</td><td>因此不能只看通用 CLI 参数就断定特定模型如何越界。混合模型自定义缓存需要按模型实现确认，尤其要检查全注意力层是否真的采用轮转缓存。</td></tr>
+<tr><td>Hugging Face Transformers</td><td><code>DynamicCache</code> 本身会随输入增长；<code>StaticCache</code> 有预分配容量；<code>SlidingWindowCache</code> 仅适用于采用窗口注意力的模型。缓存 API 不提供适用于所有模型的统一自动截断语义。</td><td>调用方应控制输入长度与 <code>max_new_tokens</code>；超出位置范围或静态缓存容量时，具体错误/行为取决于模型实现和所用缓存类型。</td></tr>
+</tbody></table>
+<p>比较时还要分清“输入 prompt 已经太长”和“生成过程中逐渐把缓存填满”：前者常在请求校验阶段拒绝或由上层截断；后者可能停止生成、context shift，或使用模型定义的滑动窗口。若采用通用轮转缓存，旧 KV 被覆盖只是工程上的近似窗口策略，不能据此认为模型原本就支持任意长的完整历史。</p>
+<h3>5.5 Agent 如何接收并恢复上下文超限</h3>
+<p>上下文超限首先是推理服务/模型调用失败；Agent 不会自动知道这个事实。服务需要把失败作为结构化错误返回给编排层，例如 HTTP 状态、错误类型、prompt token 数、可用上限，以及是否已经生成部分输出。编排层把它作为一次失败的模型调用处理，决定停止、压缩后重试，或提示用户。llama.cpp server 就把超限映射为专门的 <code>exceed_context_size_error</code>（HTTP 400）；vLLM 则在输入校验时给出 prompt 长度和 <code>max_model_len</code>。</p>
+<ol><li><strong>预防：</strong>请求模型前统计 token，给输出预留预算（输入 token + 最大输出 token ≤ 上限），在接近阈值时主动整理历史。</li><li><strong>恢复：</strong>收到明确的超限错误后，保留当前用户目标与关键事实，压缩旧对话/工具输出或按策略裁剪低优先级内容，再重新计算 token 并重试。</li><li><strong>无法安全压缩时：</strong>停止自动重试，告诉用户超过的限制、已采取的恢复动作和需要用户选择的下一步（例如缩小范围或开始新会话）。</li></ol>
+<p>若原请求还触发了外部工具副作用，编排层必须先确认工具是否执行成功，再决定重试，避免重复发送邮件、下单等操作。错误信息要由服务/API传到编排层；如果只在日志里打印，Agent 就无法据此恢复。反过来，如果请求根本没进入模型，模型本身也不能靠“读到错误”自行总结那份过长上下文；总结需要在超限前预留空间，或由上层先裁剪/恢复出一个可提交的较短请求。</p>
 
 <h2 id="gate">6. 输出门控：对读取结果进行输入相关的调节</h2>
 <h3>6.1 门控在公式中的位置</h3>
@@ -245,6 +274,11 @@ U2 = U1 + MLP(H)</code></pre>
 <li><a href="https://arxiv.org/abs/2104.09864">RoFormer: Enhanced Transformer with Rotary Position Embedding</a>：旋转位置编码。</li>
 <li><a href="https://arxiv.org/abs/2505.06708">Gated Attention for Large Language Models</a>：输出门控的研究背景；实验收益不自动作为当前仓库结论。</li>
 <li><a href="https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json">固定 Qwen3.5-4B 官方配置</a>：尺寸、全注意力周期与输出门控开关。</li>
+<li><a href="https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/models/qwen3_5.py">MLX-LM Qwen3.5</a> 与 <a href="https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/models/cache.py">缓存实现</a>：线性层和全注意力层使用不同缓存。</li>
+<li><a href="https://docs.vllm.ai/en/latest/design/hybrid_kv_cache_manager/">vLLM 混合 KV 缓存管理</a>、<a href="https://docs.vllm.ai/en/stable/design/prefix_caching/">vLLM 前缀缓存</a>：按层组管理缓存块与跨请求前缀复用。</li>
+<li><a href="https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/mem_cache/README.md">SGLang 混合缓存池</a>：异构线性状态与 KV 池。</li>
+<li><a href="https://huggingface.co/docs/transformers/en/kv_cache">Transformers KV cache strategies</a>：动态、静态、卸载、量化和滑动窗口缓存策略。</li>
+<li><a href="https://docs.vllm.ai/en/latest/api/vllm/v1/engine/input_processor/">vLLM 输入长度校验</a>、<a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-context.cpp">llama.cpp server context shift</a>、<a href="https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/models/cache.py">MLX-LM 缓存工厂</a>：请求超限时各项目的处理路径。</li>
 <li><a href="https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.fast.rope.html">MLX RoPE</a>、<a href="https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.fast.scaled_dot_product_attention.html">MLX SDPA</a>：当前调用涉及的算子语义；具体签名以仓库锁定 SDK 为准。</li>
 <li><a href="gated-delta-network.html">GDN 机制与状态</a>、<a href="gpu-kernel-fundamentals.html">GPU kernel 基础</a>、<a href="fixed-model-numerical-validation.html">数值对照实践</a>：不同历史表示、执行布局和验证方法。</li>
 </ul>
