@@ -106,6 +106,8 @@
 
 前向 API 接收准备好的非空 token ID 序列，当前只处理单条无 padding 文本；每个请求使用独立状态，按层区分 attention 的 keys/values 与 delta 的卷积历史/recurrent 状态，并维护共同位置。状态验证拒绝层类型、字段完整性、shape、dtype 或 offset 不匹配；`state_tensors` 继续导出既有 `keys`、`values`、`conv`、`recurrent` 名称。一次调用可处理完整序列或分块追加。标准文本位置使用部分 RoPE；不执行视觉位置编码、MTP 或任意多模型适配。
 
+[显式诊断接口](../src/model/qwen35_diagnostics.hpp) 复用同一模型的最终归一化、绑定输出投影及共享前向实现，供独立工具读出中间残差或替换一个位置的层末残差。替换仅允许新请求、有效层号/位置与匹配的 shape/dtype；不直接替换 KV/GDN 缓存。普通 `forward` 不启用替换。诊断结果与模型能力验收分别报告；工具输入、工作上限和调用方式见 [工具说明](../tools/numerical_validation/qwen35/README.md#显式可解释性实验)。
+
 模型通过有限项目 Tensor API 调用 RMSNorm、量化矩阵乘、卷积、注意力和 GDN；当前唯一的 `compute/mlx` 实现映射至固定 MLX SDK，不运行 Python。float32 GDN 保留 MLX 原生主路径；BF16 GDN 通过 MLX C++ custom-kernel 接口复用固定参考的混合精度递推，直接保留 BF16 q/k/v 与 float32 衰减和状态。来源与 MIT 许可见 [内核说明](../third_party/mlx-lm-gdn/README.md)。BF16 接入当前仅定义前向，目标训练与反向仍须 D5 单独实现和验收。小型解析及分块测试为 `compute.gated_delta`，不能据此认定目标模型已经通过。
 
 ## 独立进程数值对照

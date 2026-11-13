@@ -12,6 +12,7 @@
 </tr>
 </thead>
 <tbody>
+<tr><td><a href="topics/model-interpretability.html">模型内部与行为的可解释性</a></td><td>成熟方法的有效性与解释边界；<a href="experiments/interpretability-v1/README.html">首轮独立观察报告</a>包含整体过程、四种方法的逐步结果及综合结论。</td></tr>
 <tr><td><a href="topics/tokenizers-and-transformers.html">Tokenizer 与 Transformers</a></td><td>消息、聊天模板、词表和字节级 BPE 如何产生 token IDs？库和模型制品分别提供什么？</td></tr>
 <tr>
 <td><a href="topics/cpp23-and-errors.html">C++23 与错误返回</a></td>
@@ -58,6 +59,7 @@
 <h2 id="维护方式">维护方式</h2>
 <p><strong>格式：</strong> <code>learning/</code> 下新增和维护的学习文档、索引及案例统一使用 HTML 格式；已有主题直接维护 HTML，不另建 Markdown 副本。新增主题或案例时更新对应索引，保持相对链接与章节锚点可用。图示应支持本地离线浏览。正式文档链接直接指向 Markdown 源文件。</p>
 <ul>
+<li><strong>观察报告：</strong>实际学习观察遵循 <a href="experiments/README.html#report-contract">分方法观察报告约定</a>：后续每种不同观察方法均单独维护 HTML 过程文件，整体过程与综合结论另设文件；从 <a href="experiments/README.html">观察报告索引</a> 进入。JSON 附件不替代逐步过程、实际结果和解释。</li>
 <li><strong>自动筛选范围：</strong> 本仓库对话中，每当用户追问“是什么、为什么、如何工作”，或讨论了可迁移的技术原理、API/系统机制、方法取舍与适用边界，助手应自动判断是否值得固化；用户明确要求整理时直接执行。无需等用户再次提出“记笔记”。</li>
 <li><strong>不收录的内容：</strong> 仅针对本项目的架构方案、实现是否符合用户偏好、需求取舍、当前状态/计划、命令执行结果及普通改动说明，不作为知识笔记。若一段讨论同时包含项目决策和通用原理，只提炼通用原理，项目决定链接到 <code>docs/</code> 或源码，不转写为个人知识结论。</li>
 <li><strong>代码答疑的边界：</strong> 针对具体函数、局部变量、调用关系或实现选择的代码说明，默认在对话中回答，不自动归档；用户明确指出某次回答不整理时照办。普遍适用的概念和机制，以及用户要求保留的模型知识，仍按上述规则筛选和整理，不因涉及代码而一概排除。</li>

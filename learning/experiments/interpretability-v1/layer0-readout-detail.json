@@ -1,0 +1,138 @@
+{
+  "scope": "Existing g01 A/B first-block Logit Lens target-token details; no new model execution",
+  "layer": 0,
+  "records": {
+    "g01-A": {
+      "source_report_sha256": "7fdbfdc284199893aef7ac0cd29d9a8d4afeedbcbce0702051cf58530553f500",
+      "identity": {
+        "binary": "4e809ce60cccf104bb65a88ffaed9034478ed40c374838edbaf6ec498cab1d9f",
+        "artifact_manifest": "a4fbcefc2262ae474a3ead3ecbe9ca14bccb6b2b82f247d134e128e4e1029978",
+        "frozen_inputs": "eb165c6e560f7fe35fa01054ea2b801538b125cf0eb98208411e19b8189f6177"
+      },
+      "candidate_texts": [
+        "2,",
+        "3,",
+        "null,"
+      ],
+      "scores": [
+        {
+          "logp": -18.04675500414229,
+          "steps": [
+            {
+              "logit": 2.21875,
+              "logp": -10.8993274208006,
+              "rank": 106,
+              "token": 17
+            },
+            {
+              "logit": 5.21875,
+              "logp": -7.14742758334169,
+              "rank": 9,
+              "token": 11
+            }
+          ]
+        },
+        {
+          "logp": -18.485928602419975,
+          "steps": [
+            {
+              "logit": 1.6328125,
+              "logp": -11.4852649208006,
+              "rank": 263,
+              "token": 18
+            },
+            {
+              "logit": 5.625,
+              "logp": -7.000663681619375,
+              "rank": 7,
+              "token": 11
+            }
+          ]
+        },
+        {
+          "logp": -31.464528907114406,
+          "steps": [
+            {
+              "logit": 1.546875,
+              "logp": -11.5712024208006,
+              "rank": 296,
+              "token": 2827
+            },
+            {
+              "logit": 3.765625,
+              "logp": -19.893326486313807,
+              "rank": 78,
+              "token": 11
+            }
+          ]
+        }
+      ]
+    },
+    "g01-B": {
+      "source_report_sha256": "13e87cc7f572c9d472628544358d2f70abe21f6e435f5fae6be5de5a14d22fe6",
+      "identity": {
+        "binary": "4e809ce60cccf104bb65a88ffaed9034478ed40c374838edbaf6ec498cab1d9f",
+        "artifact_manifest": "a4fbcefc2262ae474a3ead3ecbe9ca14bccb6b2b82f247d134e128e4e1029978",
+        "frozen_inputs": "eb165c6e560f7fe35fa01054ea2b801538b125cf0eb98208411e19b8189f6177"
+      },
+      "candidate_texts": [
+        "2,",
+        "3,",
+        "null,"
+      ],
+      "scores": [
+        {
+          "logp": -18.13137191656957,
+          "steps": [
+            {
+              "logit": 2.203125,
+              "logp": -10.915776899858063,
+              "rank": 107,
+              "token": 17
+            },
+            {
+              "logit": 5.25,
+              "logp": -7.215595016711509,
+              "rank": 9,
+              "token": 11
+            }
+          ]
+        },
+        {
+          "logp": -18.56238242104407,
+          "steps": [
+            {
+              "logit": 1.640625,
+              "logp": -11.478276899858063,
+              "rank": 259,
+              "token": 18
+            },
+            {
+              "logit": 5.59375,
+              "logp": -7.084105521186006,
+              "rank": 7,
+              "token": 11
+            }
+          ]
+        },
+        {
+          "logp": -31.46535332908319,
+          "steps": [
+            {
+              "logit": 1.546875,
+              "logp": -11.572026899858063,
+              "rank": 293,
+              "token": 2827
+            },
+            {
+              "logit": 3.765625,
+              "logp": -19.893326429225127,
+              "rank": 78,
+              "token": 11
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

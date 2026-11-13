@@ -49,6 +49,9 @@ using TensorMap = compute::TensorMap;
 // 观察器收到中间张量的稳定名称和只读引用；为空时前向不报告中间值。
 using Observer = std::function<void(std::string_view, const compute::Tensor &)>;
 
+struct ResidualPatch;
+class Qwen35Diagnostics;
+
 // 固定 Qwen3.5-4B 文本模型的单请求前向实现；模型计算通过项目 Tensor 接口执行。
 class Qwen35 {
 public:
@@ -71,6 +74,11 @@ public:
   TensorMap state_tensors(const Qwen35State &state) const;
 
 private:
+  friend class Qwen35Diagnostics;
+  compute::Tensor forward_impl(const std::vector<int> &tokens,
+                               Qwen35State &state,
+                               const Observer &observer,
+                               const ResidualPatch *patch) const;
   Qwen35Config config_;
   TensorMap weights_;
 

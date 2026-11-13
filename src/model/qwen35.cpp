@@ -2,6 +2,7 @@
 // 制品来源和摘要在张量加载前核验，不从研究目录或 Python 运行时加载模型。
 #include "model/qwen35.hpp"
 #include "compute/gated_delta.hpp"
+#include "model/qwen35_diagnostics.hpp"
 #include "model/qwen35_loader.hpp"
 #include <cmath>
 #include <stdexcept>
@@ -191,6 +192,13 @@ Qwen35::delta(const compute::Tensor &x, int i, DeltaState &state, const Observer
 compute::Tensor Qwen35::forward(const std::vector<int> &tokens,
                                 Qwen35State &state,
                                 const Observer &observer) const {
+  return forward_impl(tokens, state, observer, nullptr);
+}
+
+compute::Tensor Qwen35::forward_impl(const std::vector<int> &tokens,
+                                     Qwen35State &state,
+                                     const Observer &observer,
+                                     const ResidualPatch *patch) const {
   const auto &c = config_;
   require(!tokens.empty() && tokens.size() <= static_cast<std::size_t>(c.max_positions),
           "invalid token count");
@@ -239,6 +247,20 @@ compute::Tensor Qwen35::forward(const std::vector<int> &tokens,
       observer(trace_prefix + "mlp.out", mlp_out);
     }
     x = x + mlp_out;
+    if (patch && patch->layer == i) {
+      require(patch->value.shape() == compute::Shape{1, 1, c.hidden} &&
+                  patch->value.dtype() == x.dtype(),
+              "residual patch shape/dtype mismatch");
+      std::vector<compute::Tensor> parts;
+      if (patch->position > 0) {
+        parts.push_back(cut(x, 1, 0, patch->position));
+      }
+      parts.push_back(patch->value);
+      if (patch->position + 1 < x.shape(1)) {
+        parts.push_back(cut(x, 1, patch->position + 1, x.shape(1)));
+      }
+      x = compute::concatenate(parts, 1);
+    }
     if (observer) {
       observer("layer." + std::to_string(i), x);
     }
@@ -250,6 +272,24 @@ compute::Tensor Qwen35::forward(const std::vector<int> &tokens,
     observer("final_hidden", hidden);
   }
   return linear(hidden, ep);
+}
+
+compute::Tensor Qwen35Diagnostics::readout(const Qwen35 &model, const compute::Tensor &residual) {
+  require(residual.ndim() == 3 && residual.shape(0) == 1 &&
+              residual.shape(2) == model.config_.hidden,
+          "diagnostic readout requires [1,T,hidden]");
+  return model.linear(model.norm(residual, prefix + "norm"), prefix + "embed_tokens");
+}
+
+compute::Tensor Qwen35Diagnostics::forward(const Qwen35 &model,
+                                           const std::vector<int> &tokens,
+                                           Qwen35State &state,
+                                           const ResidualPatch &patch,
+                                           const Observer &observer) {
+  require(state.offset == 0 && patch.layer >= 0 && patch.layer < model.config_.layers &&
+              patch.position >= 0 && patch.position < static_cast<int>(tokens.size()),
+          "diagnostic patch requires fresh state and valid layer/position");
+  return model.forward_impl(tokens, state, observer, &patch);
 }
 
 TensorMap Qwen35::state_tensors(const Qwen35State &state) const {

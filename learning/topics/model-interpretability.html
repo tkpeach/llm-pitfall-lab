@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>模型内部与行为的可解释性</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+
+<h1 id="model-interpretability">模型内部与行为的可解释性</h1>
+<p>本专题回答：怎样操作已有方法观察模型内部与输出的关系，怎样在没有正结果时仍交付可信的实验报告？这里整理方法、判断边界及 <a href="#initial-report-plan">初步报告实验计划</a>，以固定模型作为学习实践环境。首轮实测结果见 <a href="#initial-report-v1">初步报告</a>；实验方案与实际结果分别保留。</p>
+<h2 id="evidence">能看到张量，不等于能解释行为</h2>
+<p>运行可观测性关心耗时、内存、日志和计算是否执行；模型可解释性关心某个内部表征或计算与指定行为有什么关系。例如，订单数量从“二本”变为“三本”，既可能改变正确答案，也会改变大量激活。看到激活变化只是事实；认为某层“识别了数量”是解释假设；在控制条件下替换该处激活并使数量偏好相应改变，才增加有限的干预证据。三者需要分别记录。</p>
+<p>“没有可观察性”至少有四种不同含义：采集工具没能工作；指定行为本身没有稳定出现；读出器没读到稳定信号；做了有效干预却没有测到预期效果。前一种是测量缺口，后几种是带条件的实验结果。它们都不能推出模型不存在可解释机制。</p>
+<h2 id="mature-methods">成熟方法调研：哪些结论有依据，哪些仍有争议</h2>
+<p>调研日期：2026-11-11。重点采用 2016—2024 年形成的方法、原论文、维护者文档及产品化实例。下面的成熟度是根据这些资料作出的工程判断，不是行业认证、采纳率统计或所有研究者的一致意见。尤其不能把“常用”“满足数学性质”“对某组样例有效”和“忠实解释了完整模型”混为一谈。</p>
+<h3 id="maturity-evidence">怎样判断成熟与有效</h3>
+<p>本调研把证据分成三类：原论文说明方法及实验条件；工具或产品文档说明操作已工程化；验证和反例研究说明结论的适用边界。三类互相补充：产品集成不能证明所有解释都可信，单篇正结果也不能证明普遍有效。这里较稳妥的共同底线是：先指定解释对象、使用者、问题、基线和输出指标，再验证解释与模型响应的关系。</p>
+<p><a href="https://www.nist.gov/publications/four-principles-explainable-artificial-intelligence">NIST《Four Principles of Explainable Artificial Intelligence》（2021）</a>提出解释、对使用者有意义、解释准确及知识边界四项原则。它支持把“人能读懂”与“确实反映系统过程”分别评价，但属于原则框架，不是某种方法的有效性证书，也没有规定统一通过阈值。</p>
+<p>工程化的直接例子包括：<a href="https://docs.cloud.google.com/vertex-ai/docs/explainable-ai/overview">Google Vertex Explainable AI</a>列出 sampled Shapley、Integrated Gradients 等方法，并明确单次归因不能直接推广到整个模型；<a href="https://aws.amazon.com/blogs/machine-learning/explain-text-classification-model-predictions-using-amazon-sagemaker-clarify/">AWS 2023 年文本分类实践</a>展示 Kernel SHAP 的输入遮蔽与归因。这证明这些方法已有产品实践，不说明它们能直接解释任意生成式 LLM 或本项目的量化/GDN 实现，也不是本项目需要接入云服务的建议。</p>
+<h3 id="method-matrix">方法、有效性与可解释范围</h3>
+<table>
+<thead><tr><th>方法与成熟依据</th><th>能回答什么</th><th>有效性应怎样验证</th><th>不能直接推出什么</th></tr></thead>
+<tbody>
+<tr><td><strong>行为测试、最小对照</strong>：<a href="https://aclanthology.org/2020.acl-main.442/">CheckList（ACL 2020）</a>已在商业 NLP 模型及使用者实验中检验。适合作为成熟的行为诊断基础。</td><td>指定能力是否存在；语义保持变化是否保持输出，定向变化是否引发预期响应。</td><td>明确最小功能、保持不变和方向期望三类测试；按模板家族隔离，统计全部成功与失败。</td><td>属于行为证据，不是内部机制解释；不能因测试通过认定模型“理解”了规则。</td></tr>
+<tr><td><strong>输入消融/遮蔽</strong>：<a href="https://captum.ai/docs/attribution_algorithms#feature-ablation">Captum Feature Ablation</a>提供按特征或特征组替换的标准操作。工程操作成熟。</td><td>删除或替换一段信息后，指定输出分数如何变化；可发现局部输入依赖。</td><td>固定替换方式、语义片段和目标分数，比较目标片段与无关片段；用多种合法基线复核。</td><td>删词可能改变语法、任务和正确答案；变化不等于该片段是唯一原因，也不定位内部层。</td></tr>
+<tr><td><strong>LIME（2016）</strong>：<a href="https://arxiv.org/abs/1602.04938">原论文</a>提供局部可解释代理模型及文本/图像使用实验；已有成熟实现。</td><td>在选定邻域与采样分布内，简单代理模型怎样近似原模型的局部响应。</td><td>除重复采样稳定性外，检查代理在独立邻域样本上的拟合误差；改变邻域与分组检查结论。</td><td>局部拟合不代表全局规律；系数取决于邻域、采样和正则，不能直接解释神经网络内部计算。</td></tr>
+<tr><td><strong>SHAP / Shapley 归因（2017）</strong>：<a href="https://arxiv.org/abs/1705.07874">原论文</a>给出特定加性解释框架下的性质；SHAP 库与云产品均有工程实践。</td><td>在明确的特征、参考分布与价值函数下，如何分配相对基线的预测差异。</td><td>记录具体算法与近似预算，检查基线、遮蔽分组与采样误差；加和一致性只是一项自检。</td><td>数学性质不自动保证现实因果意义；相关特征和不同缺失定义会改变归因。TreeSHAP 的成熟经验不能原样推广到文本 LLM。</td></tr>
+<tr><td><strong>Integrated Gradients（2017）</strong>：<a href="https://arxiv.org/abs/1703.01365">原论文</a>研究敏感性与实现不变性；<a href="https://captum.ai/docs/extension/integrated_gradients">Captum</a>提供收敛差检查。可微模型上的操作成熟。</td><td>沿指定基线到输入的路径，将输出差异归到输入特征；文本通常在连续 embedding 层进行。</td><td>先确认所解释标量具有有效梯度，再检查积分步数收敛、完备性残差及基线敏感性。</td><td>完备性不等于语义忠实或因果机制；离散 token ID 不能直接连续插值。本仓库 BF16 GDN 反向未验收，首轮不能直接采用。</td></tr>
+<tr><td><strong>线性/低容量 probe</strong>：长期用于表示分析；<a href="https://aclanthology.org/D19-1275/">Hewitt 与 Liang（2019）</a>建立 control task 与 selectivity 检查。</td><td>某属性能否从指定表示中被选定解码器预测。</td><td>独立数据划分，控制模型容量，与随机标签控制任务、简单输入基线及随机表示比较。</td><td>能解码不代表模型自己使用了此属性，也可能是 probe 学会了任务；解码失败不证明不存在信息。</td></tr>
+<tr><td><strong>Logit Lens / Tuned Lens</strong>：已有公开工具及<a href="https://arxiv.org/abs/2303.08112">比较研究（2023）</a>。属于有方法积累的内部读出工具，不能与通用输入归因的产品成熟度等同。</td><td>借用最终读出器或经训练的逐层变换，观察中间层可读出的候选偏好。</td><td>最终层自检、明确读出位置、确认集复核；Tuned Lens 另需独立训练与校准验证。</td><td>早期层读不出可能是表示空间错配；轨迹不是完整推理过程，也没有自动给出因果关系。</td></tr>
+<tr><td><strong>Activation Patching / 消融</strong>：<a href="https://arxiv.org/abs/2202.05262">因果追踪（2022）</a>及<a href="https://arxiv.org/abs/2309.16042">方法比较（2024）</a>支持将其作为有限干预工具，指标和对照仍影响结论。</td><td>替换某位置/组件的激活，在给定输入分布及其他组件条件下是否改变指定行为。</td><td>原始对照、无操作替换、无关供体、反向替换及独立样例；保留原始分数，不只报告恢复率。</td><td>单点效果不证明唯一性、专属性、全局必要/充分性或完整电路；无效果也可能是冗余和分布外状态。</td></tr>
+</tbody></table>
+<h3 id="qualified-agreement">可以依赖的共同底线与仍有争议的部分</h3>
+<p><strong>局部解释必须注明条件。</strong> <a href="https://docs.cloud.google.com/vertex-ai/docs/explainable-ai/overview#conceptual_limitations">Vertex 的概念限制</a>明确单次归因的推广边界；<a href="https://shap.readthedocs.io/en/latest/example_notebooks/overviews/Be%20careful%20when%20interpreting%20predictive%20models%20in%20search%20of%20causal%20insights.html">SHAP 维护者的因果示例</a>说明解释预测关联不能直接指导现实因果干预。模型内部替换支持的是受控计算干预结论，也不自动成为现实世界因果结论。</p>
+<p><strong>解释的视觉效果不能替代验证。</strong> <a href="https://arxiv.org/abs/1810.03292">Sanity Checks for Saliency Maps（2018）</a>展示部分显著图可能对模型参数或数据标签不敏感。因此应检查方法是否随被解释对象改变，而不是仅判断图是否像人类预期。该研究主要是图像实验；其随机化检查可作为诊断思路，不应未经验证就套作所有 LLM 方法的统一通过规则。</p>
+<p><strong>注意力仍有用，但热图单独不足以证明决策原因。</strong> <a href="https://aclanthology.org/N19-1357/">Attention is not Explanation（2019）</a>提出反例，<a href="https://aclanthology.org/D19-1002/">Attention is not not Explanation（2019）</a>指出定义和实验设计会影响判断，并提出对照检查。两项主要围绕当时的 NLP/RNN 场景，不能直接裁定所有现代 Transformer。较稳妥的用法是将权重当作路由观察，再用行为和干预验证；不说“注意力毫无解释价值”，也不说“权重高就决定答案”。</p>
+<p><strong>没有统一的解释总分或普遍有效的方法排名。</strong> 从以上来源能得到的是分问题、分条件的验证规范；本调研未发现足以支持“某一工具能忠实解释任意 LLM 完整推理”的统一行业标准。方法不一致时应检查其解释目标、基线、分组和指标是否相同，不能简单多数投票。小样本的 5/6 等项目阈值也不因此成为行业标准。</p>
+<h3 id="worked-example">把“有效”落实到数量抽取</h3>
+<p>输入“订购蓝色笔记本二本，订单 A-102”，将“二本”改为“三本”属于定向测试；将原句改写为“订单 A-102 需要两本蓝色笔记本”属于不变性测试。若模型两种情况都通过，只能说该组数量行为稳定。接着删除整个数量短语时，gold 的数量变为 null；不能还把输出 null 叫作“模型性能退化”。可以保留同一候选评分比较模型依赖，但应另外检查新的正确答案。</p>
+<p>若 SHAP 给数量短语高分，结论限定在该遮蔽与候选评分定义；若 probe 能从某层预测 2/3，说明有可解码信息；若替换该层激活使偏好翻转，则增加该条件下的计算干预证据。它们逐步补充观察，但都不单独证明“这层就是数量理解模块”。</p>
+<h3 id="practical-selection">本专题怎样使用这份调研</h3>
+<p>首轮以 CheckList 风格的行为测试和输入片段消融为成熟基础，再加入便于复用现有 Observer 的 Logit Lens；有限 patching 检查作为更强证据的可行性探索。LIME/SHAP 保留为输入归因对照候选，因遮蔽定义和重复前向成本需要单独验证，不为增加方法数量而全部执行。IG 等待有效反向链路，probe 等待足够独立数据；SAE 与完整电路追踪不纳入首轮必做范围。</p>
+<p>报告应分别回答：工具是否算对了、是否忠实反映选定模型响应、是否跨改写稳定、能否帮助使用者回答问题、覆盖和成本如何。没有一个维度能代替其余维度。来源调研不能代替目标实测；本轮已选方法的验证见 <a href="#initial-report-v1">初步报告</a>，未执行方法不作有效性结论。</p>
+
+<h2 id="methods">三层方法怎样配合</h2>
+<h3 id="input-contrasts">输入最小对照：先确认研究对象</h3>
+<p>构造两个尽可能相同的订单，只替换数量。再加语义不变的改写，以及只改变订单号的无关对照。如果数量变化影响输出，但改写或订单号变化的影响更大，就不能轻易把观察归为数量机制。输入对照只能说明行为对输入敏感，不能直接说明哪个内部组件负责。</p>
+<p>自由生成检查模型实际会输出什么；给定相同答案前缀的候选计分检查特定条件下模型偏好什么。两者解决不同问题。受控前缀可能绕过格式困难，所以必须保留自由生成结果，不能把候选计分成功等同于整条抽取成功。</p>
+<h3 id="logit-lens">Logit lens：借用最终读出器看中间层</h3>
+<p>取一层处理完后的残差向量，施加模型自己的最终归一化与词表投影，得到一组诊断 logits。这相当于问：“如果现在用最终读出器解码，会偏好哪些 token？”它没有证明模型在这一层已经形成了人类意义上的答案。中间层的表示可能还没对齐最终读出空间，因而原始 lens 会漏读或误读；Tuned Lens 通过训练逐层变换缓解这种问题，但又引入训练与验证成本。原始 lens 失败不意味着隐藏状态没有信息。参见 <a href="https://arxiv.org/abs/2303.08112">Tuned Lens 原论文</a>。</p>
+<p>示意写法为 <code>readout_l = OutputProjection(FinalNorm(residual_l))</code>，不是新增模型前向公式。当前 Qwen 对应 <a href="../../src/model/qwen35.cpp">Qwen35::forward</a> 中每层 <code>x = x + mlp_out</code> 后的 <code>layer.i</code> 观察点；最终路径是 <code>norm(x, prefix + "norm")</code> 后 <code>linear(hidden, ep)</code>，<code>ep</code> 指向绑定的量化 embedding。诊断实现需复用相同权重、epsilon 和量化计算，不能把 <code>inputnorm</code> 或 <code>final_hidden</code> 再当作未归一化残差重复处理。</p>
+<p>最直接的自检是：最后一层残差经过诊断读出后，应与正式输出 logits 一致。如果连这个检查都不通过，先检查层位置、token 位置、归一化与投影，而不是解释中间层曲线。<a href="https://transformerlensorg.github.io/TransformerLens/content/analysis_tools.html">TransformerLens 的方法说明</a>提供了读出与替换操作的公开参考，但不据此推断任何库已经支持当前固定模型。</p>
+<h3 id="activation-patching">Activation patching：改变内部值再看输出</h3>
+<p>先分别运行原输入 A 与对照输入 B，保存指定位置的激活。随后运行 B，在同一语义位置将激活换成 A 的值，继续计算，观察输出分数是否向 A 靠近。它研究的是这一替换在当前条件下的作用；不等同于找到了完整电路，也不能单凭一次恢复就说某组件专门存储某概念。<a href="https://arxiv.org/abs/2202.05262">因果追踪研究</a>展示了此类干预思路，其事实回忆任务和结论不能直接迁移到订单抽取。</p>
+<p>至少需要原始 A/B、B 放回 B 的无操作对照，以及来自无关变化输入的供体。无操作也改变输出说明实验路径可能有问题；无关供体同样有效则削弱语义专属性。供体和接收方的 token 位置、形状、精度与缓存状态需要对齐，混合 GDN 状态不能当作普通注意力矩阵替换。替换本身还可能造成分布外状态。单点无效可能是位置选错、作用分散或补偿，并不能排除机制存在。</p>
+<p><a href="https://arxiv.org/abs/2309.16042">Activation Patching 指标与方法研究</a>表明，指标与对照构造会影响定位结论。因此应先定问题、指标及对照，再看结果，避免只选择最显眼的热图。</p>
+<h2 id="metrics">怎样读分数和负结果</h2>
+<p>对于两个候选续写，可比较各自的条件对数概率总和之差。多 token 答案必须按实际 token 序列逐步计分，不能拿第一个 token 的偏好代表整个答案。不同长度候选还会引入长度影响，应事先选择可比候选并保留分词。最终准确率、候选偏好、逐层读出和干预恢复是四种不同证据。</p>
+<p>示意设同一候选差分指标为 <code>s</code>，恢复比例为 <code>(s(patched B)-s(B))/(s(A)-s(B))</code>。只有 A/B 原本有足够大的差异时这个比值才有意义；分母接近测量噪声会把微小变化放大。始终同时保存原始分数，负值和大于 1 的值也不能裁剪成漂亮的恢复率。</p>
+<p>重复同一输入只能检查测量稳定性；不同订单和语义改写才检验现象是否超出单条样例。用探索样例选层，用未参与选择的确认样例复核，能减少挑峰值的偏差，但小样本仍不支持跨任务泛化。固定样例、方法版本及成本后，后续才能比较训练前后的变化；测量方法变化也可能造成假变化。</p>
+<h2 id="report">一份合格的初步报告</h2>
+<p>报告围绕“问题 → 方法来源 → 实际输入与对照 → 操作和原始结果 → 有限结论”展开。分别写清观察事实、解释假设和干预证据，列出失败、未执行和不适用项目。必要结果要随报告保存，不能只链接可能被清理的大日志。只有计划与文献时应叫实验计划；采集失败时应交代尝试及缺失条件，不能填上想象的实验结果。</p>
+<p>可接受的负结论例如：“在固定模型、量化配置、这组样例及逐层读出方法下，没有发现跨改写稳定的数量信号；尚不能判断是读出限制还是表征分散。”若干预也做完且没有效果，再补充具体位置和对照结果；若没做则明确未做。这样的结论可以支持下一步选择，不必为了专题完成而找到清晰机制。</p>
+<h2 id="initial-report-plan">初步报告实验计划</h2>
+<h3>目标与范围</h3>
+<p>回答一个有限问题：固定 Qwen3.5-4B 在中文订单抽取中，是否存在能重复观察、与指定字段输出相关的内部变化？先研究数量字段：数量改变时模型如何响应，语义不变的改写是否保留响应，无关字段改变是否造成混淆。</p>
+<p>本计划属于本学习专题的实验安排，以当前固定模型和任务作为实践环境，不作为项目主线需求、里程碑或验收承诺。以下保留执行前方案，实际完成范围与结果见 <a href="#initial-report-v1">首轮报告</a>；不能仅凭计划推断实验完成。初步报告不要求发现机制或获得正结果；若声称因果关联，须另有干预证据。</p>
+<p>可以给出“本轮未获得可用的可解释性证据”，但不能从有限实验推出“模型没有可解释性”。必须列出已执行的方法、输入、对照、失败或负结果及适用边界。工具无法运行、行为任务不成立、信号不稳定和干预无效分别报告。</p>
+<h3>方法依据与选择</h3>
+<p>优先采用已有稳定操作规范和边界研究的方法；完整的成熟度、解释范围与验证依据见 <a href="#mature-methods">成熟方法调研</a>。区分“工程归因工具成熟”和“模型内部机制已有共识”，不把原始 Logit Lens 或 patching 误称为完整解释 LLM 的成熟方案，也不将下表视为统一行业验收标准：</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>本轮用途</th>
+<th>依据及限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>行为测试：最小功能、不变性与方向期望</td>
+<td>确认有可研究的行为，排除纯位置或措辞影响</td>
+<td><a href="https://aclanthology.org/2020.acl-main.442/">CheckList（ACL 2020）</a>已有商业 NLP 实验；本轮借用其测试设计，不声称行为测试能定位内部机制</td>
+</tr>
+<tr>
+<td>输入片段消融</td>
+<td>删除数量短语与删除无关短语，比较输出依赖</td>
+<td><a href="https://captum.ai/docs/attribution_algorithms#feature-ablation">Captum Feature Ablation</a>提供成熟操作范式；自然文本删除须复核语义与 gold，不把分布外遮蔽造成的变化归为机制</td>
+</tr>
+<tr>
+<td>Logit lens（逐层词表读出）</td>
+<td>对每层残差输出施加同一最终归一化与输出投影，观察数量候选的分数轨迹</td>
+<td><a href="https://transformerlensorg.github.io/TransformerLens/content/analysis_tools.html">TransformerLens 方法文档</a>；<a href="https://arxiv.org/abs/2303.08112">Tuned Lens 论文</a>说明原始 lens 的脆弱性。读不出不代表信息不存在；本轮不训练 tuned lens</td>
+</tr>
+<tr>
+<td>Activation patching（激活替换）</td>
+<td>在有限位置将对照输入的激活换成原输入激活，检查目标分数是否恢复</td>
+<td><a href="https://arxiv.org/abs/2202.05262">因果追踪研究</a>、<a href="https://arxiv.org/abs/2309.16042">patching 方法与指标研究</a>。指标、替换方式会影响结论；混合 GDN 架构须单独核验适配</td>
+</tr>
+</tbody>
+</table>
+<p>注意力图、张量范数和模型自述可作补充描述，不充当主要解释证据。不为首轮部署 SAE、训练探针、完整电路发现或解释工具兼容平台。</p>
+<p>SHAP、LIME 与 Integrated Gradients 已有成熟工程工具，但解释对象与前提不同，不以使用历史或产品集成保证本项目结果有效。首轮不强制全部运行：SHAP/LIME 先保留为输入归因候选，需另冻结遮蔽、邻域及计算预算；IG 等待有效梯度链路，不能绕过当前 GDN 反向缺口。研究内部机制时仍需独立的读出与干预证据。</p>
+<h3>执行前能力与开发项</h3>
+<ul>
+<li>复用正式 C++ <code>Qwen35::forward</code> 的只读 Observer：已有 embedding、每层残差输出及 final_hidden；详见 <a href="../../src/model/qwen35.hpp">模型接口</a> 和 <a href="../../src/model/qwen35.cpp">前向实现</a>。这些命名张量足以作为首轮观察起点。</li>
+<li><a href="../../tools/numerical_validation/qwen35/README.md">数值对照工具</a> 已有独立进程参考与原生执行。现有探针上限为渲染后 128 token，只在完整输入模式采集逐层输出；不能据此承诺缓存模式也有完整逐层记录。</li>
+<li>执行前需补充的开发项：指定位置激活采集、候选续写计分、逐层归一化和输出投影的诊断入口、实验数据及报告。本轮已新增 <a href="../../src/model/qwen35_diagnostics.hpp">独立诊断接口</a>，调用同一模型的归一化和投影实现；普通前向不启用替换。</li>
+<li>Observer 继续只读；本轮通过独立实验入口实施替换，并验证无操作干预一致性。不通过修改只读引用或复制整套模型实现来绕过主路径。</li>
+<li>Python 只承担输入准备、分析和独立参考；正式被观察对象仍是固定 C++23/MLX 模型。不假定 TransformerLens 已支持本仓库模型、量化制品或 GDN；引用其方法不等于安装或移植整个工具。</li>
+</ul>
+<h3>分步实验与关口</h3>
+<h4>P0：冻结问题、样例和判据</h4>
+<p>独立构造 12 对原创短订单，每对只将明确数量 2 改为 3，其余字段相同：直接数量、中文数词、带无关数字干扰三类各 4 对。先人工复核任务语义，再按底层订单/模板家族分为探索 6 对与确认 6 对，每类各占 2 对；模板与改写不得跨组。使用新样例，不查看或复用候选封存 test 调题。</p>
+<p>为每个底层订单另留一个语义保持改写和一个无关字段变化对照，明确指定从 2 还是 3 的版本构造。改写和对照与底层订单同组，所有变体在运行前冻结。保存完整六字段 gold、选择理由、配对关系、期望改变和期望不变字段。所有渲染后输入（含诊断前缀和被评分续写）须在工具支持范围内；超长作为边界记录，不静默截断，冻结前可缩短模板并留版本。</p>
+<p>输入消融另从每个数量为 2 的原始版本构造两个变体：删除完整数量短语，及删除完整订单号短语。每类 12 条，与原订单同组；只删除语义片段，不插入未验证的特殊 mask token。人工核对剩余文本，更新 gold 中对应缺失字段为 null。保留删除范围、原句和实际变体，以便区分目标信息依赖与一般删除影响。</p>
+<p>记录模型源 revision、执行制品摘要、量化、模板/tokenizer、代码与依赖身份、硬件、dtype、执行分块方式和随机条件。首轮固定完整输入模式；缓存方式差异不混入语义实验。</p>
+<h4>P1：确认行为与测量有效性</h4>
+<ol>
+<li>对全部冻结样例做自由生成，保存未修复的原文、token IDs、停止原因，使用现有严格评估器记录格式、六字段和数量结果。生成能力与工具适配先做短样例预检，不能把 D4 的短生成当成完整抽取能力已经验收。</li>
+<li>另做受控续写：在完全一致的合法 assistant 前缀（例如 <code>{&quot;quantity&quot;:</code>）后，对候选 <code>2</code>、<code>3</code> 及相同结束分隔符计分。前缀是显式实验条件，不是自由生成的原始输出，也不能以它改善格式后的结果替代任务评分。</li>
+<li>主指标预先固定为候选序列条件对数概率差 <code>s = log P(2及分隔符 | 输入,前缀) - log P(3及分隔符 | 输入,前缀)</code>，逐 token 累加并保存分词；若候选恰为单 token，可同时报告对应 logit 差。数量为 2 的版本记 A，数量为 3 的版本记 B，记录 <code>s(A)-s(B)</code>，无论方向是否符合预期都保留。</li>
+<li>选定 3 对探索样例，每个版本做 3 次新进程重复，测量输出和分数波动。对同一输入比较无观察与开启观察，输出 token 应相同；浮点容差依据重复噪声及已有同模式数值标准，在确认组运行前冻结。若出现差异先排查测量路径。</li>
+<li>执行冻结的输入片段消融：自由生成按各自更新的 gold 评估，受控诊断保留同一候选分数 <code>s</code>，另保存 <code>null</code> 续写的条件对数概率和完整分词。删除数量后不预设 <code>2</code>/<code>3</code> 差分的方向，不把正确转为 null 误计为性能退化；删除订单号后期望数量保持。逐例比较目标删除与无关删除，并保留未出现预期依赖的结果。</li>
+</ol>
+<p>若自由生成失败但受控续写有区分，只能研究“给定前缀下的候选偏好”。若受控条件也不区分，仍继续 P2 检查读出，但不做恢复比例或声称已定位内部原因。不得不断改题直到获得漂亮现象。</p>
+<h4>P2：逐层读出与稳健性</h4>
+<p>采集固定 assistant 前缀末端预测位置的 32 层残差输出；做多 token 候选计分时，对每个候选实际续写路径采集相应位置。使用与正式输出相同的最终 RMSNorm（包括权重与 epsilon）及绑定的量化 embedding 输出投影，计算各层候选分数差。不是直接把隐藏向量当词表概率，也不替换正式推理输出。</p>
+<p>必须先核验最后一层残差经过读出后的 logits 与正式输出在冻结容差内一致，且评分 token 位置/因果偏移正确；不通过就标记读出实现未验证，停止解释图形。中间层读出只是借用最终读出器的诊断，未做训练校准。</p>
+<p>保存逐样例轨迹、目标 token 排名、改写与无关变化对照；范数和余弦距离只作辅助。探索组用来确定最多两个候选层区间，冻结区间再看确认组。报告所有层与所有样例，不能只展示选中的峰值。若多 token 读出成本超出预算，预先限定单 token 探索条件并明确覆盖缺口，不暗中更换计分定义。</p>
+<p>初步“稳定现象”的学习实验操作判据：确认组至少 5/6 对具有预注册的同向效果，且这些配对的语义改写保留该方向、目标变化的绝对效果大于对应无关变化及重复噪声上界。逐项给出原始数值和不满足项；这只是小样本筛查阈值，不是统计显著性、行业标准或跨任务泛化结论。没有满足的层区间也是有效结果。</p>
+<h4>P3：有限激活替换与对照</h4>
+<p>本轮计划做一次有限可行性验证；干预仍不是学习规格的额外强制验收条件。先用一个探索配对验证入口、位置对齐、缓存隔离和无操作对照。若不可适配或超出资源限制，保留尝试及错误，标为“干预未完成”，不能写“干预无效”。</p>
+<p>可行后，只在 P2 冻结的最多两个层区间中各选一个边界层；P2 无候选时使用事前约定的零起始层 7、23 作有限探索，不能声称来自有效定位。对每个位置单独运行，将 A 的指定残差向量放入 B 对应位置后继续其余层，并交换方向复测。首轮只研究受控预测位置的残差输出，不替换 GDN recurrent 或 KV 状态，也不将效果解释为 GDN 记忆定位。</p>
+<p>对照至少包括：未干预 A/B、B 激活放回 B 的无操作干预、语义保持改写的供体、无关字段变化的供体。每次新建状态；不同 token 长度须按语义位置对齐，无法对齐的样例如实标为不适用并保留在覆盖统计中。不以零向量消融作为唯一基线。</p>
+<p>主结果报告原始 <code>s(A)</code>、<code>s(B)</code>、<code>s(patched B)</code> 与差值。仅当 <code>s(A)-s(B)</code> 超过冻结的重复噪声阈值时附报恢复比 <code>(s(patched B)-s(B))/(s(A)-s(B))</code>；接近零则记不适用，不除以极小数。保留负恢复和大于 1 的值，不裁剪。观察是否超过无操作噪声和无关供体效果，并在未看过的确认组复核。单点无效可能来自冗余、位置选择或分布外干预，不证明没有内部机制。</p>
+<h4>P4：发布初步报告与持续对照</h4>
+<p>报告按 <a href="../experiments/README.html#report-contract">分方法观察报告约定</a> 组织：每种实际采用的观察方法均有独立 HTML 文件，整体执行过程与综合结论也分别成文件。每一步写明操作、预期、实际观察和判断，不以汇总表或 JSON 附件替代过程。</p>
+<p>初步报告必须有真实执行的 P1/P2 记录或具体失败记录；只有文献和计划不能称作实验报告。P3 单列完成状态。只完成测量可行性、尚未跑完冻结样例时，交付“可行性报告”，不宣布初步专题实验完成。</p>
+<p>报告内容固定为：</p>
+<ol>
+<li>问题、研究范围、样例及模型/工具身份。</li>
+<li>方法与原始来源，操作输入输出以及适配差异。</li>
+<li>实验清单：计划/实际样本数、命令、退出状态、运行时间、峰值资源和失败原因。</li>
+<li>行为与内部结果：逐例数值、完整分母、对照和重复结果；图形只是证据的展示。</li>
+<li>分开写观察事实、解释假设、干预证据及替代解释。</li>
+<li>结论等级、局限和最小后续验证；不把当前基线代替训练前后比较。</li>
+</ol>
+<p>每种方法另附有效性说明：解释的具体标量/表示、基线与分组、数值自检、行为忠实性检查、重复与跨改写稳定性、覆盖及成本。未验证维度写未知，不把完备性、最终层一致或图形清晰作为统一有效性证明。方法之间不一致时先比较解释目标和基线，不用投票确定“真实解释”。</p>
+<p>结论按证据选择，可并列：测量不可用；行为区分不足；读出不稳定；存在可重复相关观察；有限干预支持该位置在指定行为中的作用。综合负结果用“在固定 4B/量化/样例/所选方法范围内，未获得稳定解释证据”。没有内部张量与没有可靠解释是不同结论。</p>
+<p>首轮冻结观察集与方法版本，后续 SFT/LoRA 检查点重复；模型或方法变化须另建基线，保留旧结果和迁移限制。初步报告不等待 D5 完成，也不提前承诺训练前后对照已实现。</p>
+<h3>产物、资源和执行顺序</h3>
+<p>按 P0 → P1 → P2 → P3 → P4 小步推进，每关先验证有限输入再扩展。先估算运行次数和单次成本，不能承诺未经测量的总耗时。初期每个 worker 设超时；只在请求之间作为安全边界停止，退出进程并释放资源。遇到不支持/超时记录失败，不自动扩大负载。</p>
+<p>运行遵循 <a href="../../docs/resource-policy.md">资源规则</a>：计入环境、缓存和暂存，项目不超过 20 GiB、卷保留至少 30 GiB；先核算临时峰值。复用现有制品，不为首轮另下载模型或展开全量 FP32 权重。单 worker 串行执行，只保留指定 token 的残差与小型数值摘要，按需计算词表读出后释放，不常驻全层全位置词表或完整 GDN 状态。</p>
+<p>原始输入、运行清单、逐例 JSON、日志及图表放 <code>runs/interpretability/</code> 下版本化子目录（本机运行目录，不提交 Git）。必要的小型结果与方法观察整理回 HTML 专题，不能仅靠可清理日志支撑结论。正式诊断工具若需新增，沿用 tools 的开发/诊断职责，在实现时补充目录导航；不建立空工具或空测试。</p>
+<p>被动观察、无观察的成本分别测量；带观测运行不充当性能基线。新增只读诊断及干预入口先做确定性契约验证，接入正式调用链后重跑受影响数值检查，保留 D4 基线，不将 Python 参考结果当作 C++ 实验结果。</p>
+
+
+<h2 id="initial-report-v1">首轮观察报告入口</h2><p>首轮观察的完整过程、每步结果和综合结论已分开成文件，统一从<a href="../experiments/interpretability-v1/README.html">报告目录</a>阅读。本专题只维护方法概念、调研与实验设计。</p><p>本轮结论：存在有限的候选可读出与末层输出干预证据，但第10层探索现象未获确认，尚无稳健的中间层机制定位。结论依据与限制见<a href="../experiments/interpretability-v1/conclusions.html">综合结论</a>。</p><table><thead><tr><th>阅读顺序</th><th>记录</th></tr></thead><tbody><tr><td>1</td><td><a href="../experiments/interpretability-v1/process.html">整体执行过程：冻结、预检、探索、重复、确认、干预</a></td></tr><tr><td>2</td><td><a href="../experiments/interpretability-v1/behavior-contrasts.html">行为对照：完整输入输出及候选计分</a></td></tr><tr><td>3</td><td><a href="../experiments/interpretability-v1/input-ablation.html">输入消融：删除范围与逐例变化</a></td></tr><tr><td>4</td><td><a href="../experiments/interpretability-v1/logit-lens.html">逐层读出：全层轨迹、选层和确认</a></td></tr><tr><td>5</td><td><a href="../experiments/interpretability-v1/activation-patching.html">激活替换：全部对照及前后分数</a></td></tr><tr><td>6</td><td><a href="../experiments/interpretability-v1/conclusions.html">综合结论与证据边界</a></td></tr></tbody></table><p id="v1-identity"><a href="../experiments/interpretability-v1/process.html#conditions">运行条件与身份 → 独立记录</a></p><p id="v1-validity"><a href="../experiments/interpretability-v1/process.html#gate">测量有效性检查 → 独立记录</a></p><p id="v1-behavior"><a href="../experiments/interpretability-v1/behavior-contrasts.html">行为观察过程 → 独立记录</a></p><p id="v1-lens"><a href="../experiments/interpretability-v1/logit-lens.html">逐层读出过程 → 独立记录</a></p><p id="v1-patching"><a href="../experiments/interpretability-v1/activation-patching.html">激活替换过程 → 独立记录</a></p><p id="v1-cost"><a href="../experiments/interpretability-v1/process.html#cost">成本与边界 → 独立记录</a></p>
+<h2 id="review">复习问题</h2>
+<ul><li>为什么最后一层读出自检通过，仍不能证明中间层读出可靠？</li><li>如果候选偏好明显但自由生成 JSON 错误，分别能得出什么结论？</li><li>如果原始输入与对照输入几乎没有分数差，为什么恢复率不可靠？</li><li>一次替换有效、无关供体也有效时，还缺什么证据？</li></ul>
+
+</main></body></html>

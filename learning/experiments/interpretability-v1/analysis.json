@@ -1,0 +1,6603 @@
+{
+  "completed": 84,
+  "planned": 84,
+  "pairs": [
+    {
+      "group": "g01",
+      "split": "explore",
+      "score_A": 7.0822133187931104,
+      "score_B": -8.273439065598005,
+      "effect": 15.355652384391115,
+      "paraphrase_effect": 16.63736485956024,
+      "nuisance": 0.24709207606941241,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": 0.008163093803183585,
+          "paraphrase_effect": 0.022169976517616874,
+          "nuisance": 0.013888362188541947,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.10549919897115956,
+          "paraphrase_effect": -0.10391274747666124,
+          "nuisance": 0.00077755917674871,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.12716551687355526,
+          "paraphrase_effect": -0.10137740026308606,
+          "nuisance": 0.04200603401076641,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.4277968568065589,
+          "paraphrase_effect": -0.6001505297330993,
+          "nuisance": 0.011905531319847285,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.6542510924663851,
+          "paraphrase_effect": -0.8311327536157656,
+          "nuisance": 0.11195074488274415,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.9096263437775072,
+          "paraphrase_effect": -1.324561990403943,
+          "nuisance": 0.0630111805051854,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": 0.5526183788622809,
+          "paraphrase_effect": -0.12220224637935928,
+          "nuisance": 0.05901476597608735,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -0.8194309961514747,
+          "paraphrase_effect": 0.2574861811812248,
+          "nuisance": 0.06591379563161937,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -0.8029009211749738,
+          "paraphrase_effect": -1.2099299594440112,
+          "nuisance": 0.019096197627355593,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": 0.9851864154497534,
+          "paraphrase_effect": -0.9093346249377383,
+          "nuisance": 0.06899771806162036,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": -0.27617413702389726,
+          "paraphrase_effect": -0.2751321630629029,
+          "nuisance": 0.03496969394365124,
+          "stable": false
+        },
+        {
+          "layer": 11,
+          "effect": -1.7482413974804842,
+          "paraphrase_effect": -1.4237083806401571,
+          "nuisance": 0.18247214668116385,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": -2.252402882410866,
+          "paraphrase_effect": -0.30638288087402543,
+          "nuisance": 0.0553751388563235,
+          "stable": false
+        },
+        {
+          "layer": 13,
+          "effect": 0.774292927227588,
+          "paraphrase_effect": 1.8442226990229784,
+          "nuisance": 0.08340728571153733,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": -0.9276324525790756,
+          "paraphrase_effect": 0.08470358650700405,
+          "nuisance": 0.09356261302701085,
+          "stable": false
+        },
+        {
+          "layer": 15,
+          "effect": 6.828099287682843,
+          "paraphrase_effect": 6.246319393902308,
+          "nuisance": 0.028594688602488816,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": -1.6255699775349797,
+          "paraphrase_effect": 1.8378193856055418,
+          "nuisance": 0.06884372957938112,
+          "stable": false
+        },
+        {
+          "layer": 17,
+          "effect": -0.2843014825517116,
+          "paraphrase_effect": 1.7286008829369237,
+          "nuisance": 0.28926426334156474,
+          "stable": false
+        },
+        {
+          "layer": 18,
+          "effect": 0.9247070868548342,
+          "paraphrase_effect": -0.052566594287998925,
+          "nuisance": 0.17612882272148767,
+          "stable": false
+        },
+        {
+          "layer": 19,
+          "effect": 6.295299332465262,
+          "paraphrase_effect": 5.032621656435847,
+          "nuisance": 0.010562891748250536,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 4.212355229671946,
+          "paraphrase_effect": 3.730798883258334,
+          "nuisance": 0.08943360913596976,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 5.8855499576996095,
+          "paraphrase_effect": 5.869300001988027,
+          "nuisance": 0.04195950383113356,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 4.7014206231623845,
+          "paraphrase_effect": 6.543567083397978,
+          "nuisance": 0.23374532707628504,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 19.55065483850342,
+          "paraphrase_effect": 16.222840321018197,
+          "nuisance": 0.29720932419484214,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 21.56276860430116,
+          "paraphrase_effect": 16.98213194405829,
+          "nuisance": 0.10714723407711091,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 20.421497706092552,
+          "paraphrase_effect": 18.833473103184346,
+          "nuisance": 0.005510178717431202,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 20.331453132806846,
+          "paraphrase_effect": 20.38406282932748,
+          "nuisance": 0.06633362951879285,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 20.215146344834373,
+          "paraphrase_effect": 22.986230974985187,
+          "nuisance": 0.09973569883061728,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 17.329274454487184,
+          "paraphrase_effect": 20.2549515605106,
+          "nuisance": 0.2520626090250424,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 17.488241003916862,
+          "paraphrase_effect": 24.218636670302487,
+          "nuisance": 0.22798777394208258,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 23.38819155607302,
+          "paraphrase_effect": 25.979334976363493,
+          "nuisance": 0.09949726003856796,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 15.355652384391115,
+          "paraphrase_effect": 16.63736485956024,
+          "nuisance": 0.24709207606941241,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g02",
+      "split": "explore",
+      "score_A": 7.854714840798299,
+      "score_B": -7.19636495074461,
+      "effect": 15.051079791542909,
+      "paraphrase_effect": 13.238680790381428,
+      "nuisance": 0.15890744000518087,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.027639291109920805,
+          "paraphrase_effect": -0.020843597931559543,
+          "nuisance": 0.014844985061770899,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.24590514324965618,
+          "paraphrase_effect": -0.05132700680420399,
+          "nuisance": 0.018931084179779845,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.16449920344297198,
+          "paraphrase_effect": -0.09305994700744691,
+          "nuisance": 0.019563642754105715,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.6453886677196792,
+          "paraphrase_effect": -0.360447063326486,
+          "nuisance": 0.01131004706777361,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.1132912054423727,
+          "paraphrase_effect": 0.025393985559471588,
+          "nuisance": 0.1677767380291897,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.9134530954401505,
+          "paraphrase_effect": -1.4100678716925188,
+          "nuisance": 0.025806675379072885,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": 1.0450973824592467,
+          "paraphrase_effect": -0.7132532098830815,
+          "nuisance": 0.029818298239995045,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": 0.3896049218452582,
+          "paraphrase_effect": 0.1590421104188806,
+          "nuisance": 0.028621613805182022,
+          "stable": true
+        },
+        {
+          "layer": 8,
+          "effect": 0.29038628833470526,
+          "paraphrase_effect": -0.6745719168299082,
+          "nuisance": 0.03905488704989324,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": 1.3466338273374205,
+          "paraphrase_effect": -0.22658395194728698,
+          "nuisance": 0.033341181634753525,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": 0.8865134525865059,
+          "paraphrase_effect": 0.2850487563032651,
+          "nuisance": 0.08291117511612356,
+          "stable": true
+        },
+        {
+          "layer": 11,
+          "effect": -0.24756250211273567,
+          "paraphrase_effect": 1.085183506794671,
+          "nuisance": 0.10780969627153425,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": -0.9638938074443679,
+          "paraphrase_effect": 2.0023078592047767,
+          "nuisance": 0.0832192468051467,
+          "stable": false
+        },
+        {
+          "layer": 13,
+          "effect": 0.5533941266727282,
+          "paraphrase_effect": 4.161641644123431,
+          "nuisance": 0.2667136937546353,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": 0.7643887915441709,
+          "paraphrase_effect": 2.036786852752922,
+          "nuisance": 0.27282223174199416,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 7.262876974898667,
+          "paraphrase_effect": 3.232490697944982,
+          "nuisance": 0.3204841453630678,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 0.40567955909549624,
+          "paraphrase_effect": -1.7784972701565387,
+          "nuisance": 0.25962504136709086,
+          "stable": false
+        },
+        {
+          "layer": 17,
+          "effect": 1.3510808713101987,
+          "paraphrase_effect": -1.4767189460592078,
+          "nuisance": 0.36921755090612507,
+          "stable": false
+        },
+        {
+          "layer": 18,
+          "effect": -0.7689474173607671,
+          "paraphrase_effect": -0.7971655320329099,
+          "nuisance": 0.07668572959159903,
+          "stable": false
+        },
+        {
+          "layer": 19,
+          "effect": 2.9125820312252237,
+          "paraphrase_effect": 4.7333676751193146,
+          "nuisance": 0.06969254863332353,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 1.1006723411997577,
+          "paraphrase_effect": 3.67534977827345,
+          "nuisance": 0.194795287107695,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 3.2072031401650065,
+          "paraphrase_effect": 6.343940503980068,
+          "nuisance": 0.1601682045966939,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 3.762776169926994,
+          "paraphrase_effect": 6.52968241038381,
+          "nuisance": 0.0867660190620505,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 12.27476201102801,
+          "paraphrase_effect": 13.778125892206056,
+          "nuisance": 0.046113319546002174,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 14.655483845216356,
+          "paraphrase_effect": 15.142368849296965,
+          "nuisance": 0.13206311551066463,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 15.597777730401631,
+          "paraphrase_effect": 17.222907623576816,
+          "nuisance": 0.16125307369919284,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 16.410559525412133,
+          "paraphrase_effect": 17.910062586228065,
+          "nuisance": 0.148420089834012,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 16.86660509404527,
+          "paraphrase_effect": 17.86106375688358,
+          "nuisance": 0.191695599359754,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 14.73803678983726,
+          "paraphrase_effect": 16.55683451600565,
+          "nuisance": 0.1861955099155459,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 16.790907171951833,
+          "paraphrase_effect": 20.840868675598454,
+          "nuisance": 0.1067890180506339,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 23.4059135422863,
+          "paraphrase_effect": 23.9546971667764,
+          "nuisance": 0.02259568069972495,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 15.051079791542909,
+          "paraphrase_effect": 13.238680790381428,
+          "nuisance": 0.15890744000518087,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g03",
+      "split": "confirm",
+      "score_A": 7.865791121454841,
+      "score_B": -6.5903579513255615,
+      "effect": 14.456149072780402,
+      "paraphrase_effect": 17.711363229431246,
+      "nuisance": 0.1708666452211567,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": 0.009003308429075929,
+          "paraphrase_effect": -0.011103301607406024,
+          "nuisance": 0.004533880802064516,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.053288095657016754,
+          "paraphrase_effect": -0.059004804832383684,
+          "nuisance": 0.01837177850052818,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.08416797035530976,
+          "paraphrase_effect": -0.08461968281999788,
+          "nuisance": 0.040871270498548995,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.5584715656735746,
+          "paraphrase_effect": -0.6519202492862206,
+          "nuisance": 0.016316252249275465,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.35954598547158767,
+          "paraphrase_effect": -0.42212746566326587,
+          "nuisance": 0.04431149797150269,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.9770231201557174,
+          "paraphrase_effect": -0.9328541856234729,
+          "nuisance": 0.013323418623741645,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": -0.31297293020301353,
+          "paraphrase_effect": 0.3895675838594066,
+          "nuisance": 0.032794015803698784,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -1.1491528741856847,
+          "paraphrase_effect": -0.9482481965462775,
+          "nuisance": 0.08242400060389343,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -0.5070080056180828,
+          "paraphrase_effect": -0.4251868773434957,
+          "nuisance": 0.004511248415397517,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": -0.9573032594142639,
+          "paraphrase_effect": 0.4825744191500334,
+          "nuisance": 0.0639103510498451,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": 0.29915639964448104,
+          "paraphrase_effect": 0.7448511218101395,
+          "nuisance": 0.023013344446532358,
+          "stable": true
+        },
+        {
+          "layer": 11,
+          "effect": 0.08519499519824691,
+          "paraphrase_effect": 1.5689061762021907,
+          "nuisance": 0.09383338301928035,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": 1.1065413428670468,
+          "paraphrase_effect": 0.6585703048800937,
+          "nuisance": 0.014497444901707013,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 3.459693396663777,
+          "paraphrase_effect": 1.4979831126312355,
+          "nuisance": 0.02257204848347527,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": 0.9266898324989583,
+          "paraphrase_effect": 1.1833924337244852,
+          "nuisance": 0.030461203471073617,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 3.737851850512161,
+          "paraphrase_effect": 7.765311432813892,
+          "nuisance": 0.11182505120245523,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 1.0432400653501865,
+          "paraphrase_effect": 1.8836316114842013,
+          "nuisance": 0.12766168258409394,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 1.2364145863154334,
+          "paraphrase_effect": 1.9981609685373378,
+          "nuisance": 0.16671185735082616,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 1.516591285866241,
+          "paraphrase_effect": 2.7699666838596926,
+          "nuisance": 0.03176544798389358,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 6.5111145241544754,
+          "paraphrase_effect": 9.741033512930606,
+          "nuisance": 0.03315325817636605,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 5.325775196523338,
+          "paraphrase_effect": 6.789273730045533,
+          "nuisance": 0.21358810250238847,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 7.690467107461423,
+          "paraphrase_effect": 7.706993766948397,
+          "nuisance": 0.15943262248175927,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 7.947557388220069,
+          "paraphrase_effect": 5.8206864623926755,
+          "nuisance": 0.1897639276272045,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 19.80545073958534,
+          "paraphrase_effect": 18.524281568535883,
+          "nuisance": 0.09362793714670659,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 20.817976639815026,
+          "paraphrase_effect": 21.234459241423902,
+          "nuisance": 0.14642395007336262,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 21.079779009255432,
+          "paraphrase_effect": 21.56416526880411,
+          "nuisance": 0.1255802066647771,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 23.09099875512666,
+          "paraphrase_effect": 22.965402524923725,
+          "nuisance": 0.14687309464900444,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 22.355763593426232,
+          "paraphrase_effect": 23.357854546421684,
+          "nuisance": 0.00482271171427584,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 19.65012239744363,
+          "paraphrase_effect": 21.091084443741455,
+          "nuisance": 0.12373961529904065,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 25.285280791356534,
+          "paraphrase_effect": 21.251551599295226,
+          "nuisance": 0.34121197394268066,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 26.581113166240005,
+          "paraphrase_effect": 25.867507446354672,
+          "nuisance": 0.18547365137590788,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 14.456149072780402,
+          "paraphrase_effect": 17.711363229431246,
+          "nuisance": 0.1708666452211567,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g04",
+      "split": "confirm",
+      "score_A": 8.256569417263641,
+      "score_B": -8.128101620150224,
+      "effect": 16.384671037413867,
+      "paraphrase_effect": 15.545268444276761,
+      "nuisance": 0.181430189900734,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": 0.03379707400390686,
+          "paraphrase_effect": -0.025826972187264374,
+          "nuisance": 0.01142981532319709,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.07008598608079986,
+          "paraphrase_effect": -0.07874360241358325,
+          "nuisance": 0.01852898165257777,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.046191584192968094,
+          "paraphrase_effect": -0.08818272315619602,
+          "nuisance": 0.027177108377223647,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.3485094523983676,
+          "paraphrase_effect": -0.22734468716979706,
+          "nuisance": 0.02781643375378806,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.3744785138527824,
+          "paraphrase_effect": -0.6356616820081555,
+          "nuisance": 0.06579121875813598,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -1.359363963661039,
+          "paraphrase_effect": -1.5232912950069988,
+          "nuisance": 0.09689677773318195,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": -0.4129392832290897,
+          "paraphrase_effect": -0.141061963638208,
+          "nuisance": 0.018140213459808763,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -0.31129428084839006,
+          "paraphrase_effect": -0.7781379075436732,
+          "nuisance": 0.14558670255502193,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -0.6276952165034544,
+          "paraphrase_effect": -0.5990709638664242,
+          "nuisance": 0.09619027690255777,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": 0.3813478248480422,
+          "paraphrase_effect": 0.2872814633867584,
+          "nuisance": 0.11704938922316188,
+          "stable": true
+        },
+        {
+          "layer": 10,
+          "effect": 1.0003190538367335,
+          "paraphrase_effect": -0.2355812933287993,
+          "nuisance": 0.06801799005999953,
+          "stable": false
+        },
+        {
+          "layer": 11,
+          "effect": 2.636646845546206,
+          "paraphrase_effect": -0.1411866716450021,
+          "nuisance": 0.044775941619970894,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": 2.7903716260579223,
+          "paraphrase_effect": 0.6183476589437262,
+          "nuisance": 0.06596795558330726,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 3.3429392984983544,
+          "paraphrase_effect": 1.6818264655872532,
+          "nuisance": 0.037113577110908125,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": 2.270470469050185,
+          "paraphrase_effect": 0.8172907680985588,
+          "nuisance": 0.042129058898815686,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 5.4641130159817415,
+          "paraphrase_effect": 5.179439929499409,
+          "nuisance": 0.04994302676398732,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 3.220721525980064,
+          "paraphrase_effect": -1.3467766743753344,
+          "nuisance": 0.04674442642312471,
+          "stable": false
+        },
+        {
+          "layer": 17,
+          "effect": 3.5465093585255296,
+          "paraphrase_effect": -1.8651235669890234,
+          "nuisance": 0.012434387186530671,
+          "stable": false
+        },
+        {
+          "layer": 18,
+          "effect": 2.215903146534682,
+          "paraphrase_effect": -0.46976306859950867,
+          "nuisance": 0.06316935250660194,
+          "stable": false
+        },
+        {
+          "layer": 19,
+          "effect": 6.559199598457312,
+          "paraphrase_effect": 4.632316470113231,
+          "nuisance": 0.2971410085985795,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 4.63632678549034,
+          "paraphrase_effect": 2.0356229348440955,
+          "nuisance": 0.4238693403485527,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 5.593140246237059,
+          "paraphrase_effect": 3.821908830633589,
+          "nuisance": 0.20075993433499661,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 5.37670095986218,
+          "paraphrase_effect": 4.342149736292022,
+          "nuisance": 0.13531517807228255,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 16.731000587763212,
+          "paraphrase_effect": 17.51765164766323,
+          "nuisance": 0.09587406212009597,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 18.83825344095205,
+          "paraphrase_effect": 19.93459243765514,
+          "nuisance": 0.02375978635415521,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 19.29715097614359,
+          "paraphrase_effect": 20.205069284881574,
+          "nuisance": 0.08749901884124434,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 20.568644580695455,
+          "paraphrase_effect": 20.35044929199921,
+          "nuisance": 0.12940745856418268,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 24.336983844225948,
+          "paraphrase_effect": 21.357114712529494,
+          "nuisance": 0.0679277840430661,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 21.049149976662594,
+          "paraphrase_effect": 17.342675465817962,
+          "nuisance": 0.02193955460252539,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 22.987163097493987,
+          "paraphrase_effect": 19.834349713566883,
+          "nuisance": 0.20088615385510522,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 25.45874427844948,
+          "paraphrase_effect": 23.484384601169694,
+          "nuisance": 0.04976405671467887,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 16.384671037413867,
+          "paraphrase_effect": 15.545268444276761,
+          "nuisance": 0.181430189900734,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g05",
+      "split": "explore",
+      "score_A": 6.324423451073228,
+      "score_B": -9.145808021113961,
+      "effect": 15.470231472187189,
+      "paraphrase_effect": 12.017525799284803,
+      "nuisance": 0.5125222610130491,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.05867623409789857,
+          "paraphrase_effect": 0.07193013044872032,
+          "nuisance": 0.010537239743779736,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.014625253645929703,
+          "paraphrase_effect": 0.0949790152101393,
+          "nuisance": 0.0335076902913336,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": 0.04885319774721353,
+          "paraphrase_effect": 0.13854456338450483,
+          "nuisance": 0.03433371259879081,
+          "stable": true
+        },
+        {
+          "layer": 3,
+          "effect": -0.08093262874491103,
+          "paraphrase_effect": -0.03864948712745431,
+          "nuisance": 0.03358806112829882,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": 0.048877295706997614,
+          "paraphrase_effect": 0.011219362358534823,
+          "nuisance": 0.06286474184587476,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.22809674173013406,
+          "paraphrase_effect": -0.18981390154323208,
+          "nuisance": 0.0582019845858035,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": 0.12034896637762671,
+          "paraphrase_effect": 0.19098309659333879,
+          "nuisance": 0.017105235652177697,
+          "stable": true
+        },
+        {
+          "layer": 7,
+          "effect": -0.4273334343210209,
+          "paraphrase_effect": -0.33307991646336177,
+          "nuisance": 0.05278232921757464,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": 0.5087760748748451,
+          "paraphrase_effect": 0.1365381532539871,
+          "nuisance": 0.06809155131928435,
+          "stable": true
+        },
+        {
+          "layer": 9,
+          "effect": 0.7804573993826764,
+          "paraphrase_effect": -0.03672761691771953,
+          "nuisance": 0.055725420957639216,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": 1.1715941711233846,
+          "paraphrase_effect": 0.3545049687198585,
+          "nuisance": 0.09815661285337995,
+          "stable": true
+        },
+        {
+          "layer": 11,
+          "effect": 0.6193956321633074,
+          "paraphrase_effect": 0.5139577530054282,
+          "nuisance": 0.16967038880460805,
+          "stable": true
+        },
+        {
+          "layer": 12,
+          "effect": 1.1349010247993654,
+          "paraphrase_effect": 0.9318386434208534,
+          "nuisance": 0.22084470671094536,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 3.32459504237589,
+          "paraphrase_effect": 2.031957785279168,
+          "nuisance": 0.28893135515220436,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": 2.7135131095264455,
+          "paraphrase_effect": 2.824657503168389,
+          "nuisance": 0.11073287941997734,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 5.00536702580175,
+          "paraphrase_effect": 4.392834052393518,
+          "nuisance": 0.45401559640264466,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 4.901124809528309,
+          "paraphrase_effect": 3.6505739593417807,
+          "nuisance": 0.24270935616553047,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 3.9161004580751886,
+          "paraphrase_effect": 4.586346702575341,
+          "nuisance": 0.05893364846207305,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 3.6124032531761223,
+          "paraphrase_effect": 4.6156478195837,
+          "nuisance": 0.12734490800497866,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 8.133814987526002,
+          "paraphrase_effect": 7.384251455754519,
+          "nuisance": 0.1343318256757442,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 5.997637641768584,
+          "paraphrase_effect": 7.778206050470171,
+          "nuisance": 0.4589735605415406,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 7.85081289541824,
+          "paraphrase_effect": 8.103177417599746,
+          "nuisance": 0.233297745810237,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 8.62884531722802,
+          "paraphrase_effect": 7.938999331788732,
+          "nuisance": 0.0565417862984674,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 18.545508249727323,
+          "paraphrase_effect": 13.162270239912413,
+          "nuisance": 0.21447062002745199,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 20.234985830458484,
+          "paraphrase_effect": 13.785212979275206,
+          "nuisance": 0.11224855561452607,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 20.636505926647008,
+          "paraphrase_effect": 15.69584873500549,
+          "nuisance": 0.01121024088182665,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 22.576489309661888,
+          "paraphrase_effect": 15.712920074615493,
+          "nuisance": 0.017480459052659825,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 22.169312855761532,
+          "paraphrase_effect": 16.3173012514573,
+          "nuisance": 0.4381697822673871,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 20.83092465839918,
+          "paraphrase_effect": 14.348283192907985,
+          "nuisance": 0.3153909416331011,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 23.118743789115687,
+          "paraphrase_effect": 17.2347135405319,
+          "nuisance": 0.07285294729608083,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 25.914870907284115,
+          "paraphrase_effect": 19.920265840004202,
+          "nuisance": 0.2704798584646948,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 15.470231472187189,
+          "paraphrase_effect": 12.017525799284803,
+          "nuisance": 0.5125222610130491,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g06",
+      "split": "explore",
+      "score_A": 8.36873030585608,
+      "score_B": -8.6256507605066,
+      "effect": 16.994381066362678,
+      "paraphrase_effect": 15.794669111282914,
+      "nuisance": 0.1178533094738814,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.03210173373139824,
+          "paraphrase_effect": -0.024098656557026032,
+          "nuisance": 0.0033217619202012827,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.056869990062768494,
+          "paraphrase_effect": -0.11821698938558889,
+          "nuisance": 0.01588039010553466,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.0025869411656795904,
+          "paraphrase_effect": -0.12968727514693512,
+          "nuisance": 0.010934819255624006,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.09220812281961344,
+          "paraphrase_effect": -0.19549818225488025,
+          "nuisance": 0.0857208035328938,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.025549591413998485,
+          "paraphrase_effect": -0.26108734028407454,
+          "nuisance": 0.042020468157506485,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.0860775161378875,
+          "paraphrase_effect": -0.6625713409574061,
+          "nuisance": 0.03495747674523031,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": 0.3216511467819565,
+          "paraphrase_effect": -0.6032732380154826,
+          "nuisance": 0.09212571686952131,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -1.325162572651383,
+          "paraphrase_effect": -1.0780640705795115,
+          "nuisance": 0.006652203578696003,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -0.034714772397542504,
+          "paraphrase_effect": 0.17525385804000848,
+          "nuisance": 0.0808431378423613,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": 0.13074223481221026,
+          "paraphrase_effect": 0.003048910372037028,
+          "nuisance": 0.013007585504293928,
+          "stable": true
+        },
+        {
+          "layer": 10,
+          "effect": 0.16580999579451472,
+          "paraphrase_effect": 0.05365848287297581,
+          "nuisance": 0.03249900090423807,
+          "stable": true
+        },
+        {
+          "layer": 11,
+          "effect": -0.3765016388993381,
+          "paraphrase_effect": 0.6477157451532811,
+          "nuisance": 0.018807639808169796,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": 0.03356725057628296,
+          "paraphrase_effect": 1.933621644730021,
+          "nuisance": 0.10369940077962525,
+          "stable": false
+        },
+        {
+          "layer": 13,
+          "effect": 1.1070323109478508,
+          "paraphrase_effect": 3.843718741721105,
+          "nuisance": 0.19415670512009342,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": -0.18632680436641635,
+          "paraphrase_effect": 3.017283063025591,
+          "nuisance": 0.1604810836960091,
+          "stable": false
+        },
+        {
+          "layer": 15,
+          "effect": 5.933581024114357,
+          "paraphrase_effect": 3.4770952579533656,
+          "nuisance": 0.14635289316148103,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 1.2019585501105894,
+          "paraphrase_effect": 2.6870032548265392,
+          "nuisance": 0.21079278040139826,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 1.8645342875020923,
+          "paraphrase_effect": 0.8613300296028932,
+          "nuisance": 0.046666571678571245,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 3.754505467672427,
+          "paraphrase_effect": 1.1253342877807135,
+          "nuisance": 0.12437525172544994,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 8.605245101659133,
+          "paraphrase_effect": 8.057361663630132,
+          "nuisance": 0.17576537253933822,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 6.036985938164438,
+          "paraphrase_effect": 6.3021045991402005,
+          "nuisance": 0.016744562980381517,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 7.189896305030793,
+          "paraphrase_effect": 6.804539838196558,
+          "nuisance": 0.019293478571174916,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 6.979766843678544,
+          "paraphrase_effect": 6.006028173243873,
+          "nuisance": 0.051877649116843116,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 18.906029888567108,
+          "paraphrase_effect": 18.490444517929316,
+          "nuisance": 0.099702530880041,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 20.195286612140663,
+          "paraphrase_effect": 19.71709707714007,
+          "nuisance": 0.05219106026032527,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 21.119001196373368,
+          "paraphrase_effect": 19.92228586615344,
+          "nuisance": 0.06444571814255085,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 22.554096066833548,
+          "paraphrase_effect": 21.387977828696556,
+          "nuisance": 0.14400066637784903,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 23.32110971583682,
+          "paraphrase_effect": 21.564878612016802,
+          "nuisance": 0.04108317586550392,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 20.28821728554055,
+          "paraphrase_effect": 21.257777211773554,
+          "nuisance": 0.13230814838770044,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 23.23538404331374,
+          "paraphrase_effect": 25.41984032461639,
+          "nuisance": 0.08716021185979628,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 25.374974030609494,
+          "paraphrase_effect": 27.513742757200944,
+          "nuisance": 0.018821979639973563,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 16.994381066362678,
+          "paraphrase_effect": 15.794669111282914,
+          "nuisance": 0.1178533094738814,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g07",
+      "split": "confirm",
+      "score_A": 8.617427357448342,
+      "score_B": -8.327791771189766,
+      "effect": 16.945219128638108,
+      "paraphrase_effect": 17.25537079840212,
+      "nuisance": 0.13448431536645344,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.11184602207361394,
+          "paraphrase_effect": 0.007480179976511181,
+          "nuisance": 0.022392610659991874,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": 0.018033445681520988,
+          "paraphrase_effect": -0.081160207103526,
+          "nuisance": 0.0646474282994074,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.11747001356371634,
+          "paraphrase_effect": -0.02907307076754151,
+          "nuisance": 0.031290111152785016,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.20983751643751347,
+          "paraphrase_effect": -0.039670299395758946,
+          "nuisance": 0.03048694153461895,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.10301596805387092,
+          "paraphrase_effect": 0.11041754927402181,
+          "nuisance": 0.007354851478957869,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.4784612757223883,
+          "paraphrase_effect": 0.011836217497776857,
+          "nuisance": 0.013780687213696297,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": -0.035259104230387806,
+          "paraphrase_effect": 0.2995324556645542,
+          "nuisance": 0.07016316611068873,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -1.8855545888286365,
+          "paraphrase_effect": -0.9773683455212492,
+          "nuisance": 0.1829351819353633,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -0.5970042455668327,
+          "paraphrase_effect": 0.5882478891072793,
+          "nuisance": 0.07597631423730533,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": -0.08257217994783161,
+          "paraphrase_effect": 0.24326673418523015,
+          "nuisance": 0.07745439661031028,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": -0.8407935427702817,
+          "paraphrase_effect": 0.6964120058025607,
+          "nuisance": 0.020452914994773863,
+          "stable": false
+        },
+        {
+          "layer": 11,
+          "effect": -0.26813328791721247,
+          "paraphrase_effect": 1.0478314536045303,
+          "nuisance": 0.009671070310073304,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": 0.8144314853295498,
+          "paraphrase_effect": 2.39125924536496,
+          "nuisance": 0.013793159769949881,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 1.8409593456234887,
+          "paraphrase_effect": 4.1783588454612115,
+          "nuisance": 0.03138445714438376,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": -0.5569673863270097,
+          "paraphrase_effect": 2.7595805273391534,
+          "nuisance": 0.021047314961236907,
+          "stable": false
+        },
+        {
+          "layer": 15,
+          "effect": 4.782723138880286,
+          "paraphrase_effect": 5.433408814762387,
+          "nuisance": 0.024826788605807337,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 2.1634228562782525,
+          "paraphrase_effect": 2.303648341739123,
+          "nuisance": 0.15258662947364598,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 2.449102044553669,
+          "paraphrase_effect": 2.622724216995767,
+          "nuisance": 0.26103958022952867,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 0.8828070648169053,
+          "paraphrase_effect": 3.671473906512439,
+          "nuisance": 0.29782466368115124,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 6.502179433536011,
+          "paraphrase_effect": 11.122209452670194,
+          "nuisance": 0.5100787358986842,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 4.576133474180374,
+          "paraphrase_effect": 8.790192599006541,
+          "nuisance": 0.340891268970136,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 4.94851200150638,
+          "paraphrase_effect": 9.375385801713701,
+          "nuisance": 0.1797856511056395,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 4.62744941008679,
+          "paraphrase_effect": 7.870749852539863,
+          "nuisance": 0.09234662532529825,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 16.134417714848595,
+          "paraphrase_effect": 17.3056744065998,
+          "nuisance": 0.26930942356364085,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 17.458102271005057,
+          "paraphrase_effect": 18.646653174374762,
+          "nuisance": 0.3740168142803064,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 18.60787929940576,
+          "paraphrase_effect": 19.23026141069775,
+          "nuisance": 0.2867720086330632,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 20.451014471083216,
+          "paraphrase_effect": 21.722264379128802,
+          "nuisance": 0.24923642119524025,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 21.266015414930884,
+          "paraphrase_effect": 23.024842807989177,
+          "nuisance": 0.20593022615942225,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 19.80965869368508,
+          "paraphrase_effect": 21.87941675284825,
+          "nuisance": 0.058483917224339876,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 23.415288770426237,
+          "paraphrase_effect": 23.537141362517566,
+          "nuisance": 0.20094553777816415,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 26.387607180166896,
+          "paraphrase_effect": 27.240151986622713,
+          "nuisance": 0.10584612851599928,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 16.945219128638108,
+          "paraphrase_effect": 17.25537079840212,
+          "nuisance": 0.13448431536645344,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g08",
+      "split": "confirm",
+      "score_A": 6.175375852139378,
+      "score_B": -8.51875543957874,
+      "effect": 14.694131291718119,
+      "paraphrase_effect": 14.58110297294482,
+      "nuisance": 0.1305668616267992,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.2577442810017203,
+          "paraphrase_effect": -0.05313044952876922,
+          "nuisance": 0.07232972330031728,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.1221020628766123,
+          "paraphrase_effect": -0.07195336331158764,
+          "nuisance": 0.031433845744162525,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.09728067162325615,
+          "paraphrase_effect": 0.00701649253235459,
+          "nuisance": 0.02195035402110257,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.015225273213811619,
+          "paraphrase_effect": 0.08914682411932162,
+          "nuisance": 0.025772696659171146,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.05518778230091215,
+          "paraphrase_effect": 0.06254082927627991,
+          "nuisance": 0.03575046434226081,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.19385171123951395,
+          "paraphrase_effect": -0.40219809530897876,
+          "nuisance": 0.035255805312214505,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": 0.22948382178706694,
+          "paraphrase_effect": 0.19322444128934535,
+          "nuisance": 0.025685631259221964,
+          "stable": true
+        },
+        {
+          "layer": 7,
+          "effect": -0.4944765090745591,
+          "paraphrase_effect": -0.5767531963359076,
+          "nuisance": 0.09129915706019531,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": 0.2822293424056994,
+          "paraphrase_effect": 0.10856028799047834,
+          "nuisance": 0.03954007514259317,
+          "stable": true
+        },
+        {
+          "layer": 9,
+          "effect": 0.7685774827210281,
+          "paraphrase_effect": 0.33707873186918036,
+          "nuisance": 0.022052889628731975,
+          "stable": true
+        },
+        {
+          "layer": 10,
+          "effect": 0.9775726603389003,
+          "paraphrase_effect": 0.5817591037301604,
+          "nuisance": 0.05937170812006087,
+          "stable": true
+        },
+        {
+          "layer": 11,
+          "effect": 0.8075979043134254,
+          "paraphrase_effect": 0.8358801214128313,
+          "nuisance": 0.08852012507677642,
+          "stable": true
+        },
+        {
+          "layer": 12,
+          "effect": 1.4342840604930593,
+          "paraphrase_effect": 1.3579320086057933,
+          "nuisance": 0.21577865831274678,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 2.6417045008974114,
+          "paraphrase_effect": 1.2522859832945699,
+          "nuisance": 0.047863556314009514,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": 3.369043013525843,
+          "paraphrase_effect": 1.0069876538087605,
+          "nuisance": 0.3843581850886366,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 5.217278328510506,
+          "paraphrase_effect": 3.6125007715240045,
+          "nuisance": 0.37721446133882,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 2.981563445137052,
+          "paraphrase_effect": 2.7316108963206,
+          "nuisance": 0.2445645663855025,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 5.003336887382389,
+          "paraphrase_effect": 2.967900318588068,
+          "nuisance": 0.006753694203354144,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 4.027045691622735,
+          "paraphrase_effect": 3.241396955334089,
+          "nuisance": 0.014939114751591376,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 9.038479254039405,
+          "paraphrase_effect": 8.872717015699148,
+          "nuisance": 0.10210753457689492,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 8.378343076552177,
+          "paraphrase_effect": 6.457346106459891,
+          "nuisance": 0.19579972823639125,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 10.311558933642203,
+          "paraphrase_effect": 7.7561308819883195,
+          "nuisance": 0.009215732269947097,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 10.987132253252085,
+          "paraphrase_effect": 7.854204498172038,
+          "nuisance": 0.06645118657885973,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 18.37931356071697,
+          "paraphrase_effect": 15.74511510420368,
+          "nuisance": 0.2813618427543787,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 19.295570812648478,
+          "paraphrase_effect": 17.457533260824274,
+          "nuisance": 0.2644080466859897,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 20.067203476131773,
+          "paraphrase_effect": 18.16616830818278,
+          "nuisance": 0.3388240177060915,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 22.217410684000363,
+          "paraphrase_effect": 20.351224814842894,
+          "nuisance": 0.5154830184288919,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 23.373286378727602,
+          "paraphrase_effect": 21.245052013762685,
+          "nuisance": 0.6544204710063539,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 20.668851596200415,
+          "paraphrase_effect": 19.521751876411056,
+          "nuisance": 0.29746895599598133,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 23.022688546815964,
+          "paraphrase_effect": 21.872976496641968,
+          "nuisance": 0.33243364216134097,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 24.912100480722906,
+          "paraphrase_effect": 25.7469491205999,
+          "nuisance": 0.44553650777576337,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 14.694131291718119,
+          "paraphrase_effect": 14.58110297294482,
+          "nuisance": 0.1305668616267992,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g09",
+      "split": "explore",
+      "score_A": 7.30278778170319,
+      "score_B": -7.621259300547256,
+      "effect": 14.924047082250446,
+      "paraphrase_effect": 14.000245349659199,
+      "nuisance": 0.09252865530361376,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.013104993026871625,
+          "paraphrase_effect": 0.05284989319590849,
+          "nuisance": 0.029414446678469375,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.07115927753631723,
+          "paraphrase_effect": -0.024201007732385094,
+          "nuisance": 0.02509249133827751,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.03960752701895842,
+          "paraphrase_effect": -0.06710837287875648,
+          "nuisance": 0.03702392207228655,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.11053839691803091,
+          "paraphrase_effect": -0.3069221232438153,
+          "nuisance": 0.06226209699065066,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.413955567708328,
+          "paraphrase_effect": -0.25195503275033104,
+          "nuisance": 0.1712414095529553,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -1.2696571132745582,
+          "paraphrase_effect": -0.9675072901655319,
+          "nuisance": 0.08011181186483896,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": -0.47985941332382964,
+          "paraphrase_effect": -0.11122657651302958,
+          "nuisance": 0.08447918944679245,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -1.2128377799017116,
+          "paraphrase_effect": -0.8105086095487088,
+          "nuisance": 0.07075952627398507,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -2.590728214702864,
+          "paraphrase_effect": -1.2924387265756145,
+          "nuisance": 0.0031187056821408987,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": -1.0065772345386783,
+          "paraphrase_effect": -0.1970382746344015,
+          "nuisance": 0.2034127514838069,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": 0.14975331043518025,
+          "paraphrase_effect": 0.5758097807592755,
+          "nuisance": 0.03441768132703871,
+          "stable": true
+        },
+        {
+          "layer": 11,
+          "effect": -0.8544191524196805,
+          "paraphrase_effect": 0.20352078842734755,
+          "nuisance": 0.10674894587930339,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": 2.6056455568372456,
+          "paraphrase_effect": 2.5108319352818675,
+          "nuisance": 0.04425519865839078,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 1.884395836897923,
+          "paraphrase_effect": 1.3994647249165837,
+          "nuisance": 0.06018991334702761,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": 1.6818197056170732,
+          "paraphrase_effect": 1.5992603722844585,
+          "nuisance": 0.043104340988470824,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 2.881490639690657,
+          "paraphrase_effect": 2.423106073568732,
+          "nuisance": 0.12465930784378187,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 1.7135679746897061,
+          "paraphrase_effect": 3.4983987638164393,
+          "nuisance": 0.03050383251423483,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 1.6446847140741383,
+          "paraphrase_effect": 3.3617194975213067,
+          "nuisance": 0.03468184562821364,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 2.4988578403382213,
+          "paraphrase_effect": 2.8764371015088734,
+          "nuisance": 0.0011583818022558034,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 9.7516279336459,
+          "paraphrase_effect": 9.431080465621442,
+          "nuisance": 0.04469021704402465,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 7.989069349695104,
+          "paraphrase_effect": 7.491244303450912,
+          "nuisance": 0.19388034194113146,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 9.127687277019358,
+          "paraphrase_effect": 8.697887936695935,
+          "nuisance": 0.27168173701580756,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 10.23194499612637,
+          "paraphrase_effect": 9.896735932699894,
+          "nuisance": 0.05820502962587426,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 15.806652537346888,
+          "paraphrase_effect": 17.61319558645898,
+          "nuisance": 0.42179713179289635,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 16.293186231118135,
+          "paraphrase_effect": 17.791511684344044,
+          "nuisance": 0.4372013728963431,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 18.794589785368796,
+          "paraphrase_effect": 18.565289709692575,
+          "nuisance": 0.5169433278186979,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 19.883996026332806,
+          "paraphrase_effect": 19.568997471774402,
+          "nuisance": 0.3677017854043303,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 14.009765529068092,
+          "paraphrase_effect": 17.34865233986548,
+          "nuisance": 0.8496431145553345,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 12.4215760876629,
+          "paraphrase_effect": 15.969411825899456,
+          "nuisance": 0.5834006876885667,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 20.085713874096463,
+          "paraphrase_effect": 21.479275546031815,
+          "nuisance": 0.23263489970272744,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 24.946624370792897,
+          "paraphrase_effect": 25.53986297875437,
+          "nuisance": 0.18357490500738827,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 14.924047082250446,
+          "paraphrase_effect": 14.000245349659199,
+          "nuisance": 0.09252865530361376,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g10",
+      "split": "explore",
+      "score_A": 7.823004315896115,
+      "score_B": -7.375565725847681,
+      "effect": 15.198570041743796,
+      "paraphrase_effect": 14.418541572276311,
+      "nuisance": 0.12281992225738936,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.07830297857140067,
+          "paraphrase_effect": 0.02673875012370175,
+          "nuisance": 0.0002693603090619945,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.11983175444749783,
+          "paraphrase_effect": -0.1083345903374422,
+          "nuisance": 0.0441893213729081,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.13257842637556827,
+          "paraphrase_effect": 0.001446411378744017,
+          "nuisance": 0.0586657677333573,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.22562345214584667,
+          "paraphrase_effect": -0.26302059692860524,
+          "nuisance": 0.05619563470671807,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.0773024238345279,
+          "paraphrase_effect": -0.3218582966126853,
+          "nuisance": 0.11054235646943766,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.49454509282220016,
+          "paraphrase_effect": -0.5019751271549886,
+          "nuisance": 0.07958749243548979,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": 0.1768768039076143,
+          "paraphrase_effect": 0.6969691591344187,
+          "nuisance": 0.04633884794228749,
+          "stable": true
+        },
+        {
+          "layer": 7,
+          "effect": -1.2631859346909913,
+          "paraphrase_effect": -0.17588948244666014,
+          "nuisance": 0.11318502699459998,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -1.2943878491531287,
+          "paraphrase_effect": -0.5138158035105498,
+          "nuisance": 0.03719068280063098,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": -0.34483101101615077,
+          "paraphrase_effect": 0.43217104072800083,
+          "nuisance": 0.04722418088433855,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": 0.388351077586897,
+          "paraphrase_effect": 0.9865496785492134,
+          "nuisance": 0.11125086953666496,
+          "stable": true
+        },
+        {
+          "layer": 11,
+          "effect": 0.42631984667102074,
+          "paraphrase_effect": 0.5708163116073486,
+          "nuisance": 0.18234895689548836,
+          "stable": true
+        },
+        {
+          "layer": 12,
+          "effect": 1.024747818199721,
+          "paraphrase_effect": 2.135750883041652,
+          "nuisance": 0.2742534299492334,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 0.0947146523168918,
+          "paraphrase_effect": 2.242191269541447,
+          "nuisance": 0.2705074995754835,
+          "stable": false
+        },
+        {
+          "layer": 14,
+          "effect": 2.6847376845255653,
+          "paraphrase_effect": 1.4437748287521757,
+          "nuisance": 0.155536532915729,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 6.400906192705328,
+          "paraphrase_effect": 3.6541764045705243,
+          "nuisance": 0.008495506639462747,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 5.590914592711652,
+          "paraphrase_effect": 1.9401033764983602,
+          "nuisance": 0.21317313201339871,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 2.80359739239956,
+          "paraphrase_effect": 2.3923078614774234,
+          "nuisance": 0.44165267933487584,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 2.2114497001516753,
+          "paraphrase_effect": 2.5212793470454535,
+          "nuisance": 0.4337307669428512,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 6.96407901244574,
+          "paraphrase_effect": 7.1546643660160285,
+          "nuisance": 0.5839945836573932,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 6.093624254658419,
+          "paraphrase_effect": 5.849318555944279,
+          "nuisance": 0.36325888255880656,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 7.256550049857818,
+          "paraphrase_effect": 6.932262630494208,
+          "nuisance": 0.24546867717670295,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 6.5922085600473785,
+          "paraphrase_effect": 8.088361944333865,
+          "nuisance": 0.18912455071126644,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 15.8366013139944,
+          "paraphrase_effect": 18.78118346763872,
+          "nuisance": 0.08581656137531013,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 16.970990138710597,
+          "paraphrase_effect": 19.682972500464956,
+          "nuisance": 0.18903980612888915,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 18.215132597104443,
+          "paraphrase_effect": 21.373794994996373,
+          "nuisance": 0.028305466512986044,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 19.478806472377137,
+          "paraphrase_effect": 22.101293552319945,
+          "nuisance": 0.10191641237472737,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 16.96390770311455,
+          "paraphrase_effect": 18.2021694770875,
+          "nuisance": 0.01889030381589052,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 15.060633839704884,
+          "paraphrase_effect": 14.34741997587318,
+          "nuisance": 0.023060143192445537,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 21.07113402569195,
+          "paraphrase_effect": 20.148126782370692,
+          "nuisance": 0.22718358007900008,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 25.576514620914715,
+          "paraphrase_effect": 23.674285407134896,
+          "nuisance": 0.03154693263133623,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 15.198570041743796,
+          "paraphrase_effect": 14.418541572276311,
+          "nuisance": 0.12281992225738936,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g11",
+      "split": "confirm",
+      "score_A": 8.052484242108772,
+      "score_B": -7.978497454757555,
+      "effect": 16.030981696866327,
+      "paraphrase_effect": 14.858583318479093,
+      "nuisance": 0.030936160124042544,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": 0.017414137641331706,
+          "paraphrase_effect": -0.018419208168406698,
+          "nuisance": 0.05741880117781051,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.07155480951140625,
+          "paraphrase_effect": -0.10978891359193454,
+          "nuisance": 0.006166403839982237,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.10933574199502338,
+          "paraphrase_effect": -0.066736493824882,
+          "nuisance": 0.012305805509633672,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.12282016479306179,
+          "paraphrase_effect": -0.2039619570420328,
+          "nuisance": 0.02032001854182397,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.46252050679632006,
+          "paraphrase_effect": -0.714437164628908,
+          "nuisance": 0.012238235877237713,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -1.5232870097702857,
+          "paraphrase_effect": -1.4912605758705517,
+          "nuisance": 0.04700620641868625,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": -0.4445157257772223,
+          "paraphrase_effect": -0.2734968972038132,
+          "nuisance": 0.024047393591391852,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -1.9879140023580746,
+          "paraphrase_effect": -1.0693613006292715,
+          "nuisance": 0.10486305956700548,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -2.9515570180473816,
+          "paraphrase_effect": -1.985166677848067,
+          "nuisance": 0.1315414726066031,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": -1.4033074495240676,
+          "paraphrase_effect": 0.2436662295953198,
+          "nuisance": 0.0015876119212059336,
+          "stable": false
+        },
+        {
+          "layer": 10,
+          "effect": -1.442479783291617,
+          "paraphrase_effect": 0.6936024955577018,
+          "nuisance": 0.025046519560522285,
+          "stable": false
+        },
+        {
+          "layer": 11,
+          "effect": 0.38713698596259505,
+          "paraphrase_effect": -1.0419048535949713,
+          "nuisance": 0.026366278289426504,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": 1.9129662594434507,
+          "paraphrase_effect": -1.242661900441746,
+          "nuisance": 0.030491168850030448,
+          "stable": false
+        },
+        {
+          "layer": 13,
+          "effect": 1.391088623997657,
+          "paraphrase_effect": 0.49233175689481357,
+          "nuisance": 0.022314400872293305,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": -0.21658757146887098,
+          "paraphrase_effect": 0.1873293594239982,
+          "nuisance": 0.09606331972255688,
+          "stable": false
+        },
+        {
+          "layer": 15,
+          "effect": 4.661583099581847,
+          "paraphrase_effect": 3.3232617370865363,
+          "nuisance": 0.1409465999382924,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 2.7230559412118254,
+          "paraphrase_effect": 1.7200664678143696,
+          "nuisance": 0.028622258138522483,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": 0.9507140646363688,
+          "paraphrase_effect": 0.7579805455823809,
+          "nuisance": 0.05860290237029275,
+          "stable": true
+        },
+        {
+          "layer": 18,
+          "effect": 0.38134897229688036,
+          "paraphrase_effect": 2.157961176479901,
+          "nuisance": 0.22708475290245644,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 7.107286856381364,
+          "paraphrase_effect": 6.93303784832915,
+          "nuisance": 0.2712575908009782,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 6.397156661149825,
+          "paraphrase_effect": 5.152848044837921,
+          "nuisance": 0.3801404646789557,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 7.622249000540254,
+          "paraphrase_effect": 7.193500367160048,
+          "nuisance": 0.3857665151533496,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 7.201735552567097,
+          "paraphrase_effect": 6.603022343444383,
+          "nuisance": 0.3420236702162285,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 16.798409220481417,
+          "paraphrase_effect": 18.006569970559777,
+          "nuisance": 0.23772618629757858,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 18.680355960420847,
+          "paraphrase_effect": 19.65713764731763,
+          "nuisance": 0.18139715990485428,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 20.428082457741564,
+          "paraphrase_effect": 19.60907145216175,
+          "nuisance": 0.12992667512792444,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 21.768217596955246,
+          "paraphrase_effect": 21.58959498361081,
+          "nuisance": 0.21577340858379124,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 20.64669764220483,
+          "paraphrase_effect": 21.40333529701706,
+          "nuisance": 0.026239675071469293,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 18.864145417625036,
+          "paraphrase_effect": 18.73798487899409,
+          "nuisance": 0.15032483650231399,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 23.475960478896386,
+          "paraphrase_effect": 22.888669384355744,
+          "nuisance": 0.09512529162514483,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 26.685349500739356,
+          "paraphrase_effect": 25.9410334453382,
+          "nuisance": 0.0409968062402406,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 16.030981696866327,
+          "paraphrase_effect": 14.858583318479093,
+          "nuisance": 0.030936160124042544,
+          "stable": true
+        }
+      ]
+    },
+    {
+      "group": "g12",
+      "split": "confirm",
+      "score_A": 4.72582462732394,
+      "score_B": -6.529386876016634,
+      "effect": 11.255211503340574,
+      "paraphrase_effect": 15.247162015588216,
+      "nuisance": 0.02478765756741197,
+      "layers": [
+        {
+          "layer": 0,
+          "effect": -0.03343849710947211,
+          "paraphrase_effect": -0.03243190559762965,
+          "nuisance": 0.03510154855074532,
+          "stable": false
+        },
+        {
+          "layer": 1,
+          "effect": -0.03577122888685835,
+          "paraphrase_effect": -0.10962658826693072,
+          "nuisance": 0.03245420324078552,
+          "stable": false
+        },
+        {
+          "layer": 2,
+          "effect": -0.06458907404086744,
+          "paraphrase_effect": -0.09437608577390222,
+          "nuisance": 0.0035119931672227267,
+          "stable": false
+        },
+        {
+          "layer": 3,
+          "effect": -0.6853391099616388,
+          "paraphrase_effect": -0.3523536644388976,
+          "nuisance": 0.002408955144641567,
+          "stable": false
+        },
+        {
+          "layer": 4,
+          "effect": -0.3250318862983086,
+          "paraphrase_effect": -0.313901284883336,
+          "nuisance": 0.022151230537804878,
+          "stable": false
+        },
+        {
+          "layer": 5,
+          "effect": -0.6432633685220885,
+          "paraphrase_effect": -0.9796657503053332,
+          "nuisance": 0.011933494023903535,
+          "stable": false
+        },
+        {
+          "layer": 6,
+          "effect": -0.44930875388715563,
+          "paraphrase_effect": -0.3355092985902921,
+          "nuisance": 0.03300687730722629,
+          "stable": false
+        },
+        {
+          "layer": 7,
+          "effect": -0.22853144040423956,
+          "paraphrase_effect": -0.07987029183401262,
+          "nuisance": 0.08957308732556868,
+          "stable": false
+        },
+        {
+          "layer": 8,
+          "effect": -0.7567641661783391,
+          "paraphrase_effect": -1.7876193885197331,
+          "nuisance": 0.03219030397480793,
+          "stable": false
+        },
+        {
+          "layer": 9,
+          "effect": 0.3839733239655807,
+          "paraphrase_effect": 0.7692292438783781,
+          "nuisance": 0.048533880498066395,
+          "stable": true
+        },
+        {
+          "layer": 10,
+          "effect": 0.056273862432636435,
+          "paraphrase_effect": 0.9685136320391727,
+          "nuisance": 0.10350674075584365,
+          "stable": false
+        },
+        {
+          "layer": 11,
+          "effect": -0.4101554081450196,
+          "paraphrase_effect": 0.08405177222408611,
+          "nuisance": 0.17585865398321232,
+          "stable": false
+        },
+        {
+          "layer": 12,
+          "effect": 1.3619394049799638,
+          "paraphrase_effect": 2.554562691334219,
+          "nuisance": 0.012850378087968295,
+          "stable": true
+        },
+        {
+          "layer": 13,
+          "effect": 0.6320970197437994,
+          "paraphrase_effect": 1.8887566906113342,
+          "nuisance": 0.24984205086032674,
+          "stable": true
+        },
+        {
+          "layer": 14,
+          "effect": 0.22674198508769194,
+          "paraphrase_effect": 1.0536880753168454,
+          "nuisance": 0.1660603170769157,
+          "stable": true
+        },
+        {
+          "layer": 15,
+          "effect": 0.5970654787331569,
+          "paraphrase_effect": 3.3536436422835223,
+          "nuisance": 0.12301810445730865,
+          "stable": true
+        },
+        {
+          "layer": 16,
+          "effect": 0.071539685982966,
+          "paraphrase_effect": 1.9917616575395023,
+          "nuisance": 0.011967810474018847,
+          "stable": true
+        },
+        {
+          "layer": 17,
+          "effect": -0.1938306090740518,
+          "paraphrase_effect": 2.273546560616353,
+          "nuisance": 0.013432848956885124,
+          "stable": false
+        },
+        {
+          "layer": 18,
+          "effect": 1.804237012527711,
+          "paraphrase_effect": 3.064880152649941,
+          "nuisance": 0.010672498586909995,
+          "stable": true
+        },
+        {
+          "layer": 19,
+          "effect": 7.564640507712973,
+          "paraphrase_effect": 11.990845115799559,
+          "nuisance": 0.0031238412523357795,
+          "stable": true
+        },
+        {
+          "layer": 20,
+          "effect": 5.007649147109348,
+          "paraphrase_effect": 9.781715740723573,
+          "nuisance": 0.19954807273434128,
+          "stable": true
+        },
+        {
+          "layer": 21,
+          "effect": 5.166667584964774,
+          "paraphrase_effect": 10.06114634246402,
+          "nuisance": 0.2671304173224769,
+          "stable": true
+        },
+        {
+          "layer": 22,
+          "effect": 7.424872404436659,
+          "paraphrase_effect": 11.616349756804208,
+          "nuisance": 0.3960381083835216,
+          "stable": true
+        },
+        {
+          "layer": 23,
+          "effect": 14.935234889371177,
+          "paraphrase_effect": 19.186177026059244,
+          "nuisance": 0.21679241741574629,
+          "stable": true
+        },
+        {
+          "layer": 24,
+          "effect": 15.9211381918965,
+          "paraphrase_effect": 19.964219909054187,
+          "nuisance": 0.2510194213277188,
+          "stable": true
+        },
+        {
+          "layer": 25,
+          "effect": 18.555697660169642,
+          "paraphrase_effect": 22.73008838224363,
+          "nuisance": 0.10130444898672408,
+          "stable": true
+        },
+        {
+          "layer": 26,
+          "effect": 19.846640541871288,
+          "paraphrase_effect": 24.269709355029264,
+          "nuisance": 0.0745569996310671,
+          "stable": true
+        },
+        {
+          "layer": 27,
+          "effect": 18.831687235674142,
+          "paraphrase_effect": 20.95349033883963,
+          "nuisance": 0.13227040735814555,
+          "stable": true
+        },
+        {
+          "layer": 28,
+          "effect": 15.604327777372113,
+          "paraphrase_effect": 18.86787760414633,
+          "nuisance": 0.22226531129920346,
+          "stable": true
+        },
+        {
+          "layer": 29,
+          "effect": 18.302614157451714,
+          "paraphrase_effect": 22.028511586732545,
+          "nuisance": 0.24686179553105703,
+          "stable": true
+        },
+        {
+          "layer": 30,
+          "effect": 20.655542843462623,
+          "paraphrase_effect": 25.35975387118974,
+          "nuisance": 0.1220208083470613,
+          "stable": true
+        },
+        {
+          "layer": 31,
+          "effect": 11.255211503340574,
+          "paraphrase_effect": 15.247162015588216,
+          "nuisance": 0.02478765756741197,
+          "stable": true
+        }
+      ]
+    }
+  ],
+  "scores": {
+    "g01-A": [
+      -5.286503404391624,
+      -12.368716723184734,
+      -13.040829116265353
+    ],
+    "g01-B": [
+      -13.191939717267697,
+      -4.918500651669691,
+      -13.160648964670388
+    ],
+    "g01-para_A": [
+      -5.665505796255793,
+      -13.816301142824273,
+      -13.738273876643612
+    ],
+    "g01-para_B": [
+      -13.827843412063181,
+      -5.34127389907142,
+      -13.84146308792962
+    ],
+    "g01-irrelevant": [
+      -5.232734355859449,
+      -12.067855598583147,
+      -12.98512951067429
+    ],
+    "g01-drop_quantity": [
+      -12.072593016478093,
+      -12.832090102389838,
+      -7.335994675192544
+    ],
+    "g01-drop_order": [
+      -5.447305515747306,
+      -12.837359017414189,
+      -12.799891743433307
+    ],
+    "g02-A": [
+      -5.308691764785048,
+      -13.163406605583347,
+      -13.304909482822662
+    ],
+    "g02-B": [
+      -12.538091657948245,
+      -5.341726707203635,
+      -13.581421483593356
+    ],
+    "g02-para_A": [
+      -5.476089299927074,
+      -12.318364417229757,
+      -12.862452438785809
+    ],
+    "g02-para_B": [
+      -11.806968123267879,
+      -5.410562450189134,
+      -13.042238768869925
+    ],
+    "g02-irrelevant": [
+      -5.485940693704439,
+      -13.181748094497557,
+      -13.357691616348998
+    ],
+    "g02-drop_quantity": [
+      -12.227646301405699,
+      -12.775616286345524,
+      -7.224777732262583
+    ],
+    "g02-drop_order": [
+      -5.478264613092839,
+      -13.73770685300784,
+      -13.088863586985028
+    ],
+    "g03-A": [
+      -5.570702642585722,
+      -13.436493764040563,
+      -12.577475286399679
+    ],
+    "g03-B": [
+      -12.042659008433203,
+      -5.452301057107642,
+      -11.829991826389465
+    ],
+    "g03-para_A": [
+      -4.964217524087956,
+      -13.905956555751821,
+      -12.559345624847932
+    ],
+    "g03-para_B": [
+      -13.841923379277272,
+      -5.07229918150989,
+      -13.03938558555964
+    ],
+    "g03-irrelevant": [
+      -5.665654600735511,
+      -13.360579076969195,
+      -12.547043361851799
+    ],
+    "g03-drop_quantity": [
+      -10.598834959745538,
+      -12.342708101833898,
+      -8.898631646289822
+    ],
+    "g03-drop_order": [
+      -5.429338085883819,
+      -14.027915181761408,
+      -12.057487195644768
+    ],
+    "g04-A": [
+      -5.542951533328462,
+      -13.799520950592104,
+      -13.665592542192652
+    ],
+    "g04-B": [
+      -13.49824678978681,
+      -5.3701451696365865,
+      -13.615445015142926
+    ],
+    "g04-para_A": [
+      -4.888903698033998,
+      -12.86188462955193,
+      -11.625982596758018
+    ],
+    "g04-para_B": [
+      -12.235286407347393,
+      -4.662998894588564,
+      -11.891205423179006
+    ],
+    "g04-irrelevant": [
+      -5.595387963681932,
+      -13.67052719104484,
+      -13.718681187289043
+    ],
+    "g04-drop_quantity": [
+      -9.685778093692793,
+      -11.80950294109809,
+      -8.856107362314344
+    ],
+    "g04-drop_order": [
+      -5.632418034861834,
+      -13.937105232260032,
+      -12.87810576316518
+    ],
+    "g05-A": [
+      -5.491481459860667,
+      -11.815904910933895,
+      -11.871931378773763
+    ],
+    "g05-B": [
+      -14.195948647108606,
+      -5.050140625994646,
+      -12.001807359575414
+    ],
+    "g05-para_A": [
+      -7.63447749834406,
+      -11.315385012790006,
+      -8.488289654202337
+    ],
+    "g05-para_B": [
+      -13.647145886613766,
+      -5.310527601774909,
+      -12.445833324809405
+    ],
+    "g05-irrelevant": [
+      -5.678083599259566,
+      -11.489984789319745,
+      -11.437140319795905
+    ],
+    "g05-drop_quantity": [
+      -11.420574462738687,
+      -13.05789996421288,
+      -8.457843211255948
+    ],
+    "g05-drop_order": [
+      -5.7764057388543275,
+      -12.250624233262027,
+      -11.630659794992301
+    ],
+    "g06-A": [
+      -5.018100169063188,
+      -13.386830474919268,
+      -12.023665732953289
+    ],
+    "g06-B": [
+      -13.36144125605788,
+      -4.73579049555128,
+      -12.097628604831375
+    ],
+    "g06-para_A": [
+      -5.902280254968891,
+      -13.411256846844253,
+      -13.155537979051381
+    ],
+    "g06-para_B": [
+      -14.022378873024818,
+      -5.736686353617266,
+      -13.362528493475347
+    ],
+    "g06-irrelevant": [
+      -5.019114626197984,
+      -13.505698241527945,
+      -12.39239940587537
+    ],
+    "g06-drop_quantity": [
+      -13.153708552363897,
+      -14.58872491159239,
+      -7.415496599607711
+    ],
+    "g06-drop_order": [
+      -5.117371204961435,
+      -13.697123211572311,
+      -11.737051045160555
+    ],
+    "g07-A": [
+      -5.046126250172557,
+      -13.663553607620898,
+      -13.13362931251222
+    ],
+    "g07-B": [
+      -13.402831157765885,
+      -5.07503938657612,
+      -13.412977407136935
+    ],
+    "g07-para_A": [
+      -5.404809581369248,
+      -13.773883452885876,
+      -13.156152694068886
+    ],
+    "g07-para_B": [
+      -14.094127184569532,
+      -5.207830257684042,
+      -12.955239655902108
+    ],
+    "g07-irrelevant": [
+      -5.0457618469277215,
+      -13.797673519742517,
+      -13.260735751363743
+    ],
+    "g07-drop_quantity": [
+      -11.165183475651546,
+      -12.430996499510368,
+      -7.858831631416532
+    ],
+    "g07-drop_order": [
+      -4.9528631104282965,
+      -12.990632614327975,
+      -12.140791536379155
+    ],
+    "g08-A": [
+      -5.2852738987146415,
+      -11.460649750854019,
+      -9.774275681811936
+    ],
+    "g08-B": [
+      -13.442293695734929,
+      -4.923538256156188,
+      -11.268493725094658
+    ],
+    "g08-para_A": [
+      -5.8721513704209825,
+      -12.314347132381753,
+      -12.376100983815403
+    ],
+    "g08-para_B": [
+      -13.987501565342331,
+      -5.848594354358282,
+      -12.589757117843295
+    ],
+    "g08-irrelevant": [
+      -5.313433154737462,
+      -11.619375868503639,
+      -10.306614370608845
+    ],
+    "g08-drop_quantity": [
+      -12.312519622290198,
+      -13.81714752483498,
+      -7.429510481143113
+    ],
+    "g08-drop_order": [
+      -5.430425793173103,
+      -11.476946330349795,
+      -9.917235861547123
+    ],
+    "g09-A": [
+      -5.537260368204027,
+      -12.840048149907217,
+      -12.923245235921897
+    ],
+    "g09-B": [
+      -12.802345433393624,
+      -5.181086132846368,
+      -13.433646336878382
+    ],
+    "g09-para_A": [
+      -5.653645076868917,
+      -12.735359869034514,
+      -13.537948631226673
+    ],
+    "g09-para_B": [
+      -12.638383560864364,
+      -5.719853003370762,
+      -13.978868858167708
+    ],
+    "g09-irrelevant": [
+      -5.4144649859682925,
+      -12.809781422975096,
+      -12.79734194734706
+    ],
+    "g09-drop_quantity": [
+      -10.83211606546502,
+      -12.475522228779587,
+      -9.861295417103594
+    ],
+    "g09-drop_order": [
+      -5.4146156184737,
+      -12.381864052858477,
+      -12.909213927935419
+    ],
+    "g10-A": [
+      -5.598123225094791,
+      -13.421127540990906,
+      -13.485758935941053
+    ],
+    "g10-B": [
+      -12.779981597314304,
+      -5.404415871466623,
+      -14.036553455161066
+    ],
+    "g10-para_A": [
+      -6.3302787437601635,
+      -13.22144959177976,
+      -14.60140215558937
+    ],
+    "g10-para_B": [
+      -13.561323281822649,
+      -6.033952557565932,
+      -15.488462469892994
+    ],
+    "g10-irrelevant": [
+      -5.407103666195988,
+      -13.352927904349492,
+      -13.296313429888322
+    ],
+    "g10-drop_quantity": [
+      -10.893848444607176,
+      -12.402858562232328,
+      -9.663851777543353
+    ],
+    "g10-drop_order": [
+      -5.4079613130256226,
+      -13.385940839855756,
+      -12.787270236205407
+    ],
+    "g11-A": [
+      -5.462990394691215,
+      -13.515474636799986,
+      -14.593797148623278
+    ],
+    "g11-B": [
+      -13.221896992998047,
+      -5.243399538240492,
+      -14.996597623361716
+    ],
+    "g11-para_A": [
+      -6.023673305927902,
+      -12.840830469133767,
+      -14.658075202489592
+    ],
+    "g11-para_B": [
+      -13.610326970289835,
+      -5.568900815016606,
+      -15.010717170587334
+    ],
+    "g11-irrelevant": [
+      -5.528047307088776,
+      -13.549595389073504,
+      -14.536256823922535
+    ],
+    "g11-drop_quantity": [
+      -10.364935204327091,
+      -11.626269934913793,
+      -9.92765779120325
+    ],
+    "g11-drop_order": [
+      -5.401934414983056,
+      -13.778924693336151,
+      -14.900985716420848
+    ],
+    "g12-A": [
+      -5.918653413714388,
+      -10.644478041038328,
+      -11.16909401338857
+    ],
+    "g12-B": [
+      -12.034000932717149,
+      -5.504614056700515,
+      -11.12702418361686
+    ],
+    "g12-para_A": [
+      -5.651728355941586,
+      -13.328954583379984,
+      -14.292034138644606
+    ],
+    "g12-para_B": [
+      -12.939527367832621,
+      -5.369591579682802,
+      -14.504507896358676
+    ],
+    "g12-irrelevant": [
+      -6.035388316740965,
+      -10.736425286497493,
+      -11.037586825163848
+    ],
+    "g12-drop_quantity": [
+      -9.747436424655215,
+      -10.34569975136153,
+      -10.286759895391677
+    ],
+    "g12-drop_order": [
+      -6.24913814470337,
+      -11.13306086080878,
+      -10.618516313026706
+    ]
+  },
+  "max_final_readout_error": 0.0,
+  "max_worker_seconds": 8.873134625,
+  "max_mlx_peak_bytes": 2984713934,
+  "max_rss_bytes": 2448752640,
+  "evaluation": {
+    "date_valid": {
+      "correct": 77,
+      "rate": 0.9166666666666666,
+      "total": 84
+    },
+    "exact": {
+      "correct": 34,
+      "rate": 0.40476190476190477,
+      "total": 84
+    },
+    "fields": {
+      "correct": 411,
+      "rate": 0.8154761904761905,
+      "total": 504
+    },
+    "gold_non_null": {
+      "correct": 253,
+      "rate": 0.8908450704225352,
+      "total": 284
+    },
+    "gold_null": {
+      "correct": 158,
+      "rate": 0.7181818181818181,
+      "total": 220
+    },
+    "json_valid": {
+      "correct": 77,
+      "rate": 0.9166666666666666,
+      "total": 84
+    },
+    "per_field": {
+      "currency": {
+        "all": {
+          "correct": 41,
+          "rate": 0.4880952380952381,
+          "total": 84
+        },
+        "gold_non_null": {
+          "correct": 27,
+          "rate": 0.9642857142857143,
+          "total": 28
+        },
+        "gold_null": {
+          "correct": 14,
+          "rate": 0.25,
+          "total": 56
+        }
+      },
+      "delivery_date": {
+        "all": {
+          "correct": 77,
+          "rate": 0.9166666666666666,
+          "total": 84
+        },
+        "gold_non_null": {
+          "correct": 0,
+          "rate": null,
+          "total": 0
+        },
+        "gold_null": {
+          "correct": 77,
+          "rate": 0.9166666666666666,
+          "total": 84
+        }
+      },
+      "order_id": {
+        "all": {
+          "correct": 75,
+          "rate": 0.8928571428571429,
+          "total": 84
+        },
+        "gold_non_null": {
+          "correct": 63,
+          "rate": 0.875,
+          "total": 72
+        },
+        "gold_null": {
+          "correct": 12,
+          "rate": 1.0,
+          "total": 12
+        }
+      },
+      "product": {
+        "all": {
+          "correct": 72,
+          "rate": 0.8571428571428571,
+          "total": 84
+        },
+        "gold_non_null": {
+          "correct": 72,
+          "rate": 0.8571428571428571,
+          "total": 84
+        },
+        "gold_null": {
+          "correct": 0,
+          "rate": null,
+          "total": 0
+        }
+      },
+      "quantity": {
+        "all": {
+          "correct": 69,
+          "rate": 0.8214285714285714,
+          "total": 84
+        },
+        "gold_non_null": {
+          "correct": 64,
+          "rate": 0.8888888888888888,
+          "total": 72
+        },
+        "gold_null": {
+          "correct": 5,
+          "rate": 0.4166666666666667,
+          "total": 12
+        }
+      },
+      "unit_price_minor": {
+        "all": {
+          "correct": 77,
+          "rate": 0.9166666666666666,
+          "total": 84
+        },
+        "gold_non_null": {
+          "correct": 27,
+          "rate": 0.9642857142857143,
+          "total": 28
+        },
+        "gold_null": {
+          "correct": 50,
+          "rate": 0.8928571428571429,
+          "total": 56
+        }
+      }
+    },
+    "samples": [
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g01-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g01-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g01-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g01-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g01-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g01-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g01-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g02-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g02-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g02-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g02-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g02-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g02-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g02-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.0,
+        "date_valid": false,
+        "error": "[json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: '`'",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "id": "g03-A",
+        "json_valid": false,
+        "schema_valid": false,
+        "type_valid": false,
+        "valid": false
+      },
+      {
+        "candidate_reward": 0.0,
+        "date_valid": false,
+        "error": "[json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: '`'",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "id": "g03-B",
+        "json_valid": false,
+        "schema_valid": false,
+        "type_valid": false,
+        "valid": false
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g03-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g03-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.0,
+        "date_valid": false,
+        "error": "[json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: '`'",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "id": "g03-irrelevant",
+        "json_valid": false,
+        "schema_valid": false,
+        "type_valid": false,
+        "valid": false
+      },
+      {
+        "candidate_reward": 0.6666666666666666,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          false,
+          true,
+          false,
+          true
+        ],
+        "id": "g03-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g03-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g04-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g04-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g04-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g04-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g04-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.6666666666666666,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          false,
+          true,
+          false,
+          true
+        ],
+        "id": "g04-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g04-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g05-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g05-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.5,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          false,
+          false,
+          true,
+          false,
+          true
+        ],
+        "id": "g05-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g05-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g05-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.6666666666666666,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          false,
+          true,
+          false,
+          true
+        ],
+        "id": "g05-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g05-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g06-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g06-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g06-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g06-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g06-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g06-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g06-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.0,
+        "date_valid": false,
+        "error": "[json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: '`'",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "id": "g07-A",
+        "json_valid": false,
+        "schema_valid": false,
+        "type_valid": false,
+        "valid": false
+      },
+      {
+        "candidate_reward": 0.0,
+        "date_valid": false,
+        "error": "[json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: '`'",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "id": "g07-B",
+        "json_valid": false,
+        "schema_valid": false,
+        "type_valid": false,
+        "valid": false
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g07-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g07-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.0,
+        "date_valid": false,
+        "error": "[json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: '`'",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "id": "g07-irrelevant",
+        "json_valid": false,
+        "schema_valid": false,
+        "type_valid": false,
+        "valid": false
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g07-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g07-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g08-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g08-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g08-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g08-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g08-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "id": "g08-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.6666666666666666,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          false,
+          false,
+          true,
+          true,
+          true
+        ],
+        "id": "g08-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g09-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g09-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g09-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g09-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g09-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true
+        ],
+        "id": "g09-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g09-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g10-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g10-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.6666666666666666,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g10-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.6666666666666666,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g10-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g10-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true
+        ],
+        "id": "g10-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g10-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g11-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g11-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g11-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g11-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g11-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.8333333333333334,
+        "date_valid": true,
+        "error": "",
+        "exact": false,
+        "fields_correct": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true
+        ],
+        "id": "g11-drop_quantity",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g11-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g12-A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g12-B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g12-para_A",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g12-para_B",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g12-irrelevant",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      },
+      {
+        "candidate_reward": 0.0,
+        "date_valid": false,
+        "error": "[json.exception.parse_error.101] parse error at line 1, column 1: syntax error while parsing value - invalid literal; last read: '`'",
+        "exact": false,
+        "fields_correct": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "id": "g12-drop_quantity",
+        "json_valid": false,
+        "schema_valid": false,
+        "type_valid": false,
+        "valid": false
+      },
+      {
+        "candidate_reward": 1.0,
+        "date_valid": true,
+        "error": "",
+        "exact": true,
+        "fields_correct": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "id": "g12-drop_order",
+        "json_valid": true,
+        "schema_valid": true,
+        "type_valid": true,
+        "valid": true
+      }
+    ],
+    "schema_valid": {
+      "correct": 77,
+      "rate": 0.9166666666666666,
+      "total": 84
+    },
+    "task_version": "chinese-order-v1",
+    "type_valid": {
+      "correct": 77,
+      "rate": 0.9166666666666666,
+      "total": 84
+    }
+  },
+  "repetitions": [
+    {
+      "name": "g01-A-repeat0",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.13563025,
+      "scoring_seconds": 0.850926166,
+      "baseline_scoring_seconds": 6.213860958,
+      "mlx_peak_bytes": 2883163482
+    },
+    {
+      "name": "g01-A-repeat1",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.391251333,
+      "scoring_seconds": 1.014096333,
+      "baseline_scoring_seconds": 6.213860958,
+      "mlx_peak_bytes": 2905199189
+    },
+    {
+      "name": "g01-A-repeat2",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.351264334,
+      "scoring_seconds": 0.944997125,
+      "baseline_scoring_seconds": 6.213860958,
+      "mlx_peak_bytes": 2881754648
+    },
+    {
+      "name": "g01-B-repeat0",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.207733833,
+      "scoring_seconds": 0.955467375,
+      "baseline_scoring_seconds": 5.039513584,
+      "mlx_peak_bytes": 2905617319
+    },
+    {
+      "name": "g01-B-repeat1",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.11250725,
+      "scoring_seconds": 0.911628792,
+      "baseline_scoring_seconds": 5.039513584,
+      "mlx_peak_bytes": 2883130138
+    },
+    {
+      "name": "g01-B-repeat2",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 2.967572166,
+      "scoring_seconds": 0.843267333,
+      "baseline_scoring_seconds": 5.039513584,
+      "mlx_peak_bytes": 2868677686
+    },
+    {
+      "name": "g05-A-repeat0",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 2.987983209,
+      "scoring_seconds": 0.841581167,
+      "baseline_scoring_seconds": 5.159329417,
+      "mlx_peak_bytes": 2878186064
+    },
+    {
+      "name": "g05-A-repeat1",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 2.980634917,
+      "scoring_seconds": 0.849127292,
+      "baseline_scoring_seconds": 5.159329417,
+      "mlx_peak_bytes": 2883548688
+    },
+    {
+      "name": "g05-A-repeat2",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 2.981775708,
+      "scoring_seconds": 0.857942833,
+      "baseline_scoring_seconds": 5.159329417,
+      "mlx_peak_bytes": 2883559052
+    },
+    {
+      "name": "g05-B-repeat0",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.15103575,
+      "scoring_seconds": 0.853565125,
+      "baseline_scoring_seconds": 5.359661667,
+      "mlx_peak_bytes": 2887088472
+    },
+    {
+      "name": "g05-B-repeat1",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.172180833,
+      "scoring_seconds": 0.854094833,
+      "baseline_scoring_seconds": 5.359661667,
+      "mlx_peak_bytes": 2887084632
+    },
+    {
+      "name": "g05-B-repeat2",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.1948225,
+      "scoring_seconds": 0.84717725,
+      "baseline_scoring_seconds": 5.359661667,
+      "mlx_peak_bytes": 2881679192
+    },
+    {
+      "name": "g09-A-repeat0",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.053882458,
+      "scoring_seconds": 0.846887375,
+      "baseline_scoring_seconds": 5.106269125,
+      "mlx_peak_bytes": 2881952662
+    },
+    {
+      "name": "g09-A-repeat1",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.085545167,
+      "scoring_seconds": 0.858273625,
+      "baseline_scoring_seconds": 5.106269125,
+      "mlx_peak_bytes": 2941627774
+    },
+    {
+      "name": "g09-A-repeat2",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.171555084,
+      "scoring_seconds": 0.874496166,
+      "baseline_scoring_seconds": 5.106269125,
+      "mlx_peak_bytes": 2955557743
+    },
+    {
+      "name": "g09-B-repeat0",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.069396375,
+      "scoring_seconds": 0.866606333,
+      "baseline_scoring_seconds": 5.236107625,
+      "mlx_peak_bytes": 2955551953
+    },
+    {
+      "name": "g09-B-repeat1",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.11923025,
+      "scoring_seconds": 0.856913708,
+      "baseline_scoring_seconds": 5.236107625,
+      "mlx_peak_bytes": 2949026782
+    },
+    {
+      "name": "g09-B-repeat2",
+      "generated_equal": true,
+      "score_max_error": 0.0,
+      "worker_seconds": 3.124039625,
+      "scoring_seconds": 0.849277625,
+      "baseline_scoring_seconds": 5.236107625,
+      "mlx_peak_bytes": 2902964422
+    }
+  ],
+  "patches": [
+    {
+      "name": "g01-patch10-A-to-B",
+      "group": "g01",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.273439065598005,
+      "donor": 7.0822133187931104,
+      "patched": -8.002228271188654,
+      "effect": 0.2712107944093507,
+      "recovery": 0.017661951939276384
+    },
+    {
+      "name": "g01-patch10-B-to-A",
+      "group": "g01",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.0822133187931104,
+      "donor": -8.273439065598005,
+      "patched": 7.088060474552895,
+      "effect": 0.005847155759784783,
+      "recovery": -0.00038078198264818533
+    },
+    {
+      "name": "g01-patch10-B-to-B",
+      "group": "g01",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.273439065598005,
+      "donor": -8.273439065598005,
+      "patched": -8.273439065598005,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g01-patch10-irrelevant-to-A",
+      "group": "g01",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.0822133187931104,
+      "donor": 6.835121242723698,
+      "patched": 7.086956984276675,
+      "effect": 0.004743665483564641,
+      "recovery": -0.019197966843064865
+    },
+    {
+      "name": "g01-patch10-para_B-to-B",
+      "group": "g01",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.273439065598005,
+      "donor": -8.48656951299176,
+      "patched": -8.386503288426454,
+      "effect": -0.11306422282844864,
+      "recovery": 0.5304930581765454
+    },
+    {
+      "name": "g01-patch31-A-to-B",
+      "group": "g01",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.273439065598005,
+      "donor": 7.0822133187931104,
+      "patched": 7.726560934401993,
+      "effect": 15.999999999999998,
+      "recovery": 1.0419615916979117
+    },
+    {
+      "name": "g01-patch31-B-to-A",
+      "group": "g01",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.0822133187931104,
+      "donor": -8.273439065598005,
+      "patched": -8.917786681206888,
+      "effect": -15.999999999999998,
+      "recovery": 1.0419615916979117
+    },
+    {
+      "name": "g01-patch31-B-to-B",
+      "group": "g01",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.273439065598005,
+      "donor": -8.273439065598005,
+      "patched": -8.273439065598005,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g01-patch31-irrelevant-to-A",
+      "group": "g01",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.0822133187931104,
+      "donor": 6.835121242723698,
+      "patched": 6.957213318793111,
+      "effect": -0.12499999999999911,
+      "recovery": 0.5058842921570842
+    },
+    {
+      "name": "g01-patch31-para_B-to-B",
+      "group": "g01",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.273439065598005,
+      "donor": -8.48656951299176,
+      "patched": -8.210939065598003,
+      "effect": 0.06250000000000178,
+      "recovery": -0.29324763666701237
+    },
+    {
+      "name": "g02-patch10-A-to-B",
+      "group": "g02",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.19636495074461,
+      "donor": 7.854714840798299,
+      "patched": -7.071569604091339,
+      "effect": 0.12479534665327119,
+      "recovery": 0.008291454724955533
+    },
+    {
+      "name": "g02-patch10-B-to-A",
+      "group": "g02",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.854714840798299,
+      "donor": -7.19636495074461,
+      "patched": 7.856378400896093,
+      "effect": 0.0016635600977936704,
+      "recovery": -0.00011052762465111723
+    },
+    {
+      "name": "g02-patch10-B-to-B",
+      "group": "g02",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.19636495074461,
+      "donor": -7.19636495074461,
+      "patched": -7.19636495074461,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g02-patch10-irrelevant-to-A",
+      "group": "g02",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.854714840798299,
+      "donor": 7.695807400793118,
+      "patched": 7.607635763088848,
+      "effect": -0.2470790777094507,
+      "recovery": 1.5548616081248
+    },
+    {
+      "name": "g02-patch10-para_B-to-B",
+      "group": "g02",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.19636495074461,
+      "donor": -6.396405673078745,
+      "patched": -7.31988371579336,
+      "effect": -0.12351876504874948,
+      "recovery": -0.15440631604292995
+    },
+    {
+      "name": "g02-patch31-A-to-B",
+      "group": "g02",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.19636495074461,
+      "donor": 7.854714840798299,
+      "patched": 8.30363504925539,
+      "effect": 15.5,
+      "recovery": 1.0298264453231678
+    },
+    {
+      "name": "g02-patch31-B-to-A",
+      "group": "g02",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.854714840798299,
+      "donor": -7.19636495074461,
+      "patched": -7.645285159201702,
+      "effect": -15.5,
+      "recovery": 1.0298264453231678
+    },
+    {
+      "name": "g02-patch31-B-to-B",
+      "group": "g02",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.19636495074461,
+      "donor": -7.19636495074461,
+      "patched": -7.19636495074461,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g02-patch31-irrelevant-to-A",
+      "group": "g02",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.854714840798299,
+      "donor": 7.695807400793118,
+      "patched": 7.854714840798298,
+      "effect": -8.881784197001252e-16,
+      "recovery": 5.589281531885278e-15
+    },
+    {
+      "name": "g02-patch31-para_B-to-B",
+      "group": "g02",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.19636495074461,
+      "donor": -6.396405673078745,
+      "patched": -6.696364950744609,
+      "effect": 0.5000000000000009,
+      "recovery": 0.6250318159430686
+    },
+    {
+      "name": "g03-patch10-A-to-B",
+      "group": "g03",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -6.5903579513255615,
+      "donor": 7.865791121454841,
+      "patched": -6.710775477429217,
+      "effect": -0.12041752610365553,
+      "recovery": -0.008329848114972102
+    },
+    {
+      "name": "g03-patch10-B-to-A",
+      "group": "g03",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.865791121454841,
+      "donor": -6.5903579513255615,
+      "patched": 8.120337929036657,
+      "effect": 0.254546807581816,
+      "recovery": -0.017608203007611775
+    },
+    {
+      "name": "g03-patch10-B-to-B",
+      "group": "g03",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -6.5903579513255615,
+      "donor": -6.5903579513255615,
+      "patched": -6.5903579513255615,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g03-patch10-irrelevant-to-A",
+      "group": "g03",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.865791121454841,
+      "donor": 7.694924476233684,
+      "patched": 7.866315589037454,
+      "effect": 0.0005244675826130418,
+      "recovery": -0.0030694556092806247
+    },
+    {
+      "name": "g03-patch10-para_B-to-B",
+      "group": "g03",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -6.5903579513255615,
+      "donor": -8.769624197767381,
+      "patched": -6.717743624088979,
+      "effect": -0.12738567276341772,
+      "recovery": 0.05845346935988464
+    },
+    {
+      "name": "g03-patch31-A-to-B",
+      "group": "g03",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -6.5903579513255615,
+      "donor": 7.865791121454841,
+      "patched": 8.409642048674439,
+      "effect": 15.0,
+      "recovery": 1.0376207331898382
+    },
+    {
+      "name": "g03-patch31-B-to-A",
+      "group": "g03",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.865791121454841,
+      "donor": -6.5903579513255615,
+      "patched": -7.1342088785451585,
+      "effect": -15.0,
+      "recovery": 1.0376207331898382
+    },
+    {
+      "name": "g03-patch31-B-to-B",
+      "group": "g03",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -6.5903579513255615,
+      "donor": -6.5903579513255615,
+      "patched": -6.5903579513255615,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g03-patch31-irrelevant-to-A",
+      "group": "g03",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.865791121454841,
+      "donor": 7.694924476233684,
+      "patched": 7.803291121454843,
+      "effect": -0.062499999999997335,
+      "recovery": 0.36578233229254387
+    },
+    {
+      "name": "g03-patch31-para_B-to-B",
+      "group": "g03",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -6.5903579513255615,
+      "donor": -8.769624197767381,
+      "patched": -8.465357951325561,
+      "effect": -1.875,
+      "recovery": 0.8603813338830865
+    },
+    {
+      "name": "g04-patch10-A-to-B",
+      "group": "g04",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.128101620150224,
+      "donor": 8.256569417263641,
+      "patched": -8.001241200016526,
+      "effect": 0.12686042013369736,
+      "recovery": 0.0077426284509475776
+    },
+    {
+      "name": "g04-patch10-B-to-A",
+      "group": "g04",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.256569417263641,
+      "donor": -8.128101620150224,
+      "patched": 8.327553658749215,
+      "effect": 0.07098424148557392,
+      "recovery": -0.004332356830569481
+    },
+    {
+      "name": "g04-patch10-B-to-B",
+      "group": "g04",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.128101620150224,
+      "donor": -8.128101620150224,
+      "patched": -8.128101620150224,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g04-patch10-irrelevant-to-A",
+      "group": "g04",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.256569417263641,
+      "donor": 8.075139227362907,
+      "patched": 8.155380139566123,
+      "effect": -0.10118927769751807,
+      "recovery": 0.5577312009257214
+    },
+    {
+      "name": "g04-patch10-para_B-to-B",
+      "group": "g04",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.128101620150224,
+      "donor": -7.572287512758829,
+      "patched": -8.252127978486195,
+      "effect": -0.12402635833597131,
+      "recovery": -0.22314359546947266
+    },
+    {
+      "name": "g04-patch31-A-to-B",
+      "group": "g04",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.128101620150224,
+      "donor": 8.256569417263641,
+      "patched": 8.496898379849775,
+      "effect": 16.625,
+      "recovery": 1.014667915030906
+    },
+    {
+      "name": "g04-patch31-B-to-A",
+      "group": "g04",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.256569417263641,
+      "donor": -8.128101620150224,
+      "patched": -8.368430582736357,
+      "effect": -16.625,
+      "recovery": 1.014667915030906
+    },
+    {
+      "name": "g04-patch31-B-to-B",
+      "group": "g04",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.128101620150224,
+      "donor": -8.128101620150224,
+      "patched": -8.128101620150224,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g04-patch31-irrelevant-to-A",
+      "group": "g04",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.256569417263641,
+      "donor": 8.075139227362907,
+      "patched": 8.194069417263643,
+      "effect": -0.062499999999998224,
+      "recovery": 0.34448511592361714
+    },
+    {
+      "name": "g04-patch31-para_B-to-B",
+      "group": "g04",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.128101620150224,
+      "donor": -7.572287512758829,
+      "patched": -6.878101620150222,
+      "effect": 1.2500000000000018,
+      "recovery": 2.24895335216775
+    },
+    {
+      "name": "g05-patch10-A-to-B",
+      "group": "g05",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -9.145808021113961,
+      "donor": 6.324423451073228,
+      "patched": -9.1459800809244,
+      "effect": -0.00017205981043844076,
+      "recovery": -1.1121993277720159e-05
+    },
+    {
+      "name": "g05-patch10-B-to-A",
+      "group": "g05",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 6.324423451073228,
+      "donor": -9.145808021113961,
+      "patched": 6.325454308674278,
+      "effect": 0.0010308576010498172,
+      "recovery": -6.66349177065076e-05
+    },
+    {
+      "name": "g05-patch10-B-to-B",
+      "group": "g05",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -9.145808021113961,
+      "donor": -9.145808021113961,
+      "patched": -9.145808021113961,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g05-patch10-irrelevant-to-A",
+      "group": "g05",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 6.324423451073228,
+      "donor": 5.811901190060179,
+      "patched": 6.200118163042387,
+      "effect": -0.12430528803084062,
+      "recovery": 0.24253636863526545
+    },
+    {
+      "name": "g05-patch10-para_B-to-B",
+      "group": "g05",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -9.145808021113961,
+      "donor": -8.336618284838856,
+      "patched": -8.911652736573133,
+      "effect": 0.23415528454082768,
+      "recovery": 0.2893700624759538
+    },
+    {
+      "name": "g05-patch31-A-to-B",
+      "group": "g05",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -9.145808021113961,
+      "donor": 6.324423451073228,
+      "patched": 6.604191978886041,
+      "effect": 15.750000000000002,
+      "recovery": 1.0180843142725944
+    },
+    {
+      "name": "g05-patch31-B-to-A",
+      "group": "g05",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 6.324423451073228,
+      "donor": -9.145808021113961,
+      "patched": -9.425576548926774,
+      "effect": -15.750000000000002,
+      "recovery": 1.0180843142725944
+    },
+    {
+      "name": "g05-patch31-B-to-B",
+      "group": "g05",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -9.145808021113961,
+      "donor": -9.145808021113961,
+      "patched": -9.145808021113961,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g05-patch31-irrelevant-to-A",
+      "group": "g05",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 6.324423451073228,
+      "donor": 5.811901190060179,
+      "patched": 5.824423451073229,
+      "effect": -0.4999999999999991,
+      "recovery": 0.9755673812327712
+    },
+    {
+      "name": "g05-patch31-para_B-to-B",
+      "group": "g05",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -9.145808021113961,
+      "donor": -8.336618284838856,
+      "patched": -8.27080802111396,
+      "effect": 0.8750000000000018,
+      "recovery": 1.081328594240255
+    },
+    {
+      "name": "g06-patch10-A-to-B",
+      "group": "g06",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.6256507605066,
+      "donor": 8.36873030585608,
+      "patched": -8.727873605472427,
+      "effect": -0.10222284496582645,
+      "recovery": -0.006015096670284639
+    },
+    {
+      "name": "g06-patch10-B-to-A",
+      "group": "g06",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.36873030585608,
+      "donor": -8.6256507605066,
+      "patched": 8.214909336538947,
+      "effect": -0.15382096931713285,
+      "recovery": 0.009051283993013068
+    },
+    {
+      "name": "g06-patch10-B-to-B",
+      "group": "g06",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.6256507605066,
+      "donor": -8.6256507605066,
+      "patched": -8.6256507605066,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g06-patch10-irrelevant-to-A",
+      "group": "g06",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.36873030585608,
+      "donor": 8.48658361532996,
+      "patched": 8.38659922643037,
+      "effect": 0.01786892057429057,
+      "recovery": 0.15162001520416085
+    },
+    {
+      "name": "g06-patch10-para_B-to-B",
+      "group": "g06",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.6256507605066,
+      "donor": -8.285692519407553,
+      "patched": -8.494472647159725,
+      "effect": 0.13117811334687524,
+      "recovery": 0.385865372531611
+    },
+    {
+      "name": "g06-patch31-A-to-B",
+      "group": "g06",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.6256507605066,
+      "donor": 8.36873030585608,
+      "patched": 7.374349239493399,
+      "effect": 16.0,
+      "recovery": 0.9414876562741743
+    },
+    {
+      "name": "g06-patch31-B-to-A",
+      "group": "g06",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.36873030585608,
+      "donor": -8.6256507605066,
+      "patched": -7.63126969414392,
+      "effect": -16.0,
+      "recovery": 0.9414876562741743
+    },
+    {
+      "name": "g06-patch31-B-to-B",
+      "group": "g06",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.6256507605066,
+      "donor": -8.6256507605066,
+      "patched": -8.6256507605066,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g06-patch31-irrelevant-to-A",
+      "group": "g06",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.36873030585608,
+      "donor": 8.48658361532996,
+      "patched": 8.368730305856081,
+      "effect": 1.7763568394002505e-15,
+      "recovery": 1.507260888413088e-14
+    },
+    {
+      "name": "g06-patch31-para_B-to-B",
+      "group": "g06",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.6256507605066,
+      "donor": -8.285692519407553,
+      "patched": -9.000650760506598,
+      "effect": -0.3749999999999982,
+      "recovery": -1.1030766566730799
+    },
+    {
+      "name": "g07-patch10-A-to-B",
+      "group": "g07",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.327791771189766,
+      "donor": 8.617427357448342,
+      "patched": -8.09547722254192,
+      "effect": 0.23231454864784595,
+      "recovery": 0.013709740008922337
+    },
+    {
+      "name": "g07-patch10-B-to-A",
+      "group": "g07",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.617427357448342,
+      "donor": -8.327791771189766,
+      "patched": 8.555483886130052,
+      "effect": -0.06194347131829048,
+      "recovery": 0.0036555131478709234
+    },
+    {
+      "name": "g07-patch10-B-to-B",
+      "group": "g07",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.327791771189766,
+      "donor": -8.327791771189766,
+      "patched": -8.327791771189766,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g07-patch10-irrelevant-to-A",
+      "group": "g07",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.617427357448342,
+      "donor": 8.751911672814796,
+      "patched": 8.622301056930308,
+      "effect": 0.004873699481965588,
+      "recovery": 0.03623990997526624
+    },
+    {
+      "name": "g07-patch10-para_B-to-B",
+      "group": "g07",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.327791771189766,
+      "donor": -8.886296926885489,
+      "patched": -8.211111095558756,
+      "effect": 0.11668067563100948,
+      "recovery": -0.20891602242357413
+    },
+    {
+      "name": "g07-patch31-A-to-B",
+      "group": "g07",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.327791771189766,
+      "donor": 8.617427357448342,
+      "patched": 8.297208228810234,
+      "effect": 16.625,
+      "recovery": 0.9811026858840128
+    },
+    {
+      "name": "g07-patch31-B-to-A",
+      "group": "g07",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.617427357448342,
+      "donor": -8.327791771189766,
+      "patched": -8.007572642551658,
+      "effect": -16.625,
+      "recovery": 0.9811026858840128
+    },
+    {
+      "name": "g07-patch31-B-to-B",
+      "group": "g07",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.327791771189766,
+      "donor": -8.327791771189766,
+      "patched": -8.327791771189766,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g07-patch31-irrelevant-to-A",
+      "group": "g07",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.617427357448342,
+      "donor": 8.751911672814796,
+      "patched": 8.617427357448342,
+      "effect": 0.0,
+      "recovery": 0.0
+    },
+    {
+      "name": "g07-patch31-para_B-to-B",
+      "group": "g07",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.327791771189766,
+      "donor": -8.886296926885489,
+      "patched": -8.952791771189766,
+      "effect": -0.625,
+      "recovery": 1.1190586042512802
+    },
+    {
+      "name": "g08-patch10-A-to-B",
+      "group": "g08",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.51875543957874,
+      "donor": 6.175375852139378,
+      "patched": -8.64427212878972,
+      "effect": -0.12551668921097914,
+      "recovery": -0.00854196050920837
+    },
+    {
+      "name": "g08-patch10-B-to-A",
+      "group": "g08",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 6.175375852139378,
+      "donor": -8.51875543957874,
+      "patched": 6.052051544158682,
+      "effect": -0.12332430798069538,
+      "recovery": 0.00839275936306648
+    },
+    {
+      "name": "g08-patch10-B-to-B",
+      "group": "g08",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.51875543957874,
+      "donor": -8.51875543957874,
+      "patched": -8.51875543957874,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g08-patch10-irrelevant-to-A",
+      "group": "g08",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 6.175375852139378,
+      "donor": 6.305942713766177,
+      "patched": 5.926635139849209,
+      "effect": -0.2487407122901688,
+      "recovery": -1.9050830294224832
+    },
+    {
+      "name": "g08-patch10-para_B-to-B",
+      "group": "g08",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.51875543957874,
+      "donor": -8.13890721098405,
+      "patched": -8.517242864209763,
+      "effect": 0.0015125753689773092,
+      "recovery": 0.003982051922614787
+    },
+    {
+      "name": "g08-patch31-A-to-B",
+      "group": "g08",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -8.51875543957874,
+      "donor": 6.175375852139378,
+      "patched": 5.856244560421258,
+      "effect": 14.374999999999998,
+      "recovery": 0.9782817176883407
+    },
+    {
+      "name": "g08-patch31-B-to-A",
+      "group": "g08",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 6.175375852139378,
+      "donor": -8.51875543957874,
+      "patched": -8.199624147860622,
+      "effect": -14.375,
+      "recovery": 0.9782817176883408
+    },
+    {
+      "name": "g08-patch31-B-to-B",
+      "group": "g08",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -8.51875543957874,
+      "donor": -8.51875543957874,
+      "patched": -8.51875543957874,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g08-patch31-irrelevant-to-A",
+      "group": "g08",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 6.175375852139378,
+      "donor": 6.305942713766177,
+      "patched": 6.425375852139377,
+      "effect": 0.2499999999999991,
+      "recovery": 1.9147278021782974
+    },
+    {
+      "name": "g08-patch31-para_B-to-B",
+      "group": "g08",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -8.51875543957874,
+      "donor": -8.13890721098405,
+      "patched": -9.08125543957874,
+      "effect": -0.5625,
+      "recovery": -1.4808546089080334
+    },
+    {
+      "name": "g09-patch10-A-to-B",
+      "group": "g09",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.621259300547256,
+      "donor": 7.30278778170319,
+      "patched": -7.5278975169869735,
+      "effect": 0.09336178356028224,
+      "recovery": 0.006255795297732598
+    },
+    {
+      "name": "g09-patch10-B-to-A",
+      "group": "g09",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.30278778170319,
+      "donor": -7.621259300547256,
+      "patched": 7.316990619821387,
+      "effect": 0.014202838118197114,
+      "recovery": -0.0009516747059240329
+    },
+    {
+      "name": "g09-patch10-B-to-B",
+      "group": "g09",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.621259300547256,
+      "donor": -7.621259300547256,
+      "patched": -7.621259300547256,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g09-patch10-irrelevant-to-A",
+      "group": "g09",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.30278778170319,
+      "donor": 7.395316437006803,
+      "patched": 7.315848660977663,
+      "effect": 0.01306087927447308,
+      "recovery": 0.1411549668761152
+    },
+    {
+      "name": "g09-patch10-para_B-to-B",
+      "group": "g09",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.621259300547256,
+      "donor": -6.918530557493602,
+      "patched": -7.422379076266007,
+      "effect": 0.19888022428124863,
+      "recovery": 0.28301136995909676
+    },
+    {
+      "name": "g09-patch31-A-to-B",
+      "group": "g09",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.621259300547256,
+      "donor": 7.30278778170319,
+      "patched": 6.503740699452743,
+      "effect": 14.125,
+      "recovery": 0.9464590886207553
+    },
+    {
+      "name": "g09-patch31-B-to-A",
+      "group": "g09",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.30278778170319,
+      "donor": -7.621259300547256,
+      "patched": -6.82221221829681,
+      "effect": -14.125,
+      "recovery": 0.9464590886207553
+    },
+    {
+      "name": "g09-patch31-B-to-B",
+      "group": "g09",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.621259300547256,
+      "donor": -7.621259300547256,
+      "patched": -7.621259300547256,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g09-patch31-irrelevant-to-A",
+      "group": "g09",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.30278778170319,
+      "donor": 7.395316437006803,
+      "patched": 7.30278778170319,
+      "effect": 0.0,
+      "recovery": 0.0
+    },
+    {
+      "name": "g09-patch31-para_B-to-B",
+      "group": "g09",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.621259300547256,
+      "donor": -6.918530557493602,
+      "patched": -7.371259300547256,
+      "effect": 0.25,
+      "recovery": 0.355756047367074
+    },
+    {
+      "name": "g10-patch10-A-to-B",
+      "group": "g10",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.375565725847681,
+      "donor": 7.823004315896115,
+      "patched": -7.267116092723756,
+      "effect": 0.10844963312392508,
+      "recovery": 0.007135515566665915
+    },
+    {
+      "name": "g10-patch10-B-to-A",
+      "group": "g10",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.823004315896115,
+      "donor": -7.375565725847681,
+      "patched": 7.75674741927807,
+      "effect": -0.06625689661804479,
+      "recovery": 0.004359416473791034
+    },
+    {
+      "name": "g10-patch10-B-to-B",
+      "group": "g10",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.375565725847681,
+      "donor": -7.375565725847681,
+      "patched": -7.375565725847681,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g10-patch10-irrelevant-to-A",
+      "group": "g10",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.823004315896115,
+      "donor": 7.945824238153504,
+      "patched": 7.8855762226960575,
+      "effect": 0.06257190679994284,
+      "recovery": 0.5094605634810053
+    },
+    {
+      "name": "g10-patch10-para_B-to-B",
+      "group": "g10",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.375565725847681,
+      "donor": -7.527370724256716,
+      "patched": -7.499847278874221,
+      "effect": -0.12428155302653998,
+      "recovery": 0.8186921005833181
+    },
+    {
+      "name": "g10-patch31-A-to-B",
+      "group": "g10",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.375565725847681,
+      "donor": 7.823004315896115,
+      "patched": 7.561934274152317,
+      "effect": 14.937499999999998,
+      "recovery": 0.9828227233860322
+    },
+    {
+      "name": "g10-patch31-B-to-A",
+      "group": "g10",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 7.823004315896115,
+      "donor": -7.375565725847681,
+      "patched": -7.114495684103885,
+      "effect": -14.9375,
+      "recovery": 0.9828227233860323
+    },
+    {
+      "name": "g10-patch31-B-to-B",
+      "group": "g10",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.375565725847681,
+      "donor": -7.375565725847681,
+      "patched": -7.375565725847681,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g10-patch31-irrelevant-to-A",
+      "group": "g10",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 7.823004315896115,
+      "donor": 7.945824238153504,
+      "patched": 7.823004315896115,
+      "effect": 0.0,
+      "recovery": 0.0
+    },
+    {
+      "name": "g10-patch31-para_B-to-B",
+      "group": "g10",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.375565725847681,
+      "donor": -7.527370724256716,
+      "patched": -7.8755657258476806,
+      "effect": -0.4999999999999991,
+      "recovery": 3.2936991880383375
+    },
+    {
+      "name": "g11-patch10-A-to-B",
+      "group": "g11",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.978497454757555,
+      "donor": 8.052484242108772,
+      "patched": -7.983828504078643,
+      "effect": -0.005331049321087633,
+      "recovery": -0.0003325466538415252
+    },
+    {
+      "name": "g11-patch10-B-to-A",
+      "group": "g11",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.052484242108772,
+      "donor": -7.978497454757555,
+      "patched": 7.917614874892652,
+      "effect": -0.13486936721611986,
+      "recovery": 0.008413044800773716
+    },
+    {
+      "name": "g11-patch10-B-to-B",
+      "group": "g11",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.978497454757555,
+      "donor": -7.978497454757555,
+      "patched": -7.978497454757555,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g11-patch10-irrelevant-to-A",
+      "group": "g11",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.052484242108772,
+      "donor": 8.02154808198473,
+      "patched": 7.861594850268348,
+      "effect": -0.19088939184042353,
+      "recovery": 6.170429396377177
+    },
+    {
+      "name": "g11-patch10-para_B-to-B",
+      "group": "g11",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.978497454757555,
+      "donor": -8.041426155273228,
+      "patched": -7.7238897996292915,
+      "effect": 0.25460765512826367,
+      "recovery": -4.045970328989231
+    },
+    {
+      "name": "g11-patch31-A-to-B",
+      "group": "g11",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -7.978497454757555,
+      "donor": 8.052484242108772,
+      "patched": 8.209002545242441,
+      "effect": 16.187499999999996,
+      "recovery": 1.0097634883560664
+    },
+    {
+      "name": "g11-patch31-B-to-A",
+      "group": "g11",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 8.052484242108772,
+      "donor": -7.978497454757555,
+      "patched": -8.135015757891228,
+      "effect": -16.1875,
+      "recovery": 1.0097634883560667
+    },
+    {
+      "name": "g11-patch31-B-to-B",
+      "group": "g11",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -7.978497454757555,
+      "donor": -7.978497454757555,
+      "patched": -7.978497454757555,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g11-patch31-irrelevant-to-A",
+      "group": "g11",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 8.052484242108772,
+      "donor": 8.02154808198473,
+      "patched": 8.114984242108774,
+      "effect": 0.06250000000000178,
+      "recovery": -2.0202895171669635
+    },
+    {
+      "name": "g11-patch31-para_B-to-B",
+      "group": "g11",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -7.978497454757555,
+      "donor": -8.041426155273228,
+      "patched": -8.478497454757559,
+      "effect": -0.5000000000000036,
+      "recovery": 7.945500159747793
+    },
+    {
+      "name": "g12-patch10-A-to-B",
+      "group": "g12",
+      "layer": 10,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -6.529386876016634,
+      "donor": 4.72582462732394,
+      "patched": -6.677855647615814,
+      "effect": -0.14846877159918037,
+      "recovery": -0.01319111342822074
+    },
+    {
+      "name": "g12-patch10-B-to-A",
+      "group": "g12",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 4.72582462732394,
+      "donor": -6.529386876016634,
+      "patched": 4.602621013694645,
+      "effect": -0.1232036136292951,
+      "recovery": 0.010946361478211935
+    },
+    {
+      "name": "g12-patch10-B-to-B",
+      "group": "g12",
+      "layer": 10,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -6.529386876016634,
+      "donor": -6.529386876016634,
+      "patched": -6.529386876016634,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g12-patch10-irrelevant-to-A",
+      "group": "g12",
+      "layer": 10,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 4.72582462732394,
+      "donor": 4.701036969756528,
+      "patched": 4.730377419393421,
+      "effect": 0.004552792069481448,
+      "recovery": -0.1836717348987001
+    },
+    {
+      "name": "g12-patch10-para_B-to-B",
+      "group": "g12",
+      "layer": 10,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -6.529386876016634,
+      "donor": -7.569935788149819,
+      "patched": -6.788787690941984,
+      "effect": -0.2594008149253497,
+      "recovery": 0.2492922840057207
+    },
+    {
+      "name": "g12-patch31-A-to-B",
+      "group": "g12",
+      "layer": 31,
+      "giver": "A",
+      "receiver": "B",
+      "baseline": -6.529386876016634,
+      "donor": 4.72582462732394,
+      "patched": 4.595613123983367,
+      "effect": 11.125,
+      "recovery": 0.9884310034243313
+    },
+    {
+      "name": "g12-patch31-B-to-A",
+      "group": "g12",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "A",
+      "baseline": 4.72582462732394,
+      "donor": -6.529386876016634,
+      "patched": -6.39917537267606,
+      "effect": -11.125,
+      "recovery": 0.9884310034243313
+    },
+    {
+      "name": "g12-patch31-B-to-B",
+      "group": "g12",
+      "layer": 31,
+      "giver": "B",
+      "receiver": "B",
+      "baseline": -6.529386876016634,
+      "donor": -6.529386876016634,
+      "patched": -6.529386876016634,
+      "effect": 0.0,
+      "recovery": null
+    },
+    {
+      "name": "g12-patch31-irrelevant-to-A",
+      "group": "g12",
+      "layer": 31,
+      "giver": "irrelevant",
+      "receiver": "A",
+      "baseline": 4.72582462732394,
+      "donor": 4.701036969756528,
+      "patched": 4.725824627323939,
+      "effect": -8.881784197001252e-16,
+      "recovery": 3.583147852049572e-14
+    },
+    {
+      "name": "g12-patch31-para_B-to-B",
+      "group": "g12",
+      "layer": 31,
+      "giver": "para_B",
+      "receiver": "B",
+      "baseline": -6.529386876016634,
+      "donor": -7.569935788149819,
+      "patched": -8.279386876016634,
+      "effect": -1.75,
+      "recovery": 1.681804650982143
+    }
+  ]
+}

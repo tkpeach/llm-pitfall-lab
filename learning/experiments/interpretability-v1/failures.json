@@ -1,0 +1,22 @@
+[
+  {
+    "id": "g01-A",
+    "name": "g01-A",
+    "identity": {
+      "binary": "61b777674dc7260d63ca9385723fe55a514e9a29e3b027f249173c858001dbf8",
+      "artifact_manifest": "a4fbcefc2262ae474a3ead3ecbe9ca14bccb6b2b82f247d134e128e4e1029978",
+      "frozen_inputs": "eb165c6e560f7fe35fa01054ea2b801538b125cf0eb98208411e19b8189f6177"
+    },
+    "request_sha256": "4db02c5d836d945d104b1023ed388fbe20f68bdafaf1e8df422cb6c5df604b0a",
+    "command": [
+      "/Users/ych/ryf/code/llm-pitfall-lab/runs/build/tools/numerical_validation/qwen35/lab_qwen35_interpret",
+      "/Users/ych/ryf/code/llm-pitfall-lab",
+      "/Users/ych/ryf/code/llm-pitfall-lab/runs/models/qwen35-4b-text-4bit",
+      "/Users/ych/ryf/code/llm-pitfall-lab/runs/interpretability/v1/requests/g01-A.json"
+    ],
+    "returncode": 1,
+    "stderr": "interpretability worker failed: GPU initialization failed\n",
+    "status": "failed",
+    "stdout": ""
+  }
+]

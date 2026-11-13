@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-10-30T14:45:52+08:00",
-  "scope": "D0-D4 behavior and numerical acceptance, opaque Tensor API and compute boundaries; performance/resource regression remains unverified; no target training or D5 acceptance",
-  "git_base_commit": "5adc015ea547fe01f0b8274d2c0decd1dfb6b243",
+  "verified_at": "2026-11-11T16:32:06+08:00",
+  "scope": "D0-D4 contracts rechecked, diagnostic readout/no-op/refusal contracts verified; no target training, general interpretability or performance-regression acceptance",
+  "git_base_commit": "7ca84ad43fc6f2adbeb8eb35485dcaa042668883",
   "git_worktree_dirty": true,
   "environment": {
     "platform": "macOS-15.7.3-arm64-arm-64bit",
@@ -55,9 +55,10 @@
     "src/compute/tensor.hpp": "28f943f8a1a845281ddbac41f86df5d51e36f11de6a505c814070b6d0556e96a",
     "src/main.cpp": "d27df11ccc291224d972f2734a82e7b81f86bef1bd45d53db9bdf93d69fce7b3",
     "src/model/CMakeLists.txt": "f260302c739b294be0e674caf2a68372bdaec9b4f464732a62189d759e4312e1",
-    "src/model/qwen35.cpp": "f98ffca72b07a200d2b3a7ca7a985062b4f5822e84456c1e881d3092b293edf5",
-    "src/model/qwen35.hpp": "d493245a9f3cd48fd88465d281444e3c97a41be7da517b6af4ca48f4b2754b71",
+    "src/model/qwen35.cpp": "510808a2b3be56ea96491ffbf714165963c5353126b504a3a267466aba3ff024",
+    "src/model/qwen35.hpp": "9c65e72a6e404811ca1ba7e031ae637dceec08891af122411aa6216bf69cb7dd",
     "src/model/qwen35_config.cpp": "d64f2223f53910369438c0ab6e004431aba6db0973520ac04f153f31750df46c",
+    "src/model/qwen35_diagnostics.hpp": "8668c44cf78ac81bf518c5af04b356fe8a42abb3569a2a3c2c028c61f30af626",
     "src/model/qwen35_loader.cpp": "225b68be15355f9cc2f5881657d701f511f3ca5d9b2e73e71ba1a7c2d6a98e39",
     "src/model/qwen35_loader.hpp": "5e5c4b6569e2a3873eec7b64224236129f4a8584193995d619f194c527b2f5f6",
     "src/model/qwen35_state.cpp": "bbbca4ceec715e6661bd032b5fe34db9032167b41c5988f246376271a18bcc4c",
@@ -76,7 +77,7 @@
     "src/task/evaluator.cpp": "fb5aa09b2825ae2f9c0ef6a8c47ad4873a53c70e879afbc7f346386e7763eb7d",
     "src/task/evaluator.hpp": "8000377b6d7264ec87f70cb4cfb71c6928d28e2f60c16e42ca656490efeb0cde",
     "tests/.DS_Store": "a7eeb3acfb94e0a9b83cfc31d4e3adaaf06ee14cb085558291b90b136913d4c3",
-    "tests/CMakeLists.txt": "5753377afa1e8fd4fed7d6e139bd5bc28a6c18569ff9b3d7a552b9c66d1b24d1",
+    "tests/CMakeLists.txt": "4afbe523b90d29c33c988d152967eb5e25144a0b928a1edf51beae83ba74e50c",
     "tests/checkpoint/store.cpp": "896af4e647be8c2f0533d4cd9ac23b3d0e97b22f3e6c577ce0ffe747bf8851cf",
     "tests/checks/check_dataset.py": "39e8a27078f7b700fe18ee587a41e2bd0e62e0bbff654fcc4404a391c9e59163",
     "tests/checks/check_project.py": "c64bf0e36da942739ad9aa9c2752a57c24b9594d8487ff6d19ee162ed21c3523",
@@ -90,6 +91,7 @@
     "tests/integration/public_headers.cpp": "93859a651b5c63cc9e55f10e31e1da4630bd48b2d5efdb65c47e8fcdad0955ca",
     "tests/integration/training_lifecycle.cpp": "1c3a7db9fa35f41187dcc573a11250ae936debc3c4f10af8f9e97f44eb070264",
     "tests/model/config.cpp": "23e69f6ae5f6ac07a843e3ff017e4b272810724e515dd92b7fc99e42a384e7d3",
+    "tests/model/diagnostics.cpp": "3458bdd3cca656633cc2a9c431dc3309cf85ba68b7a6a20ba962975d8c26fc48",
     "tests/model/state.cpp": "3c91af9f4476b478db714fbb0ce4394523c87f7f4f43c4cadb39fe374eea8926",
     "tests/model/test_qwen35_comparison.py": "68c7dceab7f884fc0879d818d7bd644faea0d015ae0f28b9705274d866f04e75",
     "tests/resources/preflight.cpp": "894cc189b66355504d3999fdf9231c2de2a5ae73b0c64bf4860648b526d31e77",
@@ -119,157 +121,188 @@
     "tools/model_artifacts/qwen35/qwen35_conversion.py": "b40cb09132a2ce9e05080aee23e7bd5fd7f9b4816cb63413def990945b0b6d12",
     "tools/model_artifacts/qwen35/qwen35_conversion_rules.json": "ecf8ecec8872b7a00d7ad518999173090d419c3fa01a13621960795bdbfacb5d",
     "tools/model_artifacts/qwen35/verify_qwen35_reproduction.py": "c000e30c46abb0037f7bb848ba8d7c762084db024967893d12f0f953d6671052",
-    "tools/numerical_validation/qwen35/CMakeLists.txt": "c2ffa6533125d5026de634f7308938d234cd3deb6fea38e861475e59ce2e0344",
-    "tools/numerical_validation/qwen35/README.md": "37100da150d23a9e4e7199c22ef04b68c4ecef9ad62155e279e31539cef8b1b6",
+    "tools/numerical_validation/qwen35/CMakeLists.txt": "ab0c59ebc6aa0c229c181b75a59deced5e076449a9402dc824c6f2cbeed3ebb9",
+    "tools/numerical_validation/qwen35/README.md": "c442785868ac12f9102e7f713b75f66e29b668ecce4bed815ccd3b489f2a7aca",
     "tools/numerical_validation/qwen35/compare.py": "42c8aafd62d7f6fc87b78a006527ecce097c9f5de80dabe955c11e00c08d3e23",
+    "tools/numerical_validation/qwen35/interpret.cpp": "f30d90835219a18c3ad0dd3ad5628b3d1d7140c7dabf6b2dab2f08c7182393f2",
+    "tools/numerical_validation/qwen35/interpretability.py": "ed2187219402cf7f524c35871151dc66d0ef98cc51e137f34e03ddf4f2e521e1",
     "tools/numerical_validation/qwen35/probe.cpp": "0680123d5c8649d96ac48975e3d32921cf7a6a02fbaf5d8f3ed56d17d7a9152a",
     "tools/numerical_validation/qwen35/process.py": "e4f68b1b9433030e764052721e638a26c6cc39744fb0f79efebfda25f9a46012",
     "tools/numerical_validation/qwen35/reference.py": "3b9642ec1191d7d9fc4b5c7dd9fc73a6fc94239ea16dfda4344968ac783500d6",
     "uv.lock": "36373ca8377d9cc6f5c66569a5f106e432b5647b59cf42d491157d126e56a60f"
   },
-  "build_directory": "runs/r6/build",
+  "build_directory": "runs/build",
   "commands": [
-    "cmake --build runs/r6/build -j 2",
-    "ctest --test-dir runs/r6/build --output-on-failure --no-tests=error --output-junit review-current.xml",
+    "cmake --preset dev",
+    "cmake -S . -B runs/build -DLAB_QWEN35_ARTIFACT=\"$PWD/runs/models/qwen35-4b-text-4bit\"",
+    "cmake --build --preset dev",
+    "ctest --test-dir runs/build --output-on-failure --no-tests=error --output-junit interpretability-checks.xml",
+    "cmake -S . -B runs/r6/no-tests -DBUILD_TESTING=OFF",
     "cmake --build runs/r6/no-tests -j 2",
     "ctest --test-dir runs/r6/no-tests -N",
-    ".venv/bin/python tools/numerical_validation/qwen35/compare.py --root PROJECT --artifact PROJECT/runs/models/qwen35-4b-text-4bit --input PROJECT/fixtures/qwen35-4b/numerical-input.json --binary PROJECT/runs/r6/no-tests/tools/numerical_validation/qwen35/lab_qwen35_probe --resource-binary PROJECT/runs/r6/no-tests/pitfall-lab --report PROJECT/runs/r6/review-standalone.json",
-    ".venv/bin/python tests/checks/check_project.py docs --root .",
-    ".venv/bin/python tests/checks/check_project.py evidence --root .",
-    ".venv/bin/python tests/checks/test_checks.py",
-    "CLANG_FORMAT=/opt/homebrew/opt/llvm@22/bin/clang-format .venv/bin/python tools/format_cpp.py --check",
-    "git diff --check"
+    "cmake --preset dev",
+    "CLANG_FORMAT=/opt/homebrew/opt/llvm@22/bin/clang-format .venv/bin/python tools/format_cpp.py --check"
   ],
   "ctest": {
-    "total": 28,
-    "passed": 28,
+    "total": 29,
+    "passed": 29,
     "skipped": 0,
-    "build_directory": "runs/r6/build",
+    "build_directory": "runs/build",
     "tests": [
       {
         "name": "checkpoint.store",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.00744817
       },
       {
         "name": "resources.writer",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.00405075
       },
       {
         "name": "checkpoint.transactions",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.132509
       },
       {
         "name": "resources.preflight",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0160279
       },
       {
         "name": "resources.cli",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0613923
       },
       {
         "name": "task.contract",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.00323604
       },
       {
         "name": "task.evaluate",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0792818
       },
       {
         "name": "task.dataset",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0434761
       },
       {
         "name": "checks.dataset_failure_cases",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0610514
       },
       {
         "name": "project.docs",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0453416
       },
       {
         "name": "project.evidence",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0375874
       },
       {
         "name": "project.build_boundary",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0727192
       },
       {
         "name": "dependencies.sdk",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0453631
       },
       {
         "name": "dependencies.lock",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0611959
       },
       {
         "name": "checks.failure_cases",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0878559
       },
       {
         "name": "cli.contract",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.042264
       },
       {
         "name": "gpu.smoke",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.892188
       },
       {
         "name": "runner.control",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.0024255
       },
       {
         "name": "training.lifecycle",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.620589
       },
       {
         "name": "training.driver_cleanup",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.696815
       },
       {
         "name": "compute.gated_delta",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.310842
       },
       {
         "name": "compute.tensor",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.617908
       },
       {
         "name": "compute.public_headers",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.227039
       },
       {
         "name": "model.config",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.268819
       },
       {
         "name": "model.state",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.254843
       },
       {
         "name": "checks.model_preparation",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 1.16808
       },
       {
         "name": "model.reference",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 11.1566
+      },
+      {
+        "name": "model.diagnostics",
+        "status": "passed",
+        "seconds": 2.21265
       },
       {
         "name": "conversion.rules",
-        "status": "passed"
+        "status": "passed",
+        "seconds": 0.769515
       }
     ]
   },
   "binary_sha256": {
-    "runs/r6/build/pitfall-lab": "444f6695cfa0d351cbdb57d352dcfe5d81b329c1bb256b0d40738db5bcd7505c",
-    "runs/r6/build/lab_gpu_smoke": "3e1e22d2bbacd6530b588cb0439c8e4a45cd03308c60a4ae613041af1de78ec8",
-    "runs/r6/build/tests/lab_resources_writer": "086363001bfe3ad03c64fc5ef00ceef6b2dfe7f83d4e026677044dc2c8fedda0",
-    "runs/r6/build/tests/lab_checkpoint_store": "c5c7031f4d926eb3d80de2875d344a54554bbe9e7395687a061ea1e46101a2b6",
-    "runs/r6/build/tests/lab_gated_delta": "9d922d42cbb01b6253e68c8938de3e3e25b1fcc3e2092459767ec079e73d39b4",
-    "runs/r6/build/tests/lab_compute_tensor": "ab67cee9bcc37ffef754c7b259df4ee5430892dce1f2235fe068029b6c9a7979",
-    "runs/r6/build/tests/lab_compute_public_headers": "d3dea0c083adff6c27a5a6f918445288a1c20a12e13183cc6a68e41293e9c4e5",
-    "runs/r6/build/tests/lab_qwen35_state": "07b0e40a40349d7a5f9aff15f1ae66241ba9d17bbb53fc2b43ef28149bbf113b",
-    "runs/r6/build/tools/numerical_validation/qwen35/lab_qwen35_probe": "affb4e66cba5133c76162b79826c3abf69de793b1e4441c84fb8c081c8f7ebdf"
+    "runs/build/pitfall-lab": "789fbbe43158fd859437e5d009c9fbf14e873660ebaaa0fb656b5badb07c0469",
+    "runs/build/lab_gpu_smoke": "26d4ac0bac1c9b4146406f2adfe67f98571716ce23d11a977ca22312eb31b24d",
+    "runs/build/tests/lab_training_lifecycle": "811dbc9b0a7fd0ed699f730d91c6ea4b8b0860b05a2311fb9f7ec46e9a892598",
+    "runs/build/tools/numerical_validation/qwen35/lab_qwen35_probe": "a4df78edf32feb6727ac89ce26ac3e086a340dcda5ec0cc8b73c619a0883d249",
+    "runs/build/tools/numerical_validation/qwen35/lab_qwen35_interpret": "4e809ce60cccf104bb65a88ffaed9034478ed40c374838edbaf6ec498cab1d9f",
+    "runs/build/tests/lab_qwen35_diagnostics": "0a5458e6c3b10ae5622e3399e2fdf45904ae2b2dfded66b595e5226014a48287"
   },
   "input_and_tolerance": {
     "input": "x=[[1,2,3],[4,5,6]], w=[[1,2],[3,4],[5,6]]",
@@ -318,38 +351,23 @@
     "status_document": "docs/status.md",
     "method": "Manual claim/coverage review plus project.evidence inventory/hash check; neither proves natural-language semantics or arbitrary runtime safety.",
     "hash_scope": "source_inventory in tests/checks/check_project.py: cmake/src/tests/tools/configs/fixtures/third_party excluding __pycache__ and .pyc, plus .clang-format, .python-version, CMakeLists.txt, pyproject.toml, uv.lock. Root/formal documentation, decisions, learning, research and evidence are excluded.",
-    "result": "Current code full CTest 28/28 and independent BUILD_TESTING=OFF tool execution passed. Same-mode D4 tensors and drift differences remain zero. Tensor transpose/slice/cast/empty host reads, BF16 GDN backward rejection and synthetic pause/recovery exercised. Refactoring performance/resource regression remains unverified."
+    "result": "Current code full CTest 28/28 and independent BUILD_TESTING=OFF tool execution passed. Same-mode D4 tensors and drift differences remain zero. Tensor transpose/slice/cast/empty host reads, BF16 GDN backward rejection and synthetic pause/recovery exercised. Refactoring performance/resource regression remains unverified.",
+    "last_current_review": "2026-11-11T16:32:06+08:00"
   },
-  "raw_report": "runs/r6/build/review-current.xml",
+  "raw_report": "runs/build/interpretability-checks.xml",
   "documentation_validation": {
-    "verified_at": "2026-10-30T14:51:40+08:00",
+    "verified_at": "2026-11-13T10:05:57+08:00",
     "status": "passed",
     "commands": [
-      ".venv/bin/python tests/checks/check_project.py docs --root .",
-      ".venv/bin/python tests/checks/test_checks.py"
+      ".venv/bin/python tests/checks/check_project.py docs --root ."
     ],
-    "checker_regressions": 16,
-    "scope": "Formal local links, anchors, structured decisions and current-state documentation; source/evidence refusal cases. Documentation-only consolidation; numerical verification identity unchanged.",
-    "sha256": {
-      "AGENTS.md": "6d5d8d37a17305d5b9fadbb318ca8400268609f788f6316accf028dcc60162fe",
-      "README.md": "373b2611845852f4111e09030eab4a4b7313d8c972ecbe351cdef18b2b2af1a1",
-      "docs/README.md": "d66a4ec1b59ab02d7e1faa2603baa81ce1f02c318fc6b0d47da24925eaa76769",
-      "docs/build.md": "d4ee62c908e21818c83bc0e3a58d019d246c382ebcf2624f994da1bd07745d09",
-      "docs/checkpoints.md": "667f5c89288770de354018983b250cf6be294460cfc2c299f1afa66920907725",
-      "docs/design.md": "fc63e34d88a7fe138782688d2566b67ee2c650684c68dcd36708ca1c4d6bfb75",
-      "docs/implementation.md": "61daac00508ab344b8fc6762750a02888dc1906fea9ac05a09a9bd504b5ced8f",
-      "docs/learning-spec.md": "a031c39ebc32a85ccbef27fb862bae855405fb1938a04a9e5517e1eae5ee47b5",
-      "docs/maintenance.md": "bd162ddb24a682f648c5023d505f2ae769ba712eb9cb4f54a19f4f91deef568f",
-      "docs/model-plan.md": "671423b57d91655194a9b0c5225a656dee6eda977bb9636e63a0b1ff5b111ad4",
-      "docs/model-validation.md": "ec0012c279b9a3871f6efc73afcd3b8a6831653e9b90f721d3dfc2a3cb49885e",
-      "docs/resource-policy.md": "43b66f0aff80386e5d185b4ea16866317ff852b43dbaed99f3eee81f57ac6689",
-      "docs/status.md": "26cc033e480671db80897ffe649256444ea80577f890dcce3cc2927b159202f3",
-      "docs/task-spec.md": "d718c2ebc603f534156f753c6436b024bca63f1bef031c3c8f7d3e825375f634",
-      "decisions/0001-model-phases.md": "3ac4aad0a67754be74ccab030475bb86a0b909420b02e557fad52fa160f27d3e",
-      "decisions/0002-native-main-path.md": "f35499ad6b87e61ed4edfeab74d629ff4cf97e57cdf67589ba64f9fad9e8d479",
-      "decisions/0003-resource-recovery.md": "0bd21a82924480d7d3e0031f35f25e62b785459f715bc12d83d291542835a517",
-      "decisions/0004-model-compute-boundary.md": "f18c925e28cd7a4d1844be3e0855c27f17f21eb7665544b44ac42b0a7dc0452c",
-      "decisions/README.md": "ab4164be6b5c1e793019255a3db62e0d02fbfe0a2a4278525c6b4128e3a001a8"
+    "scope": "Formal documentation navigation, affected learning HTML links/anchors/structure, and archived report counts; runtime checks retain 2026-11-11 identity.",
+    "learning_local_links_and_anchors": 164,
+    "learning_html_files_checked": 11,
+    "historical_source_review": {
+      "python_ast_matches": true,
+      "other_snapshotted_sources_match": true,
+      "difference": "Current driver only corrects a comment about same-quantity donor controls; the historical source snapshot is preserved verbatim."
     }
   },
   "task_contract_validation": {
@@ -717,14 +735,14 @@
       }
     }
   },
-  "raw_report_sha256": "6a7111454ef1f18ead90dabaf4b09761bd621c7ec4de43d1b0ab29be3175e5ef",
+  "raw_report_sha256": "27db6d61abbcd3e1b99f354f6f3705db39237c091ec9399bd6e697becd64921e",
   "gpu_validation": {
-    "verified_at": "2026-10-30T14:45:52+08:00",
+    "verified_at": "2026-11-11T16:32:06+08:00",
     "output": "status: ok\ndevice: GPU\ndevice_name: Apple M4\nmlx_version: 0.32.4\ncpp_standard: 202302\nforward_max_error: 0\ngradient_max_error: 0\npeak_bytes: 140\n",
     "scope": "Fixed analytic project-interface forward/gradient; not full-model training."
   },
   "training_lifecycle_validation": {
-    "verified_at": "2026-10-30T14:45:52+08:00",
+    "verified_at": "2026-11-11T16:32:06+08:00",
     "result": {
       "adapter_b_updated": true,
       "continuous_exit": 0,
@@ -740,7 +758,7 @@
         "vb"
       ],
       "pause_exit": 0,
-      "pause_latency_ms": 16.421,
+      "pause_latency_ms": 6.353,
       "pause_step": 3,
       "pause_worker_exited": true,
       "resume_exit": 0,
@@ -750,7 +768,7 @@
   },
   "d4_model_validation": {
     "status": "short_text_forward_verified",
-    "verified_at": "2026-10-30T14:45:52+08:00",
+    "verified_at": "2026-11-11T16:32:06+08:00",
     "artifact_manifest_sha256": "a4fbcefc2262ae474a3ead3ecbe9ca14bccb6b2b82f247d134e128e4e1029978",
     "input": {
       "messages": [
@@ -793,7 +811,7 @@
       "cross_mode": "report raw BF16 drift; compare native drift against reference drift with the same numerical tolerances"
     },
     "same_mode_tensor_comparisons": 229,
-    "same_mode_max_error": 0,
+    "same_mode_max_error": 0.0,
     "cross_mode_logits": {
       "1": {
         "native_raw_drift": {
@@ -849,10 +867,10 @@
           248046
         ],
         "input_tokens": 22,
-        "max_rss_bytes": 2463678464,
-        "mlx_peak_bytes": 2489239572,
-        "prefill_seconds": 0.6907015,
-        "total_seconds": 2.432145917
+        "max_rss_bytes": 2470117376,
+        "mlx_peak_bytes": 2490527538,
+        "prefill_seconds": 0.179618791,
+        "total_seconds": 1.278647333
       },
       "1": {
         "chunk": 1,
@@ -863,10 +881,10 @@
           248046
         ],
         "input_tokens": 22,
-        "max_rss_bytes": 2456567808,
-        "mlx_peak_bytes": 2496826266,
-        "prefill_seconds": 3.506155292,
-        "total_seconds": 5.4173725
+        "max_rss_bytes": 2468921344,
+        "mlx_peak_bytes": 2498200874,
+        "prefill_seconds": 0.764968875,
+        "total_seconds": 1.739559
       },
       "3": {
         "chunk": 3,
@@ -877,10 +895,10 @@
           248046
         ],
         "input_tokens": 22,
-        "max_rss_bytes": 2454847488,
-        "mlx_peak_bytes": 2496453694,
-        "prefill_seconds": 1.494665375,
-        "total_seconds": 3.883644125
+        "max_rss_bytes": 2468298752,
+        "mlx_peak_bytes": 2497939810,
+        "prefill_seconds": 0.375065792,
+        "total_seconds": 1.372188917
       }
     },
     "reference_workers": {
@@ -889,10 +907,10 @@
         "gdn_packed": "1",
         "chunk": 0,
         "input_tokens": 22,
-        "prefill_seconds": 0.6746540830936283,
-        "total_seconds": 2.3881067079491913,
+        "prefill_seconds": 0.16582012496655807,
+        "total_seconds": 0.4935955830151215,
         "mlx_peak_bytes": 2555050618,
-        "max_rss_bytes": 730005504,
+        "max_rss_bytes": 2541961216,
         "generated": [
           17,
           248046
@@ -903,10 +921,10 @@
         "gdn_packed": "1",
         "chunk": 1,
         "input_tokens": 22,
-        "prefill_seconds": 1.9712793331127614,
-        "total_seconds": 3.0058726251590997,
-        "mlx_peak_bytes": 2511648362,
-        "max_rss_bytes": 2020409344,
+        "prefill_seconds": 0.7937691659899428,
+        "total_seconds": 1.008003249997273,
+        "mlx_peak_bytes": 2513353510,
+        "max_rss_bytes": 2538078208,
         "generated": [
           17,
           248046
@@ -917,18 +935,18 @@
         "gdn_packed": "1",
         "chunk": 3,
         "input_tokens": 22,
-        "prefill_seconds": 1.4712792909704149,
-        "total_seconds": 2.8381040000822395,
-        "mlx_peak_bytes": 2511287914,
-        "max_rss_bytes": 1182695424,
+        "prefill_seconds": 0.3052878329763189,
+        "total_seconds": 0.5218810000224039,
+        "mlx_peak_bytes": 2513285430,
+        "max_rss_bytes": 2536505344,
         "generated": [
           17,
           248046
         ]
       }
     },
-    "raw_report": "runs/r6/build/model-reference.json",
-    "raw_report_sha256": "a447d8d0d13bd83e96e186dc87d5f55f27999b6e6a134d3ba0ce1db1768cbfbd",
+    "raw_report": "runs/build/model-reference.json",
+    "raw_report_sha256": "af2462109f13eecdabb0b1f543f2d1b4445733470e5de18b387f722a3cfb0021",
     "limits": [
       "One 22-token unpadded prompt; no long-context, batch, task effect or target training acceptance.",
       "Observed single-run time/memory does not establish refactor performance or resource regression acceptance."
@@ -976,18 +994,28 @@
     "status": "passed",
     "raw_report": "runs/r6/review-standalone.json",
     "raw_report_sha256": "ddca42b52a7f7f97937b90a20a6047b5f734cb1188a12403ed531ea8d74b1a34",
-    "probe_sha256": "affb4e66cba5133c76162b79826c3abf69de793b1e4441c84fb8c081c8f7ebdf"
+    "probe_sha256": "affb4e66cba5133c76162b79826c3abf69de793b1e4441c84fb8c081c8f7ebdf",
+    "current_build_recheck": {
+      "verified_at": "2026-11-11T16:32:06+08:00",
+      "BUILD_TESTING": false,
+      "registered_tests": 0,
+      "targets": [
+        "lab_qwen35_probe",
+        "lab_qwen35_interpret"
+      ],
+      "numerical_execution": "Prior detailed standalone execution retained with its original identity; current numerical recheck used runs/build worker."
+    }
   },
   "phase_resource_measurement": {
-    "verified_at": "2026-10-30T14:45:52+08:00",
+    "verified_at": "2026-11-11T16:32:06+08:00",
     "method": "du -sk .; allocated bytes including environments, caches and runs; no external owned paths",
-    "project_allocated_bytes": 13753229312,
+    "project_allocated_bytes": 13839306752,
     "project_usage_is_phase_measurement_not_cli_feature": true,
     "volume_preflight": {
       "allocated_bytes": null,
       "allowed": true,
-      "available_bytes": 50496643072,
-      "max_growth_bytes": 18284388352,
+      "available_bytes": 49915531264,
+      "max_growth_bytes": 17703276544,
       "operation": "read_only_resource_preflight",
       "policy": {
         "min_free_bytes": 32212254720,
@@ -1019,5 +1047,11 @@
         "zero-size FP32 and Int32"
       ]
     }
+  },
+  "diagnostic_validation": {
+    "verified_at": "2026-11-11T16:32:06+08:00",
+    "test": "model.diagnostics",
+    "output": "PASS: final readout, two no-op logits/cache comparisons, seven invalid interventions\n",
+    "scope": "Shared readout, no-op logits/cache equality, invalid interventions; no semantic or full mechanism acceptance."
   }
 }

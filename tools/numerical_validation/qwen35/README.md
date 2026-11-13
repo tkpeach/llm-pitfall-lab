@@ -14,3 +14,24 @@
 探针 `lab_qwen35_probe` 在 `BUILD_TESTING=OFF` 时仍构建。当前构建和调用命令、容差与参考身份统一见 [数值对照说明](../../../docs/model-validation.md#独立进程数值对照)。固定输入的验收测试位于 [test_qwen35_comparison.py](../../../tests/model/test_qwen35_comparison.py)：测试调用工具，核对场景、覆盖范围、判据与输出；不会在测试中重新实现对照算法。
 
 参考 worker 退出后才启动原生 worker，异常时终止并回收子进程；大张量临时产物在退出作用域时清理，小型报告保存在调用者指定的位置。运行前仍须满足项目资源规则。工具可在开发过程中反复使用，不能把对某一短输入的结果推广为长上下文、任务效果或训练梯度均正确。
+
+## 显式可解释性实验
+
+`interpret.cpp` 构建为 `lab_qwen35_interpret`，调用正式模型与独立的 `Qwen35Diagnostics` 入口。worker 接受 `ROOT ARTIFACT REQUEST_JSON`，每次只运行一条 1–128 token 输入、最多三个 1–8 token 候选，以及最多 128 步贪心生成。候选按完整序列前向逐 token 计算条件对数概率；逐层读出保持正式输出投影的序列形状。可显式导出指定预测位置的残差，或从导出文件替换一层的一个位置；普通推理不会自动启用干预。形状/dtype、层号、位置及新请求条件由诊断入口检查。超时进程由 Python 驱动终止并回收。
+
+`interpretability.py` 准备固定的原创数量观察集、串行运行 worker、保存每条结果并分析。实验问题、选择理由、判据与报告属于 [学习专题](../../../learning/topics/model-interpretability.html#initial-report-plan)，不作为项目主线验收要求。它只使用现有固定制品，不下载模型、不读取候选封存 test，也不调用 Python 模型计算。
+
+从项目根依次执行（运行需要 Metal）：
+
+```sh
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py prepare
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py baseline --split explore
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py repeat
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py analyze
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py baseline --split confirm
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py patch --split explore
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py patch --split confirm
+.venv/bin/python tools/numerical_validation/qwen35/interpretability.py analyze
+```
+
+结果放在 `runs/interpretability/v1/`。`prepare` 已有输入时保持冻结文件；每条成功结果带二进制、制品与请求身份，重复执行跳过同身份结果，身份变化或既有失败则明确拒绝。探索组分析后发布 `selection.json` 冻结候选层，之后才运行确认组；确认组不得用于重新选层。每条完成后是退出与恢复的安全边界，重启重复同一命令即可续接；中断的当前条目从头重做，不承诺生成缓存持久化。此版本是有界实验工具，不是通用解释平台。

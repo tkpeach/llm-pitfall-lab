@@ -1,0 +1,236 @@
+{
+  "git_base_commit": "7ca84ad43fc6f2adbeb8eb35485dcaa042668883",
+  "worktree_dirty": true,
+  "environment": {
+    "platform": "macOS-15.7.3-arm64-arm-64bit",
+    "python": "3.12.13",
+    "mlx": "0.32.4",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3"
+  },
+  "source_sha256": {
+    ".clang-format": "be7598dc6a222c3338b9fe31479d23c78a3863c8f187e11e05d5965a814c4608",
+    ".python-version": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d",
+    "CMakeLists.txt": "3cfc63386409a77b5645bd5d947b43448629f7580fa9934a49867af15334b3d6",
+    "cmake/build_info.hpp.in": "01c18293c2c68bfc392971b5eb3f2f487336cf45c1682f5e31fb99162407242d",
+    "cmake/mlx/MLXSDK.cmake": "662cbc2c9b5909d8e8a66767645983c55c90fb31287237d74295b513e99e8d8c",
+    "cmake/mlx/locate_sdk.py": "2a671e4d59d2df2e05487129ac1ac77b0ce13d244d639e2cf2e7b89f4e1824cd",
+    "configs/resources.toml": "ec4ddfea702559d1f3ed4e42a1fb2ed4dd9eb7e99691a8f2228c0ec327e16ba5",
+    "fixtures/.DS_Store": "a334f83f4190f4ed414fe38ec4e4744f60defb01f97589dccb4c26f4e1033e3c",
+    "fixtures/order-evaluation/v1/README.md": "b4e963d912da63f5c90d88fdc119d0118afbf5fccd3f984502907e3be5522081",
+    "fixtures/order-evaluation/v1/annotations.json": "41ba1412e828ab90af64de602db13907cd3ac39bf283a9beede9c69003d5935e",
+    "fixtures/order-evaluation/v1/dev.json": "b0aa4409e5a1cf09cd4effae2aa2ffb3a6873274578b1a63dfad3cdd99bcd5ae",
+    "fixtures/order-evaluation/v1/manifest.json": "97f8fb6407b23caf8930a10fecf73f5f91ae0a1c10cbd90d12b32046f59a0b1a",
+    "fixtures/order-evaluation/v1/test.json": "76e4bbfc178a9627af9a1254f43733dac0bef6981521964db036c174737f83d1",
+    "fixtures/qwen35-4b/LICENSE": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+    "fixtures/qwen35-4b/README.md": "81481832c47bc9d413549349a8842e5ddcc6b6904c1721667edf515fce1e9578",
+    "fixtures/qwen35-4b/config.json": "184ef24b3ad56f089111f0f029e632b8f04f0029c3af112552af974c3f8d7886",
+    "fixtures/qwen35-4b/numerical-input.json": "4ecf6514c50c359635e4b07c7015e25ee43ad4d300c8136e84fa7bf9fc3420c3",
+    "fixtures/task_contract.json": "80b40e80ce1fcd7e4f0634735ff9fbc6bfdda33eedfb9611fcd02e9b078ea815",
+    "pyproject.toml": "5bb78378d5056497f654844abe0507c2591020fbbc3075f1c14cde3acabf9ba3",
+    "src/CMakeLists.txt": "793f0396c77bc82cae7ddc4bceda25402c329a8df644c3c613b942cb1f278f5f",
+    "src/checkpoint/CMakeLists.txt": "245279fa01863fb9c4a7555b3961e915a0deecd69bffd04467508660c3d0c806",
+    "src/checkpoint/store.cpp": "1233603add1e390c0603bc4b757e8ace3b7798f6b16facdded950f8c66188747",
+    "src/checkpoint/store.hpp": "f64f6556bf3a337289bc039a9e2474474ad48d57f18188025b1c5c482b3fcc5d",
+    "src/compute/CMakeLists.txt": "3ff7860a8fa1e48f7afdc0f5d20af41be7cc170bc91888e546100d9a55c81071",
+    "src/compute/gated_delta.hpp": "a7ec2e86dca2c754c4841a7512f9b8046c23484f8c62c5ad7d4e11dbea8a9815",
+    "src/compute/mlx/gated_delta.cpp": "d51fc0bdc3c4e80a91aa62c2f21a6a634da839d948ea9d83b9a2736ee107603b",
+    "src/compute/mlx/runtime.cpp": "df3dcd5fd9ff8afefa793a08fcd2e71bf5fcae0f77b5188f89507046ca97d683",
+    "src/compute/mlx/tensor.cpp": "419424fb941145d8850c387fa04be5887ea8bb864422676fc55ab9e70341967e",
+    "src/compute/mlx/tensor_access.hpp": "229e5ed8af3100962c4f164bdb3264187e512c83ff222e60f60d45e207a43278",
+    "src/compute/mlx_runtime.hpp": "42e61dba6bfea2a388adc3d1d5f2fef7890d53025edc33637fa2d1c232b16723",
+    "src/compute/tensor.hpp": "28f943f8a1a845281ddbac41f86df5d51e36f11de6a505c814070b6d0556e96a",
+    "src/main.cpp": "d27df11ccc291224d972f2734a82e7b81f86bef1bd45d53db9bdf93d69fce7b3",
+    "src/model/CMakeLists.txt": "f260302c739b294be0e674caf2a68372bdaec9b4f464732a62189d759e4312e1",
+    "src/model/qwen35.cpp": "510808a2b3be56ea96491ffbf714165963c5353126b504a3a267466aba3ff024",
+    "src/model/qwen35.hpp": "9c65e72a6e404811ca1ba7e031ae637dceec08891af122411aa6216bf69cb7dd",
+    "src/model/qwen35_config.cpp": "d64f2223f53910369438c0ab6e004431aba6db0973520ac04f153f31750df46c",
+    "src/model/qwen35_diagnostics.hpp": "8668c44cf78ac81bf518c5af04b356fe8a42abb3569a2a3c2c028c61f30af626",
+    "src/model/qwen35_loader.cpp": "225b68be15355f9cc2f5881657d701f511f3ca5d9b2e73e71ba1a7c2d6a98e39",
+    "src/model/qwen35_loader.hpp": "5e5c4b6569e2a3873eec7b64224236129f4a8584193995d619f194c527b2f5f6",
+    "src/model/qwen35_state.cpp": "bbbca4ceec715e6661bd032b5fe34db9032167b41c5988f246376271a18bcc4c",
+    "src/resources/CMakeLists.txt": "06743463c48238edcf43950a5e195098edbe959e6a5313b1b71628920f26f9aa",
+    "src/resources/preflight.cpp": "16966371cfd0d7741466cc4e549c86de15f4462f4e5df51ffdf199d24e7a5f7e",
+    "src/resources/preflight.hpp": "da5161c7ae370622e6eb62932ba4066fa95e8852c152a75fe9011fec2ce4bfba",
+    "src/runner/CMakeLists.txt": "6762e277e81ff900db0032dc6c6fed5c2cb6cff25ea2a8088b55c814188841ac",
+    "src/runner/control.cpp": "ab7a7d95b272393ff004a86754e14ecb42538782c815b86d3bc3979b7cc86ec1",
+    "src/runner/control.hpp": "4b21c2caf1c9ed6f09201a71ede47ec37645d36e507cfdc7044c1db7c71437d4",
+    "src/storage/CMakeLists.txt": "51fdb2bf3b81a50f801e6def11fb9e17e32d0b48aa9a66f98d1fe18a329a971a",
+    "src/storage/files.cpp": "6f83c9f313edfab5c4f206a9a912f1406962441359365a7805896063bc82923e",
+    "src/storage/files.hpp": "c19130c936157c76a97fd0784d43e589373206bfb4cecf84722c8446c3739627",
+    "src/storage/writer.cpp": "e216c13ff0048006026bc39851afff7c5d45932360b2c1ae91dd2753fe48e721",
+    "src/storage/writer.hpp": "44f12232426660d4e42a086e8650007e7027b00cc4d83c0570ec1933fc1478a9",
+    "src/task/CMakeLists.txt": "7d6d027591227370e8b06c2c62c265918697bac54c97ed957c8ed3e8f473b895",
+    "src/task/evaluator.cpp": "fb5aa09b2825ae2f9c0ef6a8c47ad4873a53c70e879afbc7f346386e7763eb7d",
+    "src/task/evaluator.hpp": "8000377b6d7264ec87f70cb4cfb71c6928d28e2f60c16e42ca656490efeb0cde",
+    "tests/.DS_Store": "a7eeb3acfb94e0a9b83cfc31d4e3adaaf06ee14cb085558291b90b136913d4c3",
+    "tests/CMakeLists.txt": "4afbe523b90d29c33c988d152967eb5e25144a0b928a1edf51beae83ba74e50c",
+    "tests/checkpoint/store.cpp": "896af4e647be8c2f0533d4cd9ac23b3d0e97b22f3e6c577ce0ffe747bf8851cf",
+    "tests/checks/check_dataset.py": "39e8a27078f7b700fe18ee587a41e2bd0e62e0bbff654fcc4404a391c9e59163",
+    "tests/checks/check_project.py": "c64bf0e36da942739ad9aa9c2752a57c24b9594d8487ff6d19ee162ed21c3523",
+    "tests/checks/test_checks.py": "1a007c45851653ec73d72c4422e8e16e19f485809d3c22777201c9db0017fa89",
+    "tests/checks/test_dataset.py": "bc92c3eccb3053f31239d825e6b5de5580960ef5d85acfd500b3c42fb926669f",
+    "tests/checks/test_model_preparation.py": "4d84684d99ac8927013e4f4bbc945801542155dced96d4270769d0103720efe6",
+    "tests/checks/test_qwen35_conversion.py": "b19d37bed8ae238280c53d7a4f3c9402fdf5df8b917a7a9f8c826be4b979fff9",
+    "tests/integration/compute_tensor.cpp": "63727350fc671b41389b68d8732eb5983ebe64645ded686217a4dc41878f0f13",
+    "tests/integration/gated_delta.cpp": "418fdb38f38f9d9acd634806009be3ec347c8a92434870b10d771b9145a099e3",
+    "tests/integration/gpu_smoke.cpp": "14b14b3bec22b483288aa70b42416ed25d911fa0c53d823858c8cda6ef114696",
+    "tests/integration/public_headers.cpp": "93859a651b5c63cc9e55f10e31e1da4630bd48b2d5efdb65c47e8fcdad0955ca",
+    "tests/integration/training_lifecycle.cpp": "1c3a7db9fa35f41187dcc573a11250ae936debc3c4f10af8f9e97f44eb070264",
+    "tests/model/config.cpp": "23e69f6ae5f6ac07a843e3ff017e4b272810724e515dd92b7fc99e42a384e7d3",
+    "tests/model/diagnostics.cpp": "3458bdd3cca656633cc2a9c431dc3309cf85ba68b7a6a20ba962975d8c26fc48",
+    "tests/model/state.cpp": "3c91af9f4476b478db714fbb0ce4394523c87f7f4f43c4cadb39fe374eea8926",
+    "tests/model/test_qwen35_comparison.py": "68c7dceab7f884fc0879d818d7bd644faea0d015ae0f28b9705274d866f04e75",
+    "tests/resources/preflight.cpp": "894cc189b66355504d3999fdf9231c2de2a5ae73b0c64bf4860648b526d31e77",
+    "tests/resources/writer.cpp": "e2ffd8a8459413f2ce0141ca5f97ff41ff69300fe5c436f27411db21693c59e6",
+    "tests/runner/control.cpp": "fed4376281e335ca3b72ec56ee8c6306d7072456bce43ef40f041cf5c625db3c",
+    "tests/task/contract.cpp": "7af04b7cb5a8b3adfa12b5d4bf695726aec8882fb0f67ffdfb116705f95e9a72",
+    "tests/test_checkpoint_cli.py": "99cbf89c1365f87642774a12ab195ccfcffcef5b93b4240de9973be840952540",
+    "tests/test_cli.py": "5f44f5edbe07e7486ca6c196dcc23d45daf4ff55f85b42845cfbe8c6fe69a399",
+    "tests/test_evaluate.py": "5321897a828f53dc6305ed9513c50970fcad1c7e357e1d91bb42319a2f6861fd",
+    "tests/test_resources_cli.py": "57e83ea82fe9ec9a9a56b37a61b1908a434e7ddb9a3d3a6e5989facc46bb5e54",
+    "tests/test_training_lifecycle.py": "03152592423a8635575b86b1ffc216b2378cf25627543dcd531b0ed10966b4bb",
+    "tests/test_training_lifecycle_driver.py": "4bfe4177072d50ae6ad90ec867e05d80526d86c02327134fd42f97c9fd10ce02",
+    "third_party/.DS_Store": "a0ed73b5e74ff98fd929fa87c53a5f1206c9b36fce6bf2d9119606da9df76417",
+    "third_party/mlx-lm-gdn/LICENSE": "ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01",
+    "third_party/mlx-lm-gdn/README.md": "6f80dc8fe76ddaa86736c7372856901c505ec2f0b07f50815ccb188831f61c82",
+    "third_party/nlohmann/LICENSE.MIT": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+    "third_party/nlohmann/README.md": "68d22719527e757f8e62033248c01241343da8825aa9cb244568d3bf2fe80558",
+    "third_party/nlohmann/include/nlohmann/json.hpp": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+    "third_party/tomlplusplus/LICENSE": "529bc3900a9571e49db285b0df432397e70b881cc3bf48de6667ae74ff4b06d8",
+    "third_party/tomlplusplus/README.md": "a787bd40dbffee52a260115a1e0704b7d67a3ce816dd2bd231f07e20b5cbcff0",
+    "third_party/tomlplusplus/include/toml++/toml.hpp": "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e",
+    "tools/.DS_Store": "5a1078f9951fef0b10c6158356682480e4fb1eeb93a14626e60863c9e5922521",
+    "tools/CMakeLists.txt": "79639f5e3a269d07a83c7ba022ec96b234f7df6c2ba7ef2ac92de353de15a496",
+    "tools/format_cpp.py": "88b26b34210857baa3e8b2420f579e4340e5221a251881074ca108617df8a45b",
+    "tools/model_artifacts/qwen35/README.md": "32b88ee25c857b57d82dac72bf832bd34607628c1af746146d462bade6d2af19",
+    "tools/model_artifacts/qwen35/prepare_qwen35.py": "fa03c3beb8e5b28e22e6866f1edaefffa222ee1b2536299c8d649a1bb3ff0594",
+    "tools/model_artifacts/qwen35/qwen35_conversion.py": "b40cb09132a2ce9e05080aee23e7bd5fd7f9b4816cb63413def990945b0b6d12",
+    "tools/model_artifacts/qwen35/qwen35_conversion_rules.json": "ecf8ecec8872b7a00d7ad518999173090d419c3fa01a13621960795bdbfacb5d",
+    "tools/model_artifacts/qwen35/verify_qwen35_reproduction.py": "c000e30c46abb0037f7bb848ba8d7c762084db024967893d12f0f953d6671052",
+    "tools/numerical_validation/qwen35/CMakeLists.txt": "ab0c59ebc6aa0c229c181b75a59deced5e076449a9402dc824c6f2cbeed3ebb9",
+    "tools/numerical_validation/qwen35/README.md": "c442785868ac12f9102e7f713b75f66e29b668ecce4bed815ccd3b489f2a7aca",
+    "tools/numerical_validation/qwen35/compare.py": "42c8aafd62d7f6fc87b78a006527ecce097c9f5de80dabe955c11e00c08d3e23",
+    "tools/numerical_validation/qwen35/interpret.cpp": "f30d90835219a18c3ad0dd3ad5628b3d1d7140c7dabf6b2dab2f08c7182393f2",
+    "tools/numerical_validation/qwen35/interpretability.py": "0ede0c1facf2892380025dae6139aefaa23611ba802770b4971a750f2e6cf4bf",
+    "tools/numerical_validation/qwen35/probe.cpp": "0680123d5c8649d96ac48975e3d32921cf7a6a02fbaf5d8f3ed56d17d7a9152a",
+    "tools/numerical_validation/qwen35/process.py": "e4f68b1b9433030e764052721e638a26c6cc39744fb0f79efebfda25f9a46012",
+    "tools/numerical_validation/qwen35/reference.py": "3b9642ec1191d7d9fc4b5c7dd9fc73a6fc94239ea16dfda4344968ac783500d6",
+    "uv.lock": "36373ca8377d9cc6f5c66569a5f106e432b5647b59cf42d491157d126e56a60f"
+  },
+  "binary_sha256": {
+    "runs/build/tools/numerical_validation/qwen35/lab_qwen35_interpret": "4e809ce60cccf104bb65a88ffaed9034478ed40c374838edbaf6ec498cab1d9f"
+  },
+  "artifact": {
+    "schema_version": 1,
+    "repository": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "component": "language_only",
+    "excluded_components": [
+      "vision",
+      "mtp"
+    ],
+    "conversion": {
+      "mlx": "0.32.4",
+      "mlx_lm": "0.32.2",
+      "bits": 4,
+      "group_size": 64,
+      "mode": "affine",
+      "dtype": "bfloat16"
+    },
+    "source_files": {
+      "chat_template.jinja": {
+        "bytes": 7756,
+        "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+      },
+      "LICENSE": {
+        "bytes": 11544,
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "config.json": {
+        "bytes": 3161,
+        "sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670"
+      },
+      "merges.txt": {
+        "bytes": 3353259,
+        "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+      },
+      "model.safetensors-00001-of-00002.safetensors": {
+        "bytes": 5329398688,
+        "sha256": "26a93f066e1916adb13453dae5a0c707c0fbc71299ed98779571a907b8e74c61"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 76196,
+        "sha256": "cf3f798ee02ba45f9622aa8892a47369ab667d0afbf154ee7c2212de42e6302d"
+      },
+      "tokenizer.json": {
+        "bytes": 12807982,
+        "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+      },
+      "tokenizer_config.json": {
+        "bytes": 16710,
+        "sha256": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8"
+      },
+      "vocab.json": {
+        "bytes": 6722759,
+        "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+      },
+      "model.safetensors-00002-of-00002.safetensors": {
+        "bytes": 3990429408,
+        "sha256": "cb544bd9bfae93dc59b0f22b292f5933573854a7f9b97835c67060d7d910e188"
+      }
+    },
+    "files": {
+      "LICENSE": {
+        "bytes": 11544,
+        "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+      },
+      "chat_template.jinja": {
+        "bytes": 7756,
+        "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+      },
+      "config.json": {
+        "bytes": 2437,
+        "sha256": "dd812bbff28eee02f231794b65aa2b0687cc825fe595cb01c9b8992506013df8"
+      },
+      "merges.txt": {
+        "bytes": 3353259,
+        "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+      },
+      "model.safetensors": {
+        "bytes": 2367244781,
+        "sha256": "6626ef65bc697df9217e91372430cef39772ffda804f37f9825e453b15c2414a"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 81008,
+        "sha256": "bedb8a543e5b510447d4e91d268eeac6a154cc1d2dd0c7542593419e59ec8310"
+      },
+      "tokenizer.json": {
+        "bytes": 12807982,
+        "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+      },
+      "tokenizer_config.json": {
+        "bytes": 16710,
+        "sha256": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8"
+      },
+      "vocab.json": {
+        "bytes": 6722759,
+        "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+      }
+    }
+  },
+  "resource_preflight": {
+    "project_allocated_kib": "13488020",
+    "volume_available_bytes": 49963687936,
+    "estimated_additional_peak_bytes": 134217728,
+    "worker_memory_limit_bytes": 8589934592
+  },
+  "measurement_note": "one native worker at a time; frozen cases; ordinary generation and conditional scoring are distinct tasks",
+  "validation": {
+    "ctest": "29/29 passed",
+    "ctest_report": "runs/build/interpretability-checks.xml",
+    "standalone_build_tests": 0,
+    "standalone_diagnostic_targets_built": true
+  }
+}

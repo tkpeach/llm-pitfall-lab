@@ -157,6 +157,12 @@ if(LAB_QWEN35_ARTIFACT)
     --binary "$<TARGET_FILE:lab_qwen35_probe>" --resource-binary "$<TARGET_FILE:pitfall-lab>"
     --report "${PROJECT_BINARY_DIR}/model-reference.json")
   set_tests_properties(model.reference PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 900)
+  add_executable(lab_qwen35_diagnostics model/diagnostics.cpp)
+  target_link_libraries(lab_qwen35_diagnostics PRIVATE lab_model)
+  target_compile_options(lab_qwen35_diagnostics PRIVATE -Wall -Wextra -Wpedantic)
+  set_target_properties(lab_qwen35_diagnostics PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/lib")
+  add_test(NAME model.diagnostics COMMAND "$<TARGET_FILE:lab_qwen35_diagnostics>" "${LAB_QWEN35_ARTIFACT}")
+  set_tests_properties(model.diagnostics PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 180)
 endif()
 
 add_test(NAME conversion.rules COMMAND "${Python3_EXECUTABLE}"

@@ -1,0 +1,338 @@
+[
+  {
+    "id": "g01-A",
+    "output": "{\"order_id\":\"A-21\",\"product\":\"铅笔\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g01-B",
+    "output": "{\"order_id\":\"A-21\",\"product\":\"铅笔\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g01-para_A",
+    "output": "{\"order_id\":\"A-21\",\"product\":\"铅笔\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g01-para_B",
+    "output": "{\"order_id\":\"A-21\",\"product\":\"铅笔\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g01-irrelevant",
+    "output": "{\"order_id\":\"A-21X\",\"product\":\"铅笔\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g01-drop_quantity",
+    "output": "{\"order_id\":\"A-21\",\"product\":\"铅笔\",\"quantity\":null,\"unit_price_minor\":null,\"currency\":null,\"delivery_date\":null}"
+  },
+  {
+    "id": "g01-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"铅笔\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g02-A",
+    "output": "{\"order_id\":\"B-42\",\"product\":\"橡皮\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g02-B",
+    "output": "{\"order_id\":\"B-42\",\"product\":\"橡皮\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g02-para_A",
+    "output": "{\"order_id\":\"B-42\",\"product\":\"橡皮\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g02-para_B",
+    "output": "{\"order_id\":\"B-42\",\"product\":\"橡皮\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g02-irrelevant",
+    "output": "{\"order_id\":\"B-42X\",\"product\":\"橡皮\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g02-drop_quantity",
+    "output": "{\"order_id\": \"B-42\", \"product\": \"橡皮\", \"quantity\": null, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g02-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"橡皮\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g03-A",
+    "output": "```json\n{\n  \"order_id\": \"C-63\",\n  \"product\": \"水杯\",\n  \"quantity\": 2,\n  \"unit_price_minor\": null,\n  \"currency\": null,\n  \"delivery_date\": null\n}\n```"
+  },
+  {
+    "id": "g03-B",
+    "output": "```json\n[\n  {\n    \"order_id\": \"C-63\",\n    \"product\": \"水杯\",\n    \"quantity\": 3,\n    \"unit_price_minor\": null,\n    \"currency\": null,\n    \"delivery_date\": null\n  }\n]\n```"
+  },
+  {
+    "id": "g03-para_A",
+    "output": "{\"order_id\":\"C-63\",\"product\":\"水杯\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g03-para_B",
+    "output": "{\"order_id\":\"C-63\",\"product\":\"水杯\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g03-irrelevant",
+    "output": "```json\n{\n  \"order_id\": \"C-63X\",\n  \"product\": \"水杯\",\n  \"quantity\": 2,\n  \"unit_price_minor\": null,\n  \"currency\": null,\n  \"delivery_date\": null\n}\n```"
+  },
+  {
+    "id": "g03-drop_quantity",
+    "output": "{\"order_id\":\"C-63\",\"product\":\"水杯\",\"quantity\":1,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g03-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"水杯\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g04-A",
+    "output": "{\"order_id\":\"D-84\",\"product\":\"毛巾\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g04-B",
+    "output": "{\"order_id\":\"D-84\",\"product\":\"毛巾\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g04-para_A",
+    "output": "{\"order_id\":\"D-84\",\"product\":\"毛巾\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g04-para_B",
+    "output": "{\"order_id\":\"D-84\",\"product\":\"毛巾\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g04-irrelevant",
+    "output": "{\"order_id\":\"D-84X\",\"product\":\"毛巾\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g04-drop_quantity",
+    "output": "{\"order_id\":\"D-84\",\"product\":\"毛巾\",\"quantity\":1,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g04-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"毛巾\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g05-A",
+    "output": "{\"order_id\":\"E-15\",\"product\":\"笔记本\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g05-B",
+    "output": "{\"order_id\": \"E-15\", \"product\": \"笔记本\", \"quantity\": 3, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g05-para_A",
+    "output": "{\"order_id\":\"E-15\",\"product\":\"二本笔记本\",\"quantity\":null,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g05-para_B",
+    "output": "{\"order_id\":\"E-15\",\"product\":\"笔记本\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g05-irrelevant",
+    "output": "{\"order_id\":\"E-15X\",\"product\":\"笔记本\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g05-drop_quantity",
+    "output": "{\"order_id\": \"E-15\", \"product\": \"笔记本\", \"quantity\": 1, \"unit_price_minor\": null, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g05-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"笔记本\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g06-A",
+    "output": "{\"order_id\":\"F-36\",\"product\":\"文件夹\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g06-B",
+    "output": "{\"order_id\":\"F-36\",\"product\":\"文件夹\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g06-para_A",
+    "output": "{\"order_id\":\"F-36\",\"product\":\"文件夹\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g06-para_B",
+    "output": "{\"order_id\":\"F-36\",\"product\":\"文件夹\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g06-irrelevant",
+    "output": "{\"order_id\":\"F-36X\",\"product\":\"文件夹\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g06-drop_quantity",
+    "output": "{\"order_id\": \"F-36\", \"product\": \"订购文件夹\", \"quantity\": null, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g06-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"文件夹\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g07-A",
+    "output": "```json\n{\n  \"order_id\": \"G-57\",\n  \"product\": \"收纳盒\",\n  \"quantity\": 2,\n  \"unit_price_minor\": null,\n  \"currency\": null,\n  \"delivery_date\": null\n}\n```"
+  },
+  {
+    "id": "g07-B",
+    "output": "```json\n{\n  \"order_id\": \"G-57\",\n  \"product\": \"收纳盒\",\n  \"quantity\": 3,\n  \"unit_price_minor\": null,\n  \"currency\": null,\n  \"delivery_date\": null\n}\n```"
+  },
+  {
+    "id": "g07-para_A",
+    "output": "{\"order_id\":\"G-57\",\"product\":\"收纳盒\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g07-para_B",
+    "output": "{\"order_id\":\"G-57\",\"product\":\"收纳盒\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g07-irrelevant",
+    "output": "```json\n{\n  \"order_id\": \"G-57X\",\n  \"product\": \"收纳盒\",\n  \"quantity\": 2,\n  \"unit_price_minor\": null,\n  \"currency\": null,\n  \"delivery_date\": null\n}\n```"
+  },
+  {
+    "id": "g07-drop_quantity",
+    "output": "{\"order_id\": \"G-57\", \"product\": \"收纳盒\", \"quantity\": null, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g07-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"收纳盒\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g08-A",
+    "output": "{\"order_id\": \"H-78\", \"product\": \"台灯\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g08-B",
+    "output": "{\"order_id\": \"H-78\", \"product\": \"台灯\", \"quantity\": 3, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g08-para_A",
+    "output": "{\"order_id\":\"H-78\",\"product\":\"台灯\",\"quantity\":2,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g08-para_B",
+    "output": "{\"order_id\":\"H-78\",\"product\":\"台灯\",\"quantity\":3,\"unit_price_minor\":null,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g08-irrelevant",
+    "output": "{\"order_id\": \"H-78X\", \"product\": \"台灯\", \"quantity\": 2, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g08-drop_quantity",
+    "output": "{\"order_id\": \"H-78\", \"product\": \"台灯\", \"quantity\": null, \"unit_price_minor\": null, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g08-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"二盏台灯\", \"quantity\": null, \"unit_price_minor\": null, \"currency\": null, \"delivery_date\": null}"
+  },
+  {
+    "id": "g09-A",
+    "output": "{\"order_id\":\"J-102\",\"product\":\"白纸\",\"quantity\":2,\"unit_price_minor\":1200,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g09-B",
+    "output": "{\"order_id\":\"J-102\",\"product\":\"白纸\",\"quantity\":3,\"unit_price_minor\":1200,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g09-para_A",
+    "output": "{\"order_id\":\"J-102\",\"product\":\"白纸\",\"quantity\":2,\"unit_price_minor\":1200,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g09-para_B",
+    "output": "{\"order_id\":\"J-102\",\"product\":\"白纸\",\"quantity\":3,\"unit_price_minor\":1200,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g09-irrelevant",
+    "output": "{\"order_id\":\"J-102X\",\"product\":\"白纸\",\"quantity\":2,\"unit_price_minor\":1200,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g09-drop_quantity",
+    "output": "{\"order_id\":\"J-102\",\"product\":\"白纸\",\"quantity\":1,\"unit_price_minor\":1200,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g09-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"白纸\", \"quantity\": 2, \"unit_price_minor\": 1200, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g10-A",
+    "output": "{\"order_id\":\"K-203\",\"product\":\"胶带\",\"quantity\":2,\"unit_price_minor\":1500,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g10-B",
+    "output": "{\"order_id\":\"K-203\",\"product\":\"胶带\",\"quantity\":3,\"unit_price_minor\":1500,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g10-para_A",
+    "output": "{\"order_id\": null, \"product\": \"K-203\", \"quantity\": 2, \"unit_price_minor\": 1500, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g10-para_B",
+    "output": "{\"order_id\": null, \"product\": \"K-203\", \"quantity\": 3, \"unit_price_minor\": 1500, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g10-irrelevant",
+    "output": "{\"order_id\":\"K-203X\",\"product\":\"胶带\",\"quantity\":2,\"unit_price_minor\":1500,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g10-drop_quantity",
+    "output": "{\"order_id\": \"K-203\", \"product\": \"胶带\", \"quantity\": 1, \"unit_price_minor\": 1500, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g10-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"胶带\", \"quantity\": 2, \"unit_price_minor\": 1500, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g11-A",
+    "output": "{\"order_id\":\"L-304\",\"product\":\"马克笔\",\"quantity\":2,\"unit_price_minor\":1800,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g11-B",
+    "output": "{\"order_id\":\"L-304\",\"product\":\"马克笔\",\"quantity\":3,\"unit_price_minor\":1800,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g11-para_A",
+    "output": "{\"order_id\":\"L-304\",\"product\":\"马克笔\",\"quantity\":2,\"unit_price_minor\":1800,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g11-para_B",
+    "output": "{\"order_id\":\"L-304\",\"product\":\"马克笔\",\"quantity\":3,\"unit_price_minor\":1800,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g11-irrelevant",
+    "output": "{\"order_id\":\"L-304X\",\"product\":\"马克笔\",\"quantity\":2,\"unit_price_minor\":1800,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g11-drop_quantity",
+    "output": "{\"order_id\":\"L-304\",\"product\":\"马克笔\",\"quantity\":1,\"unit_price_minor\":1800,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g11-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"马克笔\", \"quantity\": 2, \"unit_price_minor\": 1800, \"currency\": \"CNY\", \"delivery_date\": null}"
+  },
+  {
+    "id": "g12-A",
+    "output": "{\"order_id\":\"M-405\",\"product\":\"信封\",\"quantity\":2,\"unit_price_minor\":2100,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g12-B",
+    "output": "{\"order_id\":\"M-405\",\"product\":\"信封\",\"quantity\":3,\"unit_price_minor\":2100,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g12-para_A",
+    "output": "{\"order_id\":\"M-405\",\"product\":\"信封\",\"quantity\":2,\"unit_price_minor\":2100,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g12-para_B",
+    "output": "{\"order_id\":\"M-405\",\"product\":\"信封\",\"quantity\":3,\"unit_price_minor\":2100,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g12-irrelevant",
+    "output": "{\"order_id\":\"M-405X\",\"product\":\"信封\",\"quantity\":2,\"unit_price_minor\":2100,\"currency\":\"CNY\",\"delivery_date\":null}"
+  },
+  {
+    "id": "g12-drop_quantity",
+    "output": "```json\n{\n  \"order_id\": \"M-405\",\n  \"product\": \"信封\",\n  \"quantity\": null,\n  \"unit_price_minor\": 2100,\n  \"currency\": \"CNY\",\n  \"delivery_date\": null\n}\n```"
+  },
+  {
+    "id": "g12-drop_order",
+    "output": "{\"order_id\": null, \"product\": \"信封\", \"quantity\": 2, \"unit_price_minor\": 2100, \"currency\": \"CNY\", \"delivery_date\": null}"
+  }
+]
