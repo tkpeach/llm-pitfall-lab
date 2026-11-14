@@ -10,3 +10,9 @@ target_include_directories(lab_qwen35_interpret PRIVATE "${PROJECT_SOURCE_DIR}/t
 target_link_libraries(lab_qwen35_interpret PRIVATE lab_model lab_compute lab_resources)
 target_compile_options(lab_qwen35_interpret PRIVATE -Wall -Wextra -Wpedantic)
 set_target_properties(lab_qwen35_interpret PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/lib")
+
+add_executable(lab_qwen35_benchmark benchmark.cpp)
+target_include_directories(lab_qwen35_benchmark PRIVATE "${PROJECT_SOURCE_DIR}/third_party/nlohmann/include")
+target_link_libraries(lab_qwen35_benchmark PRIVATE lab_model lab_compute lab_resources)
+target_compile_options(lab_qwen35_benchmark PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(lab_qwen35_benchmark PROPERTIES BUILD_RPATH "${LAB_MLX_ROOT}/lib")

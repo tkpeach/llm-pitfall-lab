@@ -126,6 +126,7 @@ ctest --test-dir runs/build --output-on-failure --no-tests=error
 | `model.reference`（显式配置制品后） | 调用独立数值对照工具，验收固定 D4 场景的输入、三种模式、全层/缓存覆盖、数值判据和贪心结果；对照能力本身位于 tools |
 | `model.config` | 固定模型配置、几何/层序列/量化错误，以及制品身份、损坏和路径错误拒绝 |
 | `model.state` | request cache 的层类型、完整性、shape、dtype 与 offset 拒绝；无需加载 4B 权重 |
+| `checks.benchmark` | 无 GPU 验证性能工具的空间拒绝、来源完整性、交替重复协议、统计与中断报告；不证明模型性能 |
 | `checks.model_preparation` | 无网络模拟分段响应截断续传、重组和 Range 被忽略时的拒绝 |
 | `conversion.rules` | Metal 小张量调用真实上游 sanitizer，核对重命名、转轴、归一化偏移、量化布局及异常拒绝；不替代完整权重复现 |
 | `runner.control` | 正式运行控制模块的信号、入口及更新安全边界、检查点失败和连续执行行为 |

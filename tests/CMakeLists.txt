@@ -145,6 +145,10 @@ add_test(NAME checks.model_preparation COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/checks/test_model_preparation.py")
 set_tests_properties(checks.model_preparation PROPERTIES LABELS "host" TIMEOUT 30)
 
+add_test(NAME checks.benchmark COMMAND "${Python3_EXECUTABLE}"
+  "${PROJECT_SOURCE_DIR}/tests/model/test_benchmark.py")
+set_tests_properties(checks.benchmark PROPERTIES LABELS "host" TIMEOUT 30)
+
 # 大型固定制品必须显式准备；CTest 不负责下载，也不隐式占用大量磁盘。
 set(LAB_QWEN35_ARTIFACT "" CACHE PATH "Verified Qwen3.5-4B language artifact for D4 reference acceptance")
 if(LAB_QWEN35_ARTIFACT)
