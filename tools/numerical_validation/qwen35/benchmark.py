@@ -189,7 +189,45 @@ def summarize(records: list[dict]) -> dict:
     return summary
 
 
-def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int) -> None:
+def paired_timing(records: list[dict]) -> dict:
+    """逐对计算比值，并按先后顺序分层；仅描述数据，不给出因果或验收结论。"""
+    review = {}
+    for chunk in (0, 1, 3):
+        pairs = {}
+        for record in records:
+            if record["chunk"] == chunk:
+                pair = pairs.setdefault(record["repetition"], {})
+                if record["label"] in pair:
+                    raise ValueError("duplicate worker in timing pair")
+                pair[record["label"]] = record["result"]
+        metrics = {}
+        for metric in ("prefill_seconds", "decode_seconds", "request_seconds"):
+            groups = {"AB": [], "BA": []}
+            for repetition, pair in sorted(pairs.items()):
+                if set(pair) != {"before", "after"}:
+                    raise ValueError("incomplete timing pair")
+                values = {label: statistics.median(s[metric] for s in result["samples"])
+                          for label, result in pair.items()}
+                if any(not 0 < v < float("inf") for v in values.values()):
+                    raise ValueError("invalid paired timing")
+                groups["AB" if repetition % 2 == 0 else "BA"].append(
+                    values["after"] / values["before"])
+            metrics[metric] = {
+                order: {"count": len(ratios), "ratios": ratios,
+                        "median_ratio": statistics.median(ratios) if ratios else None}
+                for order, ratios in groups.items()}
+        review[str(chunk)] = metrics
+    return review
+
+
+def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int,
+            *, comparison: str = "before-after", timing_breakdown: bool = False,
+            graph_repeats: int = 0) -> None:
+    if (graph_repeats != 0 and not 10 <= graph_repeats <= 200) or (graph_repeats and timing_breakdown):
+        raise ValueError("graph repeats requires 10..200 and excludes timing breakdown")
+    if comparison not in ("before-after", "before-before", "after-after"):
+        raise ValueError("invalid binary comparison")
+    assignments = dict(zip(("before", "after"), comparison.split("-")))
     preflight(ROOT, 64 * 1024**2)
     receipt = verify_sources(directory)
     built = json.loads((directory / "build.json").read_text())
@@ -215,6 +253,8 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int)
               "artifact_manifest_sha256": sha(artifact / "artifact.json"),
               "protocol": {"repetitions": repetitions, "warmups": 2, "samples_per_process": 5,
                            "generation_steps": 8, "chunks": [0, 1, 3], "order": "paired AB/BA alternating",
+                           "comparison": comparison, "binary_assignments": assignments,
+                           "timing_breakdown": timing_breakdown, "graph_repeats": graph_repeats,
                            "observer": False, "tensor_export": False,
                            "mlx_peak": "reset after warmup; includes resident weights/allocator cache",
                            "rss": "macOS process lifetime high-water bytes, including load/warmup"},
@@ -222,6 +262,7 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int)
     write_json(report_path, report)
     identities = {}
     outputs = {}
+    graph_outputs = {}
     try:
         for repetition in range(repetitions):
             for chunk in (0, 1, 3):
@@ -229,8 +270,13 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int)
                 for label in labels:
                     checked = preflight(ROOT, 64 * 1024**2)
                     load_average = os.getloadavg()
-                    result = run([built["binaries"][label]["path"], str(ROOT), str(artifact), str(frozen_input),
-                                  str(chunk), "8", "2", "5"], timeout=90)
+                    command = [built["binaries"][assignments[label]]["path"], str(ROOT), str(artifact),
+                               str(frozen_input), str(chunk), "8", "2", "5"]
+                    if timing_breakdown:
+                        command.append("--timing-breakdown")
+                    if graph_repeats:
+                        command.extend(["--graph-repeats", str(graph_repeats)])
+                    result = run(command, timeout=90)
                     require_success(result, f"benchmark {label}/{chunk}")
                     value = json.loads(result.stdout)
                     identity = (value["device"], value["mlx_version"])
@@ -240,7 +286,45 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int)
                     if (value["chunk"], value["input_tokens"], value["warmups"], value["generation_steps"],
                             len(value["samples"])) != (chunk, len(tokens), 2, 8, 5):
                         raise ValueError("worker did not execute the requested protocol")
+                    if value.get("timing_breakdown_enabled", False) != timing_breakdown:
+                        raise ValueError("worker diagnostic mode mismatch")
+                    if value.get("graph_repeats", 0) != graph_repeats:
+                        raise ValueError("worker graph repetition mode mismatch")
+                    if graph_repeats:
+                        width = min(chunk or len(tokens), len(tokens))
+                        late = 0 if chunk == 0 else (len(tokens) // width - 1) * width
+                        prefixes = [0, late] if late else [0]
+                        cases = value["graph_construction"]
+                        if len(cases) != len(prefixes):
+                            raise ValueError("worker graph case count mismatch")
+                        for case, prefix in zip(cases, prefixes):
+                            if (case["name"], case["prefix_tokens"], case["input_tokens"],
+                                case["final_offset"], case["seed_offset_after"], len(case["samples"])) != (
+                                    "cached" if prefix else "first", prefix, width, prefix + width, prefix, 5):
+                                raise ValueError("worker graph seed/sample protocol mismatch")
+                            signature = case["reference_token"]
+                            if signature != case["verified_token"]:
+                                raise ValueError("graph repetition changed output")
+                            key = (chunk, prefix)
+                            if key in graph_outputs and graph_outputs[key] != signature:
+                                raise ValueError("graph reference output changed across workers")
+                            graph_outputs[key] = signature
+                            for batch in case["samples"]:
+                                for metric in ("wall_seconds", "process_cpu_seconds"):
+                                    if not 0 < batch[metric] < float("inf"):
+                                        raise ValueError("invalid repeated graph timing")
                     for sample in value["samples"]:
+                        if timing_breakdown:
+                            detail = sample["timing_breakdown"]
+                            expected_calls = 1 if chunk == 0 else (len(tokens) + chunk - 1) // chunk
+                            for phase in ("forward", "eval"):
+                                if detail[phase]["calls"] != expected_calls:
+                                    raise ValueError("worker diagnostic call count mismatch")
+                                for metric in ("wall_seconds", "process_cpu_seconds"):
+                                    if not 0 <= detail[phase][metric] < float("inf"):
+                                        raise ValueError("invalid diagnostic measurement")
+                            if not 0 <= detail["prefill_process_cpu_seconds"] < float("inf"):
+                                raise ValueError("invalid diagnostic CPU measurement")
                         signature = (sample["generated"], sample["final_offset"])
                         if chunk in outputs and outputs[chunk] != signature:
                             raise ValueError("generation/state progress changed across versions/repeats")
@@ -249,11 +333,17 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int)
                                               "preflight": checked, "host_load_average_before": load_average, "result": value})
                     write_json(report_path, report)
         report["summary"] = summarize(report["records"])
+        report["paired_timing"] = paired_timing(report["records"])
         report["status"] = "measurement_complete_review_required"
         report["limits"] = ["Short bounded input only; no target training or long-context acceptance.",
                             "Generated IDs/progress checks do not replace independent D4 numerical validation.",
                             "Ratios are descriptive; noise and any degradation need explicit review.",
-                            "Load includes artifact validation/lazy loading; RSS includes warmup; no cold-cache claim."]
+                            "Load includes artifact validation/lazy loading; RSS includes warmup; no cold-cache claim.",
+                            "Same-version controls estimate measurement variability, not refactor overhead.",
+                            "Optional timing breakdown is diagnostic instrumentation, not an unobserved baseline; "
+                            "process CPU time is not GPU execution time.",
+                            "Graph repetition includes state copy, graph construction/destruction; "
+                            "no explicit evaluation inside timed batches and no inference-throughput claim."]
     except BaseException as error:
         report["status"] = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"
         report["error"] = str(error)
@@ -270,6 +360,13 @@ def main() -> None:
     parser.add_argument("--artifact", type=Path, default=ROOT / "runs/models/qwen35-4b-text-4bit")
     parser.add_argument("--input", type=Path, help="prepared JSON token IDs; no implicit tokenizer")
     parser.add_argument("--repetitions", type=int, default=7)
+    parser.add_argument("--comparison", choices=("before-after", "before-before", "after-after"),
+                        default="before-after", help="same-version controls retain A/B execution slots")
+    diagnostics = parser.add_mutually_exclusive_group()
+    diagnostics.add_argument("--graph-repeats", type=int, default=0,
+                             help="diagnostic 10..200 graph constructions per batch, without explicit eval")
+    diagnostics.add_argument("--timing-breakdown", action="store_true",
+                        help="diagnostic prefill forward/eval wall and process CPU measurements")
     args = parser.parse_args()
     try:
         directory = args.directory.resolve()
@@ -282,7 +379,9 @@ def main() -> None:
         else:
             if args.input is None or not 3 <= args.repetitions <= 20:
                 raise ValueError("run requires --input and 3..20 repetitions")
-            measure(directory, args.artifact.resolve(), args.input.resolve(), args.repetitions)
+            measure(directory, args.artifact.resolve(), args.input.resolve(), args.repetitions,
+                    comparison=args.comparison, timing_breakdown=args.timing_breakdown,
+                    graph_repeats=args.graph_repeats)
     except (ValueError, OSError, KeyError, subprocess.SubprocessError, AssertionError) as error:
         parser.exit(1, f"benchmark failed: {error}\n")
 

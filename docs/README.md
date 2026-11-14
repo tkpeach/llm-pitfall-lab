@@ -40,11 +40,11 @@
 | `cmake/mlx/` | MLX 构建集成与 SDK 定位、版本及必要文件校验；不承担模型执行 |
 | `third_party/` | 固定版本的原生依赖及其来源、许可证与校验信息；当前包括 JSON、TOML 库及混合精度 GDN 内核的来源与许可 |
 | `docs/status.md` | 当前实现、验证边界、代码入口与下一步；逐项审查证据是否足以支持状态结论 |
-| `evidence/current.json` | 唯一当前验收快照，记录代码身份、环境、命令和检查结果；覆盖更新，历史由 Git 管理 |
+| `evidence/current.json` | 唯一当前验收快照，记录当前结论、代码身份、环境和必要检查证据；决策相关的测量与复验过程随对应决策保存，普通版本历史由 Git 管理 |
 | `learning/` | 面向用户的 HTML 主题知识笔记与[按方法组织的观察报告](../learning/experiments/README.html)；按[学习索引](../learning/README.html)阅读。观察过程、逐步结果与综合结论归学习专题，不作为项目主线需求；仅收录有分量的真实问题案例，不记录 agent 操作流水 |
 | 根 `pyproject.toml`、`uv.lock`、`.python-version` | MLX C++ SDK 供应与 Python 辅助工具环境，不是正式 Python 应用 |
 | `.venv/`、`.cache/` | 本机环境和缓存，不提交 Git，占用计入项目预算 |
-| `decisions/` | 重要决策的理由、取舍与演变；不替代当前规范或验收 |
+| `decisions/` | 重要决策的理由、取舍、演变及其附属证据；组织与导航见[决策记录](../decisions/README.md) |
 | `research/` | 历史调研、有限机制验证及旧原型；正式运行不得导入代码、读取运行时配置或隐式依赖其环境 |
 | `runs/` | 本机构建文件、实验输入输出、报告与检查点，不提交 Git，占用计入项目预算 |
 

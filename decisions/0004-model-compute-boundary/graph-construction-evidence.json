@@ -1,0 +1,2226 @@
+{
+  "verified_at": "2026-11-14T16:09:52.478779+08:00",
+  "status": "diagnostic_measurement_review_required",
+  "scope": "Fixed short-model graph construction/destruction and state copy; no explicit eval in timed batches. Does not quantify inference throughput, pure wrapper overhead, or GPU execution time.",
+  "worker_count": 24,
+  "measured_normal_requests": 120,
+  "graph_constructions": 20000,
+  "all_samples_retained": true,
+  "all_normal_outputs_and_offsets_matched": true,
+  "all_seed_and_reference_output_checks_matched": true,
+  "source_receipt": {
+    "schema_version": 1,
+    "created_at": "2026-11-14T16:03:50.366969+08:00",
+    "baseline_commit": "5adc015ea547fe01f0b8274d2c0decd1dfb6b243",
+    "current_base_commit": "0df85c63c20fd03be7f7591f40995fa7a9ed01d5",
+    "git_worktree_status": " M decisions/0004-model-compute-boundary/performance.md\n M tests/model/test_benchmark.py\n M tools/numerical_validation/qwen35/benchmark.cpp\n M tools/numerical_validation/qwen35/benchmark.py\n",
+    "current_original_sources": {
+      ".clang-format": "be7598dc6a222c3338b9fe31479d23c78a3863c8f187e11e05d5965a814c4608",
+      ".python-version": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d",
+      "CMakeLists.txt": "3cfc63386409a77b5645bd5d947b43448629f7580fa9934a49867af15334b3d6",
+      "cmake/build_info.hpp.in": "01c18293c2c68bfc392971b5eb3f2f487336cf45c1682f5e31fb99162407242d",
+      "cmake/mlx/MLXSDK.cmake": "662cbc2c9b5909d8e8a66767645983c55c90fb31287237d74295b513e99e8d8c",
+      "cmake/mlx/locate_sdk.py": "2a671e4d59d2df2e05487129ac1ac77b0ce13d244d639e2cf2e7b89f4e1824cd",
+      "configs/resources.toml": "ec4ddfea702559d1f3ed4e42a1fb2ed4dd9eb7e99691a8f2228c0ec327e16ba5",
+      "pyproject.toml": "5bb78378d5056497f654844abe0507c2591020fbbc3075f1c14cde3acabf9ba3",
+      "src/CMakeLists.txt": "793f0396c77bc82cae7ddc4bceda25402c329a8df644c3c613b942cb1f278f5f",
+      "src/checkpoint/CMakeLists.txt": "245279fa01863fb9c4a7555b3961e915a0deecd69bffd04467508660c3d0c806",
+      "src/checkpoint/store.cpp": "1233603add1e390c0603bc4b757e8ace3b7798f6b16facdded950f8c66188747",
+      "src/checkpoint/store.hpp": "f64f6556bf3a337289bc039a9e2474474ad48d57f18188025b1c5c482b3fcc5d",
+      "src/compute/CMakeLists.txt": "3ff7860a8fa1e48f7afdc0f5d20af41be7cc170bc91888e546100d9a55c81071",
+      "src/compute/gated_delta.hpp": "a7ec2e86dca2c754c4841a7512f9b8046c23484f8c62c5ad7d4e11dbea8a9815",
+      "src/compute/mlx/gated_delta.cpp": "d51fc0bdc3c4e80a91aa62c2f21a6a634da839d948ea9d83b9a2736ee107603b",
+      "src/compute/mlx/runtime.cpp": "df3dcd5fd9ff8afefa793a08fcd2e71bf5fcae0f77b5188f89507046ca97d683",
+      "src/compute/mlx/tensor.cpp": "419424fb941145d8850c387fa04be5887ea8bb864422676fc55ab9e70341967e",
+      "src/compute/mlx/tensor_access.hpp": "229e5ed8af3100962c4f164bdb3264187e512c83ff222e60f60d45e207a43278",
+      "src/compute/mlx_runtime.hpp": "42e61dba6bfea2a388adc3d1d5f2fef7890d53025edc33637fa2d1c232b16723",
+      "src/compute/tensor.hpp": "28f943f8a1a845281ddbac41f86df5d51e36f11de6a505c814070b6d0556e96a",
+      "src/main.cpp": "d27df11ccc291224d972f2734a82e7b81f86bef1bd45d53db9bdf93d69fce7b3",
+      "src/model/CMakeLists.txt": "f260302c739b294be0e674caf2a68372bdaec9b4f464732a62189d759e4312e1",
+      "src/model/qwen35.cpp": "510808a2b3be56ea96491ffbf714165963c5353126b504a3a267466aba3ff024",
+      "src/model/qwen35.hpp": "9c65e72a6e404811ca1ba7e031ae637dceec08891af122411aa6216bf69cb7dd",
+      "src/model/qwen35_config.cpp": "d64f2223f53910369438c0ab6e004431aba6db0973520ac04f153f31750df46c",
+      "src/model/qwen35_diagnostics.hpp": "8668c44cf78ac81bf518c5af04b356fe8a42abb3569a2a3c2c028c61f30af626",
+      "src/model/qwen35_loader.cpp": "225b68be15355f9cc2f5881657d701f511f3ca5d9b2e73e71ba1a7c2d6a98e39",
+      "src/model/qwen35_loader.hpp": "5e5c4b6569e2a3873eec7b64224236129f4a8584193995d619f194c527b2f5f6",
+      "src/model/qwen35_state.cpp": "bbbca4ceec715e6661bd032b5fe34db9032167b41c5988f246376271a18bcc4c",
+      "src/resources/CMakeLists.txt": "06743463c48238edcf43950a5e195098edbe959e6a5313b1b71628920f26f9aa",
+      "src/resources/preflight.cpp": "16966371cfd0d7741466cc4e549c86de15f4462f4e5df51ffdf199d24e7a5f7e",
+      "src/resources/preflight.hpp": "da5161c7ae370622e6eb62932ba4066fa95e8852c152a75fe9011fec2ce4bfba",
+      "src/runner/CMakeLists.txt": "6762e277e81ff900db0032dc6c6fed5c2cb6cff25ea2a8088b55c814188841ac",
+      "src/runner/control.cpp": "ab7a7d95b272393ff004a86754e14ecb42538782c815b86d3bc3979b7cc86ec1",
+      "src/runner/control.hpp": "4b21c2caf1c9ed6f09201a71ede47ec37645d36e507cfdc7044c1db7c71437d4",
+      "src/storage/CMakeLists.txt": "51fdb2bf3b81a50f801e6def11fb9e17e32d0b48aa9a66f98d1fe18a329a971a",
+      "src/storage/files.cpp": "6f83c9f313edfab5c4f206a9a912f1406962441359365a7805896063bc82923e",
+      "src/storage/files.hpp": "c19130c936157c76a97fd0784d43e589373206bfb4cecf84722c8446c3739627",
+      "src/storage/writer.cpp": "e216c13ff0048006026bc39851afff7c5d45932360b2c1ae91dd2753fe48e721",
+      "src/storage/writer.hpp": "44f12232426660d4e42a086e8650007e7027b00cc4d83c0570ec1933fc1478a9",
+      "src/task/CMakeLists.txt": "7d6d027591227370e8b06c2c62c265918697bac54c97ed957c8ed3e8f473b895",
+      "src/task/evaluator.cpp": "fb5aa09b2825ae2f9c0ef6a8c47ad4873a53c70e879afbc7f346386e7763eb7d",
+      "src/task/evaluator.hpp": "8000377b6d7264ec87f70cb4cfb71c6928d28e2f60c16e42ca656490efeb0cde",
+      "third_party/mlx-lm-gdn/LICENSE": "ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01",
+      "third_party/mlx-lm-gdn/README.md": "6f80dc8fe76ddaa86736c7372856901c505ec2f0b07f50815ccb188831f61c82",
+      "third_party/nlohmann/LICENSE.MIT": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+      "third_party/nlohmann/README.md": "68d22719527e757f8e62033248c01241343da8825aa9cb244568d3bf2fe80558",
+      "third_party/nlohmann/include/nlohmann/json.hpp": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+      "third_party/tomlplusplus/LICENSE": "529bc3900a9571e49db285b0df432397e70b881cc3bf48de6667ae74ff4b06d8",
+      "third_party/tomlplusplus/README.md": "a787bd40dbffee52a260115a1e0704b7d67a3ce816dd2bd231f07e20b5cbcff0",
+      "third_party/tomlplusplus/include/toml++/toml.hpp": "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e",
+      "tools/CMakeLists.txt": "79639f5e3a269d07a83c7ba022ec96b234f7df6c2ba7ef2ac92de353de15a496",
+      "tools/format_cpp.py": "88b26b34210857baa3e8b2420f579e4340e5221a251881074ca108617df8a45b",
+      "tools/model_artifacts/qwen35/README.md": "32b88ee25c857b57d82dac72bf832bd34607628c1af746146d462bade6d2af19",
+      "tools/model_artifacts/qwen35/prepare_qwen35.py": "fa03c3beb8e5b28e22e6866f1edaefffa222ee1b2536299c8d649a1bb3ff0594",
+      "tools/model_artifacts/qwen35/qwen35_conversion.py": "b40cb09132a2ce9e05080aee23e7bd5fd7f9b4816cb63413def990945b0b6d12",
+      "tools/model_artifacts/qwen35/qwen35_conversion_rules.json": "ecf8ecec8872b7a00d7ad518999173090d419c3fa01a13621960795bdbfacb5d",
+      "tools/model_artifacts/qwen35/verify_qwen35_reproduction.py": "c000e30c46abb0037f7bb848ba8d7c762084db024967893d12f0f953d6671052",
+      "tools/numerical_validation/qwen35/CMakeLists.txt": "263569fac659b20789189e313e73a91de49a4b427cf473d6cab67e45f750b879",
+      "tools/numerical_validation/qwen35/README.md": "5098388a22479dc623409ab20107bce8b903d4004def510d69da7f5f137272d0",
+      "tools/numerical_validation/qwen35/benchmark.cpp": "4957504cbde7fd9f2b6e65fd541b8d9dd3516bc5bc7781f98b20883ded1f107e",
+      "tools/numerical_validation/qwen35/benchmark.py": "41adf45ce90ba4af965faf810e3d05f5bb9e27341c24212d8ab3cb331f55c3ea",
+      "tools/numerical_validation/qwen35/compare.py": "42c8aafd62d7f6fc87b78a006527ecce097c9f5de80dabe955c11e00c08d3e23",
+      "tools/numerical_validation/qwen35/interpret.cpp": "f30d90835219a18c3ad0dd3ad5628b3d1d7140c7dabf6b2dab2f08c7182393f2",
+      "tools/numerical_validation/qwen35/interpretability.py": "ed2187219402cf7f524c35871151dc66d0ef98cc51e137f34e03ddf4f2e521e1",
+      "tools/numerical_validation/qwen35/probe.cpp": "0680123d5c8649d96ac48975e3d32921cf7a6a02fbaf5d8f3ed56d17d7a9152a",
+      "tools/numerical_validation/qwen35/process.py": "e4f68b1b9433030e764052721e638a26c6cc39744fb0f79efebfda25f9a46012",
+      "tools/numerical_validation/qwen35/reference.py": "3b9642ec1191d7d9fc4b5c7dd9fc73a6fc94239ea16dfda4344968ac783500d6",
+      "uv.lock": "36373ca8377d9cc6f5c66569a5f106e432b5647b59cf42d491157d126e56a60f"
+    },
+    "sources": {
+      "before": {
+        ".clang-format": "be7598dc6a222c3338b9fe31479d23c78a3863c8f187e11e05d5965a814c4608",
+        ".python-version": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d",
+        "CMakeLists.txt": "50694bc4e44a7e3587c422bacd3b27aadb21ec886af73399fc4541355983efa6",
+        "cmake/build_info.hpp.in": "01c18293c2c68bfc392971b5eb3f2f487336cf45c1682f5e31fb99162407242d",
+        "cmake/mlx/MLXSDK.cmake": "662cbc2c9b5909d8e8a66767645983c55c90fb31287237d74295b513e99e8d8c",
+        "cmake/mlx/locate_sdk.py": "2a671e4d59d2df2e05487129ac1ac77b0ce13d244d639e2cf2e7b89f4e1824cd",
+        "configs/resources.toml": "ec4ddfea702559d1f3ed4e42a1fb2ed4dd9eb7e99691a8f2228c0ec327e16ba5",
+        "pyproject.toml": "5bb78378d5056497f654844abe0507c2591020fbbc3075f1c14cde3acabf9ba3",
+        "src/CMakeLists.txt": "793f0396c77bc82cae7ddc4bceda25402c329a8df644c3c613b942cb1f278f5f",
+        "src/checkpoint/CMakeLists.txt": "245279fa01863fb9c4a7555b3961e915a0deecd69bffd04467508660c3d0c806",
+        "src/checkpoint/store.cpp": "134a4c01c117694f6d55514b70194d4efee07499895c23d30e0e0338afa35514",
+        "src/checkpoint/store.hpp": "4281c6b5198b59c192e1b41c9e761e255aad7841adb3f99a87c01e96c1707f45",
+        "src/compute/CMakeLists.txt": "fdcc4fe602d243b9d4dfa96790e2578eb904026762cf28b45d5b09b3550d3602",
+        "src/compute/gated_delta.cpp": "07248fe045ad7885c9c6faca78b59b630e8bd47a838bf1fa8965891b7f5563ae",
+        "src/compute/gated_delta.hpp": "167c01750ed5dc56e661f10cdff42014c057c8d36031242e6de080dff61b3a5a",
+        "src/compute/mlx_runtime.cpp": "df3dcd5fd9ff8afefa793a08fcd2e71bf5fcae0f77b5188f89507046ca97d683",
+        "src/compute/mlx_runtime.hpp": "a1e140d18b3aa43386df22cdf4ecbbdc32cb6255fb858555fb0d556a470e341b",
+        "src/main.cpp": "803cfa1c0adde12505668cfeaed517a683cb51d48ef53dfe5b0a5c6a1c5c4362",
+        "src/model/CMakeLists.txt": "147d86d8561e20e6501e1368c0cdb81e14fdf0b0208b8096e6de9d39720d59f6",
+        "src/model/qwen35.cpp": "3d8d0a7db0379ffe2ae6d29a7578840fe8b110802fa99d56d8fe5369ccb2e692",
+        "src/model/qwen35.hpp": "70c15d47df3be1c891cf7b64f5db487f21d3ccd85ca3ef9b962197f5c20e0e5f",
+        "src/resources/CMakeLists.txt": "b8dcce70be941732af95223dcc4fabffb1e712a5e3ed37f484e520c8625e7b12",
+        "src/resources/preflight.cpp": "55baca648921c4f0a4724b948da62b6b8b988ad9c4ade395ce79a00d67504292",
+        "src/resources/preflight.hpp": "e254dfecd92081f1597d169741663bb52c086b66b8b3cbe076cf7425a3af7790",
+        "src/resources/writer.cpp": "a43ec47c36cff65cd1e1428ecdc359a5952e2368a4ec101bd6652d76508c3398",
+        "src/resources/writer.hpp": "5d4494999c56e6d20c722fc9dcbf4ebf29584140b0c44a31a919d9c35a327e0e",
+        "src/runner/CMakeLists.txt": "6762e277e81ff900db0032dc6c6fed5c2cb6cff25ea2a8088b55c814188841ac",
+        "src/runner/control.cpp": "b74223563ff694179266fab5a02f66e960d9cd7f7abc9beb48c8f8e6eb0df61e",
+        "src/runner/control.hpp": "7fa4793c1b80b430e4562359ae31844e96b8029ba6a02791b2b1c0d327fb5f01",
+        "src/storage/CMakeLists.txt": "f1c5abc90ece6a7845621d06cec4433f7bb1fdfcca4890e593d987a03aa48fe6",
+        "src/storage/files.cpp": "6b7d4741cf29be528bd35e161969b910e1680d8fae863b3e34f49b01ff6dcd6f",
+        "src/storage/files.hpp": "2199d32f6479d7143d35a07d16a18d6936570d3749aab9de680b772278db046f",
+        "src/task/CMakeLists.txt": "7d6d027591227370e8b06c2c62c265918697bac54c97ed957c8ed3e8f473b895",
+        "src/task/evaluator.cpp": "fb5aa09b2825ae2f9c0ef6a8c47ad4873a53c70e879afbc7f346386e7763eb7d",
+        "src/task/evaluator.hpp": "a8d4b769a1c1b1221b499722c66db24c501f723861b63d18f77640609262a4c2",
+        "third_party/mlx-lm-gdn/LICENSE": "ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01",
+        "third_party/mlx-lm-gdn/README.md": "6f80dc8fe76ddaa86736c7372856901c505ec2f0b07f50815ccb188831f61c82",
+        "third_party/nlohmann/LICENSE.MIT": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+        "third_party/nlohmann/README.md": "68d22719527e757f8e62033248c01241343da8825aa9cb244568d3bf2fe80558",
+        "third_party/nlohmann/include/nlohmann/json.hpp": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+        "third_party/tomlplusplus/LICENSE": "529bc3900a9571e49db285b0df432397e70b881cc3bf48de6667ae74ff4b06d8",
+        "third_party/tomlplusplus/README.md": "a787bd40dbffee52a260115a1e0704b7d67a3ce816dd2bd231f07e20b5cbcff0",
+        "third_party/tomlplusplus/include/toml++/toml.hpp": "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e",
+        "tools/CMakeLists.txt": "74fe97e8cc0dc60937689468d47aeaed5678b3a7fecfde4661cf0b22d8ac0a45",
+        "tools/format_cpp.py": "249ca92d266d78875c4ead29cb913b5d0fda17bae59391814193e1aa738b7cda",
+        "tools/model_artifacts/qwen35/README.md": "32b88ee25c857b57d82dac72bf832bd34607628c1af746146d462bade6d2af19",
+        "tools/model_artifacts/qwen35/prepare_qwen35.py": "46477cd1584b53d79f75b271fa24b33f5d7e5be35e7314eea0e095004835b6dd",
+        "tools/model_artifacts/qwen35/qwen35_conversion.py": "27c6c9b63d555bda8242a8ce934713f891a0425597be7133ac0306e054a7eac1",
+        "tools/model_artifacts/qwen35/qwen35_conversion_rules.json": "ecf8ecec8872b7a00d7ad518999173090d419c3fa01a13621960795bdbfacb5d",
+        "tools/model_artifacts/qwen35/verify_qwen35_reproduction.py": "d646c4b3867e1cd5a5df4bbeafd55f781bc2c5e9869b2ee3a79760a732c6e253",
+        "tools/numerical_validation/qwen35/CMakeLists.txt": "cd3a56588a7cf202f1bb55501529169add43e1dadfde52d3d0f67b2c49d2ae9a",
+        "tools/numerical_validation/qwen35/README.md": "37100da150d23a9e4e7199c22ef04b68c4ecef9ad62155e279e31539cef8b1b6",
+        "tools/numerical_validation/qwen35/benchmark.cpp": "0d6f196bf04089f52f1ec2625116e0e06aac7ca7d40e57d25a0fe62001e7f3b8",
+        "tools/numerical_validation/qwen35/compare.py": "6bb8e7f66d81799143c58bbed9581972ecb601652581765ebf8c3111a2f2a548",
+        "tools/numerical_validation/qwen35/probe.cpp": "22939f66d6ebda5c8bc3faa00dec19536926add71257cb522c8eb0c090d52e0c",
+        "tools/numerical_validation/qwen35/process.py": "5853f9f13f6994dc6eda17c893e131f5c2dc3f46910f2b25c648afba0c6d8dbb",
+        "tools/numerical_validation/qwen35/reference.py": "f5d4541d7e692e2b12e8045240882e4827efed6882542f120ae70f2d1bc08a7b",
+        "uv.lock": "36373ca8377d9cc6f5c66569a5f106e432b5647b59cf42d491157d126e56a60f"
+      },
+      "after": {
+        ".clang-format": "be7598dc6a222c3338b9fe31479d23c78a3863c8f187e11e05d5965a814c4608",
+        ".python-version": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d",
+        "CMakeLists.txt": "3cfc63386409a77b5645bd5d947b43448629f7580fa9934a49867af15334b3d6",
+        "cmake/build_info.hpp.in": "01c18293c2c68bfc392971b5eb3f2f487336cf45c1682f5e31fb99162407242d",
+        "cmake/mlx/MLXSDK.cmake": "662cbc2c9b5909d8e8a66767645983c55c90fb31287237d74295b513e99e8d8c",
+        "cmake/mlx/locate_sdk.py": "2a671e4d59d2df2e05487129ac1ac77b0ce13d244d639e2cf2e7b89f4e1824cd",
+        "configs/resources.toml": "ec4ddfea702559d1f3ed4e42a1fb2ed4dd9eb7e99691a8f2228c0ec327e16ba5",
+        "pyproject.toml": "5bb78378d5056497f654844abe0507c2591020fbbc3075f1c14cde3acabf9ba3",
+        "src/CMakeLists.txt": "793f0396c77bc82cae7ddc4bceda25402c329a8df644c3c613b942cb1f278f5f",
+        "src/checkpoint/CMakeLists.txt": "245279fa01863fb9c4a7555b3961e915a0deecd69bffd04467508660c3d0c806",
+        "src/checkpoint/store.cpp": "1233603add1e390c0603bc4b757e8ace3b7798f6b16facdded950f8c66188747",
+        "src/checkpoint/store.hpp": "f64f6556bf3a337289bc039a9e2474474ad48d57f18188025b1c5c482b3fcc5d",
+        "src/compute/CMakeLists.txt": "3ff7860a8fa1e48f7afdc0f5d20af41be7cc170bc91888e546100d9a55c81071",
+        "src/compute/gated_delta.hpp": "a7ec2e86dca2c754c4841a7512f9b8046c23484f8c62c5ad7d4e11dbea8a9815",
+        "src/compute/mlx/gated_delta.cpp": "d51fc0bdc3c4e80a91aa62c2f21a6a634da839d948ea9d83b9a2736ee107603b",
+        "src/compute/mlx/runtime.cpp": "df3dcd5fd9ff8afefa793a08fcd2e71bf5fcae0f77b5188f89507046ca97d683",
+        "src/compute/mlx/tensor.cpp": "419424fb941145d8850c387fa04be5887ea8bb864422676fc55ab9e70341967e",
+        "src/compute/mlx/tensor_access.hpp": "229e5ed8af3100962c4f164bdb3264187e512c83ff222e60f60d45e207a43278",
+        "src/compute/mlx_runtime.hpp": "42e61dba6bfea2a388adc3d1d5f2fef7890d53025edc33637fa2d1c232b16723",
+        "src/compute/tensor.hpp": "28f943f8a1a845281ddbac41f86df5d51e36f11de6a505c814070b6d0556e96a",
+        "src/main.cpp": "d27df11ccc291224d972f2734a82e7b81f86bef1bd45d53db9bdf93d69fce7b3",
+        "src/model/CMakeLists.txt": "f260302c739b294be0e674caf2a68372bdaec9b4f464732a62189d759e4312e1",
+        "src/model/qwen35.cpp": "510808a2b3be56ea96491ffbf714165963c5353126b504a3a267466aba3ff024",
+        "src/model/qwen35.hpp": "9c65e72a6e404811ca1ba7e031ae637dceec08891af122411aa6216bf69cb7dd",
+        "src/model/qwen35_config.cpp": "d64f2223f53910369438c0ab6e004431aba6db0973520ac04f153f31750df46c",
+        "src/model/qwen35_diagnostics.hpp": "8668c44cf78ac81bf518c5af04b356fe8a42abb3569a2a3c2c028c61f30af626",
+        "src/model/qwen35_loader.cpp": "225b68be15355f9cc2f5881657d701f511f3ca5d9b2e73e71ba1a7c2d6a98e39",
+        "src/model/qwen35_loader.hpp": "5e5c4b6569e2a3873eec7b64224236129f4a8584193995d619f194c527b2f5f6",
+        "src/model/qwen35_state.cpp": "bbbca4ceec715e6661bd032b5fe34db9032167b41c5988f246376271a18bcc4c",
+        "src/resources/CMakeLists.txt": "06743463c48238edcf43950a5e195098edbe959e6a5313b1b71628920f26f9aa",
+        "src/resources/preflight.cpp": "16966371cfd0d7741466cc4e549c86de15f4462f4e5df51ffdf199d24e7a5f7e",
+        "src/resources/preflight.hpp": "da5161c7ae370622e6eb62932ba4066fa95e8852c152a75fe9011fec2ce4bfba",
+        "src/runner/CMakeLists.txt": "6762e277e81ff900db0032dc6c6fed5c2cb6cff25ea2a8088b55c814188841ac",
+        "src/runner/control.cpp": "ab7a7d95b272393ff004a86754e14ecb42538782c815b86d3bc3979b7cc86ec1",
+        "src/runner/control.hpp": "4b21c2caf1c9ed6f09201a71ede47ec37645d36e507cfdc7044c1db7c71437d4",
+        "src/storage/CMakeLists.txt": "51fdb2bf3b81a50f801e6def11fb9e17e32d0b48aa9a66f98d1fe18a329a971a",
+        "src/storage/files.cpp": "6f83c9f313edfab5c4f206a9a912f1406962441359365a7805896063bc82923e",
+        "src/storage/files.hpp": "c19130c936157c76a97fd0784d43e589373206bfb4cecf84722c8446c3739627",
+        "src/storage/writer.cpp": "e216c13ff0048006026bc39851afff7c5d45932360b2c1ae91dd2753fe48e721",
+        "src/storage/writer.hpp": "44f12232426660d4e42a086e8650007e7027b00cc4d83c0570ec1933fc1478a9",
+        "src/task/CMakeLists.txt": "7d6d027591227370e8b06c2c62c265918697bac54c97ed957c8ed3e8f473b895",
+        "src/task/evaluator.cpp": "fb5aa09b2825ae2f9c0ef6a8c47ad4873a53c70e879afbc7f346386e7763eb7d",
+        "src/task/evaluator.hpp": "8000377b6d7264ec87f70cb4cfb71c6928d28e2f60c16e42ca656490efeb0cde",
+        "third_party/mlx-lm-gdn/LICENSE": "ccfab7ccb2ea306f71531c8ca77bb55507606cd90768b1e32b8b52ab5b48cf01",
+        "third_party/mlx-lm-gdn/README.md": "6f80dc8fe76ddaa86736c7372856901c505ec2f0b07f50815ccb188831f61c82",
+        "third_party/nlohmann/LICENSE.MIT": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+        "third_party/nlohmann/README.md": "68d22719527e757f8e62033248c01241343da8825aa9cb244568d3bf2fe80558",
+        "third_party/nlohmann/include/nlohmann/json.hpp": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+        "third_party/tomlplusplus/LICENSE": "529bc3900a9571e49db285b0df432397e70b881cc3bf48de6667ae74ff4b06d8",
+        "third_party/tomlplusplus/README.md": "a787bd40dbffee52a260115a1e0704b7d67a3ce816dd2bd231f07e20b5cbcff0",
+        "third_party/tomlplusplus/include/toml++/toml.hpp": "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e",
+        "tools/CMakeLists.txt": "79639f5e3a269d07a83c7ba022ec96b234f7df6c2ba7ef2ac92de353de15a496",
+        "tools/format_cpp.py": "88b26b34210857baa3e8b2420f579e4340e5221a251881074ca108617df8a45b",
+        "tools/model_artifacts/qwen35/README.md": "32b88ee25c857b57d82dac72bf832bd34607628c1af746146d462bade6d2af19",
+        "tools/model_artifacts/qwen35/prepare_qwen35.py": "fa03c3beb8e5b28e22e6866f1edaefffa222ee1b2536299c8d649a1bb3ff0594",
+        "tools/model_artifacts/qwen35/qwen35_conversion.py": "b40cb09132a2ce9e05080aee23e7bd5fd7f9b4816cb63413def990945b0b6d12",
+        "tools/model_artifacts/qwen35/qwen35_conversion_rules.json": "ecf8ecec8872b7a00d7ad518999173090d419c3fa01a13621960795bdbfacb5d",
+        "tools/model_artifacts/qwen35/verify_qwen35_reproduction.py": "c000e30c46abb0037f7bb848ba8d7c762084db024967893d12f0f953d6671052",
+        "tools/numerical_validation/qwen35/CMakeLists.txt": "263569fac659b20789189e313e73a91de49a4b427cf473d6cab67e45f750b879",
+        "tools/numerical_validation/qwen35/README.md": "5098388a22479dc623409ab20107bce8b903d4004def510d69da7f5f137272d0",
+        "tools/numerical_validation/qwen35/benchmark.cpp": "4957504cbde7fd9f2b6e65fd541b8d9dd3516bc5bc7781f98b20883ded1f107e",
+        "tools/numerical_validation/qwen35/benchmark.py": "41adf45ce90ba4af965faf810e3d05f5bb9e27341c24212d8ab3cb331f55c3ea",
+        "tools/numerical_validation/qwen35/compare.py": "42c8aafd62d7f6fc87b78a006527ecce097c9f5de80dabe955c11e00c08d3e23",
+        "tools/numerical_validation/qwen35/interpret.cpp": "f30d90835219a18c3ad0dd3ad5628b3d1d7140c7dabf6b2dab2f08c7182393f2",
+        "tools/numerical_validation/qwen35/interpretability.py": "ed2187219402cf7f524c35871151dc66d0ef98cc51e137f34e03ddf4f2e521e1",
+        "tools/numerical_validation/qwen35/probe.cpp": "0680123d5c8649d96ac48975e3d32921cf7a6a02fbaf5d8f3ed56d17d7a9152a",
+        "tools/numerical_validation/qwen35/process.py": "e4f68b1b9433030e764052721e638a26c6cc39744fb0f79efebfda25f9a46012",
+        "tools/numerical_validation/qwen35/reference.py": "3b9642ec1191d7d9fc4b5c7dd9fc73a6fc94239ea16dfda4344968ac783500d6",
+        "uv.lock": "36373ca8377d9cc6f5c66569a5f106e432b5647b59cf42d491157d126e56a60f"
+      }
+    },
+    "adaptation": "Only benchmark worker API spelling and one added CMake target; model sources unchanged."
+  },
+  "source_receipt_sha256": "80d894316c759f0987de0461eabfeae4132dfe8e6c68aa74be6942bd2ee40ce9",
+  "build": {
+    "commands": [
+      [
+        "cmake",
+        "-S",
+        "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/before",
+        "-B",
+        "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/before-build",
+        "-G",
+        "Unix Makefiles",
+        "-DBUILD_TESTING=OFF",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_CXX_COMPILER=/usr/bin/clang++",
+        "-DPython3_EXECUTABLE=/Users/ych/ryf/code/llm-pitfall-lab/.venv/bin/python",
+        "-DLAB_MLX_ROOT=/Users/ych/ryf/code/llm-pitfall-lab/.venv/lib/python3.12/site-packages/mlx"
+      ],
+      [
+        "cmake",
+        "--build",
+        "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/before-build",
+        "--target",
+        "lab_qwen35_benchmark",
+        "-j",
+        "2"
+      ],
+      [
+        "cmake",
+        "-S",
+        "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/after",
+        "-B",
+        "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/after-build",
+        "-G",
+        "Unix Makefiles",
+        "-DBUILD_TESTING=OFF",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_CXX_COMPILER=/usr/bin/clang++",
+        "-DPython3_EXECUTABLE=/Users/ych/ryf/code/llm-pitfall-lab/.venv/bin/python",
+        "-DLAB_MLX_ROOT=/Users/ych/ryf/code/llm-pitfall-lab/.venv/lib/python3.12/site-packages/mlx"
+      ],
+      [
+        "cmake",
+        "--build",
+        "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/after-build",
+        "--target",
+        "lab_qwen35_benchmark",
+        "-j",
+        "2"
+      ]
+    ],
+    "python": "3.12.13 (main, Mar  3 2026, 12:39:30) [Clang 17.0.0 (clang-1700.6.4.2)]",
+    "platform": "macOS-15.7.3-arm64-arm-64bit",
+    "compiler_version": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+    "cmake_version": "cmake version 4.2.3\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+    "compile_database_sha256": {
+      "before": "70390e32ecfd66cdab120f35d66ced5da79ba993f5ac3f2a3b3ef0419d470c36",
+      "after": "8f8a74c8e3e2d2cbb034e7f81a9bd7890a1db6d9314340ed6ef7e54ee10dead3"
+    },
+    "sdk": "/Users/ych/ryf/code/llm-pitfall-lab/.venv/lib/python3.12/site-packages/mlx",
+    "sdk_sha256": {
+      "lib/libmlx.dylib": "bbe4ee5ab0a23bb4a95c6c5ee9ddc7520abbfbdd64615ee9fbb3ad218d44786b",
+      "lib/mlx.metallib": "f36b01c44dd5f2d9020deb1ac6ad53dc085de81af19396694c5963ef3a12137f"
+    },
+    "binaries": {
+      "before": {
+        "path": "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/before-build/tools/numerical_validation/qwen35/lab_qwen35_benchmark",
+        "sha256": "6790d47570463d4197be7df62030981ff8ac3fcdf74df2235162db4633703b6a"
+      },
+      "after": {
+        "path": "/Users/ych/ryf/code/llm-pitfall-lab/runs/boundary-graph-construction/after-build/tools/numerical_validation/qwen35/lab_qwen35_benchmark",
+        "sha256": "64f02e0bbf2f853156edf9c363562976cf85b864a821230d9a0f40b9d858b2df"
+      }
+    },
+    "source_receipt_sha256": "80d894316c759f0987de0461eabfeae4132dfe8e6c68aa74be6942bd2ee40ce9"
+  },
+  "build_receipt_sha256": "593384fb00cc2c7d1747af4ea0aa3342d0554b450f3f80b3d08da05a3a1e5d00",
+  "protocol": {
+    "repetitions": 4,
+    "warmups": 2,
+    "samples_per_process": 5,
+    "generation_steps": 8,
+    "chunks": [
+      0,
+      1,
+      3
+    ],
+    "order": "paired AB/BA alternating",
+    "comparison": "before-after",
+    "binary_assignments": {
+      "before": "before",
+      "after": "after"
+    },
+    "timing_breakdown": false,
+    "graph_repeats": 100,
+    "observer": false,
+    "tensor_export": false,
+    "mlx_peak": "reset after warmup; includes resident weights/allocator cache",
+    "rss": "macOS process lifetime high-water bytes, including load/warmup"
+  },
+  "input": {
+    "tokens": [
+      248045,
+      846,
+      198,
+      96220,
+      96227,
+      100627,
+      99129,
+      4960,
+      137945,
+      95744,
+      102149,
+      96370,
+      10992,
+      248046,
+      198,
+      248045,
+      74455,
+      198,
+      248068,
+      271,
+      248069,
+      271
+    ]
+  },
+  "artifact_manifest_sha256": "a4fbcefc2262ae474a3ead3ecbe9ca14bccb6b2b82f247d134e128e4e1029978",
+  "raw_report": "runs/boundary-graph-construction/report.json",
+  "raw_report_sha256": "654e46d36866b15214bac59916298083f8621e7f1411bb34aedaa71e4cd24e4a",
+  "review_script_sha256": "a2b1c3e474b80d9252d9974da8efa4721021821d87fe5da5976adc091829ea08",
+  "summary": {
+    "0/0": {
+      "wall_seconds": {
+        "before": {
+          "median": 0.00262922396,
+          "min": 0.0018746295800000001,
+          "max": 0.00326952,
+          "process_values": [
+            0.0029880416700000002,
+            0.00227040625,
+            0.0018746295800000001,
+            0.00326952
+          ]
+        },
+        "after": {
+          "median": 0.00334822584,
+          "min": 0.00220063042,
+          "max": 0.00473934667,
+          "process_values": [
+            0.00473934667,
+            0.00220063042,
+            0.00281284209,
+            0.00388360959
+          ]
+        },
+        "after_over_before": 1.273465437307212,
+        "paired_ratios": [
+          1.5861046107834231,
+          0.9692672489780189,
+          1.5004788786059802,
+          1.1878225519342287
+        ],
+        "paired_median": 1.3441507152701044,
+        "AB": [
+          1.5861046107834231,
+          1.5004788786059802
+        ],
+        "BA": [
+          0.9692672489780189,
+          1.1878225519342287
+        ]
+      },
+      "process_cpu_seconds": {
+        "before": {
+          "median": 0.001890130000000001,
+          "min": 0.0016239900000000018,
+          "max": 0.0020374000000000026,
+          "process_values": [
+            0.0020374000000000026,
+            0.0019002000000000008,
+            0.0016239900000000018,
+            0.001880060000000001
+          ]
+        },
+        "after": {
+          "median": 0.002158420000000003,
+          "min": 0.0019914600000000026,
+          "max": 0.0026759900000000014,
+          "process_values": [
+            0.0026759900000000014,
+            0.0019914600000000026,
+            0.0020909400000000034,
+            0.002225900000000003
+          ]
+        },
+        "after_over_before": 1.1419426177035452,
+        "paired_ratios": [
+          1.3134337881613811,
+          1.0480265235238406,
+          1.2875325586980222,
+          1.1839515760135324
+        ],
+        "paired_median": 1.2357420673557773,
+        "AB": [
+          1.3134337881613811,
+          1.2875325586980222
+        ],
+        "BA": [
+          1.0480265235238406,
+          1.1839515760135324
+        ]
+      }
+    },
+    "1/0": {
+      "wall_seconds": {
+        "before": {
+          "median": 0.002815170835,
+          "min": 0.0019476433300000002,
+          "max": 0.0039904625,
+          "process_values": [
+            0.0029187516699999997,
+            0.0019476433300000002,
+            0.00271159,
+            0.0039904625
+          ]
+        },
+        "after": {
+          "median": 0.0028978945849999996,
+          "min": 0.0025401737499999998,
+          "max": 0.007247172499999999,
+          "process_values": [
+            0.0030568670799999997,
+            0.0025401737499999998,
+            0.007247172499999999,
+            0.00273892209
+          ]
+        },
+        "after_over_before": 1.029384984019984,
+        "paired_ratios": [
+          1.0473200277432304,
+          1.3042294299336623,
+          2.6726652996950127,
+          0.6863670790040002
+        ],
+        "paired_median": 1.1757747288384464,
+        "AB": [
+          1.0473200277432304,
+          2.6726652996950127
+        ],
+        "BA": [
+          1.3042294299336623,
+          0.6863670790040002
+        ]
+      },
+      "process_cpu_seconds": {
+        "before": {
+          "median": 0.0017686100000000016,
+          "min": 0.0017501500000000015,
+          "max": 0.0018699500000000048,
+          "process_values": [
+            0.0018699500000000048,
+            0.0017665600000000036,
+            0.0017706599999999994,
+            0.0017501500000000015
+          ]
+        },
+        "after": {
+          "median": 0.0019294950000000011,
+          "min": 0.0018918700000000045,
+          "max": 0.002016619999999998,
+          "process_values": [
+            0.0019491300000000055,
+            0.002016619999999998,
+            0.0019098599999999965,
+            0.0018918700000000045
+          ]
+        },
+        "after_over_before": 1.0909669175228,
+        "paired_ratios": [
+          1.0423433781651918,
+          1.1415519427588046,
+          1.0786147538206077,
+          1.0809759163500288
+        ],
+        "paired_median": 1.0797953350853182,
+        "AB": [
+          1.0423433781651918,
+          1.0786147538206077
+        ],
+        "BA": [
+          1.1415519427588046,
+          1.0809759163500288
+        ]
+      }
+    },
+    "1/21": {
+      "wall_seconds": {
+        "before": {
+          "median": 0.0026126268750000002,
+          "min": 0.0017802275,
+          "max": 0.00308860625,
+          "process_values": [
+            0.0026148,
+            0.0017802275,
+            0.00308860625,
+            0.00261045375
+          ]
+        },
+        "after": {
+          "median": 0.002850090415,
+          "min": 0.00199939917,
+          "max": 0.00483496666,
+          "process_values": [
+            0.0026294725,
+            0.00199939917,
+            0.00483496666,
+            0.0030707083299999997
+          ]
+        },
+        "after_over_before": 1.0908907208573362,
+        "paired_ratios": [
+          1.00561132782622,
+          1.123114416556311,
+          1.5654202150241716,
+          1.1763120989981146
+        ],
+        "paired_median": 1.1497132577772127,
+        "AB": [
+          1.00561132782622,
+          1.5654202150241716
+        ],
+        "BA": [
+          1.123114416556311,
+          1.1763120989981146
+        ]
+      },
+      "process_cpu_seconds": {
+        "before": {
+          "median": 0.0015987300000000015,
+          "min": 0.0015569900000000025,
+          "max": 0.0018501800000000036,
+          "process_values": [
+            0.0018501800000000036,
+            0.0015569900000000025,
+            0.0016076800000000002,
+            0.0015897800000000029
+          ]
+        },
+        "after": {
+          "median": 0.0019108749999999963,
+          "min": 0.0016694699999999952,
+          "max": 0.0023262800000000004,
+          "process_values": [
+            0.0018658399999999986,
+            0.0016694699999999952,
+            0.0023262800000000004,
+            0.001955909999999994
+          ]
+        },
+        "after_over_before": 1.1952456011959458,
+        "paired_ratios": [
+          1.008464041336516,
+          1.072241954026675,
+          1.4469794984076434,
+          1.2303023059794376
+        ],
+        "paired_median": 1.1512721300030564,
+        "AB": [
+          1.008464041336516,
+          1.4469794984076434
+        ],
+        "BA": [
+          1.072241954026675,
+          1.2303023059794376
+        ]
+      }
+    },
+    "3/0": {
+      "wall_seconds": {
+        "before": {
+          "median": 0.0032528264649999998,
+          "min": 0.0020382220800000002,
+          "max": 0.00579108834,
+          "process_values": [
+            0.0020382220800000002,
+            0.0032652720899999997,
+            0.00324038084,
+            0.00579108834
+          ]
+        },
+        "after": {
+          "median": 0.002668384795,
+          "min": 0.00247120417,
+          "max": 0.0058169125,
+          "process_values": [
+            0.00247120417,
+            0.00276265834,
+            0.0025741112500000003,
+            0.0058169125
+          ]
+        },
+        "after_over_before": 0.8203280512229847,
+        "paired_ratios": [
+          1.2124312626423905,
+          0.8460729347672831,
+          0.7943854062536675,
+          1.0044592930523315
+        ],
+        "paired_median": 0.9252661139098073,
+        "AB": [
+          1.2124312626423905,
+          0.7943854062536675
+        ],
+        "BA": [
+          0.8460729347672831,
+          1.0044592930523315
+        ]
+      },
+      "process_cpu_seconds": {
+        "before": {
+          "median": 0.0018135449999999987,
+          "min": 0.0016168400000000015,
+          "max": 0.001933189999999998,
+          "process_values": [
+            0.0017099899999999967,
+            0.001933189999999998,
+            0.0019171000000000006,
+            0.0016168400000000015
+          ]
+        },
+        "after": {
+          "median": 0.00188323,
+          "min": 0.001822950000000003,
+          "max": 0.002117339999999999,
+          "process_values": [
+            0.001822950000000003,
+            0.001869019999999999,
+            0.0018974400000000013,
+            0.002117339999999999
+          ]
+        },
+        "after_over_before": 1.0384247427000717,
+        "paired_ratios": [
+          1.0660588658413246,
+          0.9668061597670177,
+          0.9897449272338432,
+          1.3095544395240077
+        ],
+        "paired_median": 1.027901896537584,
+        "AB": [
+          1.0660588658413246,
+          0.9897449272338432
+        ],
+        "BA": [
+          0.9668061597670177,
+          1.3095544395240077
+        ]
+      }
+    },
+    "3/18": {
+      "wall_seconds": {
+        "before": {
+          "median": 0.00235732812,
+          "min": 0.0017036616600000002,
+          "max": 0.00365978916,
+          "process_values": [
+            0.00242992041,
+            0.0017036616600000002,
+            0.00228473583,
+            0.00365978916
+          ]
+        },
+        "after": {
+          "median": 0.00212249792,
+          "min": 0.0018634324999999999,
+          "max": 0.00656692292,
+          "process_values": [
+            0.0018867920899999998,
+            0.0018634324999999999,
+            0.00235820375,
+            0.00656692292
+          ]
+        },
+        "after_over_before": 0.9003828962087805,
+        "paired_ratios": [
+          0.7764830824232634,
+          1.093780850829266,
+          1.0321559801511058,
+          1.7943446009878887
+        ],
+        "paired_median": 1.062968415490186,
+        "AB": [
+          0.7764830824232634,
+          1.0321559801511058
+        ],
+        "BA": [
+          1.093780850829266,
+          1.7943446009878887
+        ]
+      },
+      "process_cpu_seconds": {
+        "before": {
+          "median": 0.0017096350000000006,
+          "min": 0.0014230900000000001,
+          "max": 0.0018564199999999964,
+          "process_values": [
+            0.0018163600000000012,
+            0.0014230900000000001,
+            0.0016029099999999997,
+            0.0018564199999999964
+          ]
+        },
+        "after": {
+          "median": 0.001704055000000002,
+          "min": 0.0016430100000000003,
+          "max": 0.0017837800000000037,
+          "process_values": [
+            0.001660820000000003,
+            0.0016430100000000003,
+            0.0017837800000000037,
+            0.0017472900000000014
+          ]
+        },
+        "after_over_before": 0.9967361454345527,
+        "paired_ratios": [
+          0.9143671959303232,
+          1.154536958309032,
+          1.112838524932781,
+          0.9412148113034792
+        ],
+        "paired_median": 1.0270266681181301,
+        "AB": [
+          0.9143671959303232,
+          1.112838524932781
+        ],
+        "BA": [
+          1.154536958309032,
+          0.9412148113034792
+        ]
+      }
+    }
+  },
+  "records": [
+    {
+      "label": "before",
+      "repetition": 0,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.21910700000000016,
+          "wall_seconds": 0.298804167
+        },
+        {
+          "process_cpu_seconds": 0.20711000000000013,
+          "wall_seconds": 0.339240417
+        },
+        {
+          "process_cpu_seconds": 0.20374000000000025,
+          "wall_seconds": 0.448183083
+        },
+        {
+          "process_cpu_seconds": 0.1563810000000001,
+          "wall_seconds": 0.18927425
+        },
+        {
+          "process_cpu_seconds": 0.14112800000000014,
+          "wall_seconds": 0.155950291
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0029880416700000002,
+        "process_cpu_seconds": 0.0020374000000000026
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 0,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.2848010000000003,
+          "wall_seconds": 0.639155208
+        },
+        {
+          "process_cpu_seconds": 0.2250540000000001,
+          "wall_seconds": 0.97296725
+        },
+        {
+          "process_cpu_seconds": 0.25574699999999995,
+          "wall_seconds": 0.37639475
+        },
+        {
+          "process_cpu_seconds": 0.29671899999999996,
+          "wall_seconds": 0.473934667
+        },
+        {
+          "process_cpu_seconds": 0.26759900000000014,
+          "wall_seconds": 0.419930833
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00473934667,
+        "process_cpu_seconds": 0.0026759900000000014
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 0,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18699500000000047,
+          "wall_seconds": 0.291875167
+        },
+        {
+          "process_cpu_seconds": 0.19600099999999987,
+          "wall_seconds": 0.26587575
+        },
+        {
+          "process_cpu_seconds": 0.19672299999999954,
+          "wall_seconds": 0.303801834
+        },
+        {
+          "process_cpu_seconds": 0.18380000000000063,
+          "wall_seconds": 0.357796541
+        },
+        {
+          "process_cpu_seconds": 0.18172299999999986,
+          "wall_seconds": 0.254577541
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0029187516699999997,
+        "process_cpu_seconds": 0.0018699500000000048
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 0,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.1997119999999999,
+          "wall_seconds": 0.339323625
+        },
+        {
+          "process_cpu_seconds": 0.18501800000000035,
+          "wall_seconds": 0.244880959
+        },
+        {
+          "process_cpu_seconds": 0.18521699999999974,
+          "wall_seconds": 0.237028459
+        },
+        {
+          "process_cpu_seconds": 0.17752299999999988,
+          "wall_seconds": 0.26148
+        },
+        {
+          "process_cpu_seconds": 0.1808329999999998,
+          "wall_seconds": 0.32629375
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0026148,
+        "process_cpu_seconds": 0.0018501800000000036
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 0,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.19491300000000056,
+          "wall_seconds": 0.244236708
+        },
+        {
+          "process_cpu_seconds": 0.17264499999999927,
+          "wall_seconds": 0.243943958
+        },
+        {
+          "process_cpu_seconds": 0.18578100000000042,
+          "wall_seconds": 0.357166667
+        },
+        {
+          "process_cpu_seconds": 0.23597800000000024,
+          "wall_seconds": 0.362477209
+        },
+        {
+          "process_cpu_seconds": 0.19845200000000052,
+          "wall_seconds": 0.305686708
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0030568670799999997,
+        "process_cpu_seconds": 0.0019491300000000055
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 0,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.19684900000000027,
+          "wall_seconds": 0.317520583
+        },
+        {
+          "process_cpu_seconds": 0.16777900000000034,
+          "wall_seconds": 0.216211
+        },
+        {
+          "process_cpu_seconds": 0.14739199999999997,
+          "wall_seconds": 0.1754575
+        },
+        {
+          "process_cpu_seconds": 0.18658399999999986,
+          "wall_seconds": 0.26294725
+        },
+        {
+          "process_cpu_seconds": 0.20395699999999994,
+          "wall_seconds": 0.332596125
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0026294725,
+        "process_cpu_seconds": 0.0018658399999999986
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 0,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.17189500000000013,
+          "wall_seconds": 0.186090917
+        },
+        {
+          "process_cpu_seconds": 0.17412599999999978,
+          "wall_seconds": 0.193439
+        },
+        {
+          "process_cpu_seconds": 0.16932199999999975,
+          "wall_seconds": 0.203822208
+        },
+        {
+          "process_cpu_seconds": 0.1491539999999998,
+          "wall_seconds": 0.2266965
+        },
+        {
+          "process_cpu_seconds": 0.17099899999999968,
+          "wall_seconds": 0.251707208
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0020382220800000002,
+        "process_cpu_seconds": 0.0017099899999999967
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 0,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18163600000000013,
+          "wall_seconds": 0.242992041
+        },
+        {
+          "process_cpu_seconds": 0.18497499999999967,
+          "wall_seconds": 0.245133167
+        },
+        {
+          "process_cpu_seconds": 0.16143899999999967,
+          "wall_seconds": 0.201878875
+        },
+        {
+          "process_cpu_seconds": 0.16731300000000005,
+          "wall_seconds": 0.204276542
+        },
+        {
+          "process_cpu_seconds": 0.18604600000000016,
+          "wall_seconds": 0.279346958
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00242992041,
+        "process_cpu_seconds": 0.0018163600000000012
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 0,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.21275200000000005,
+          "wall_seconds": 0.269284875
+        },
+        {
+          "process_cpu_seconds": 0.18052899999999994,
+          "wall_seconds": 0.247120417
+        },
+        {
+          "process_cpu_seconds": 0.17521500000000012,
+          "wall_seconds": 0.203762125
+        },
+        {
+          "process_cpu_seconds": 0.18229500000000032,
+          "wall_seconds": 0.21782925
+        },
+        {
+          "process_cpu_seconds": 0.203144,
+          "wall_seconds": 0.284111542
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00247120417,
+        "process_cpu_seconds": 0.001822950000000003
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 0,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.1983549999999994,
+          "wall_seconds": 0.273064292
+        },
+        {
+          "process_cpu_seconds": 0.15496100000000013,
+          "wall_seconds": 0.175213167
+        },
+        {
+          "process_cpu_seconds": 0.17322599999999966,
+          "wall_seconds": 0.188679209
+        },
+        {
+          "process_cpu_seconds": 0.16096299999999975,
+          "wall_seconds": 0.1804355
+        },
+        {
+          "process_cpu_seconds": 0.16608200000000028,
+          "wall_seconds": 0.210737875
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0018867920899999998,
+        "process_cpu_seconds": 0.001660820000000003
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 1,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.19914600000000027,
+          "wall_seconds": 0.220063042
+        },
+        {
+          "process_cpu_seconds": 0.23356299999999974,
+          "wall_seconds": 0.423927167
+        },
+        {
+          "process_cpu_seconds": 0.212167,
+          "wall_seconds": 0.290107875
+        },
+        {
+          "process_cpu_seconds": 0.1833969999999998,
+          "wall_seconds": 0.209223958
+        },
+        {
+          "process_cpu_seconds": 0.18092799999999976,
+          "wall_seconds": 0.201194958
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00220063042,
+        "process_cpu_seconds": 0.0019914600000000026
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 1,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.1963370000000002,
+          "wall_seconds": 0.248256167
+        },
+        {
+          "process_cpu_seconds": 0.1527639999999999,
+          "wall_seconds": 0.17853225
+        },
+        {
+          "process_cpu_seconds": 0.194318,
+          "wall_seconds": 0.229717083
+        },
+        {
+          "process_cpu_seconds": 0.19002000000000008,
+          "wall_seconds": 0.227040625
+        },
+        {
+          "process_cpu_seconds": 0.1785859999999997,
+          "wall_seconds": 0.225153709
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00227040625,
+        "process_cpu_seconds": 0.0019002000000000008
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 1,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.21268399999999943,
+          "wall_seconds": 0.253055958
+        },
+        {
+          "process_cpu_seconds": 0.19521300000000075,
+          "wall_seconds": 0.2350965
+        },
+        {
+          "process_cpu_seconds": 0.20166199999999979,
+          "wall_seconds": 0.254017375
+        },
+        {
+          "process_cpu_seconds": 0.19784700000000033,
+          "wall_seconds": 0.2724575
+        },
+        {
+          "process_cpu_seconds": 0.20572500000000016,
+          "wall_seconds": 0.285262125
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0025401737499999998,
+        "process_cpu_seconds": 0.002016619999999998
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 1,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.1669469999999995,
+          "wall_seconds": 0.199939917
+        },
+        {
+          "process_cpu_seconds": 0.18005300000000002,
+          "wall_seconds": 0.215224875
+        },
+        {
+          "process_cpu_seconds": 0.14949999999999974,
+          "wall_seconds": 0.195340667
+        },
+        {
+          "process_cpu_seconds": 0.15798000000000023,
+          "wall_seconds": 0.187112209
+        },
+        {
+          "process_cpu_seconds": 0.1870630000000002,
+          "wall_seconds": 0.271818167
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00199939917,
+        "process_cpu_seconds": 0.0016694699999999952
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 1,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.17665600000000037,
+          "wall_seconds": 0.194764333
+        },
+        {
+          "process_cpu_seconds": 0.1562429999999999,
+          "wall_seconds": 0.170224125
+        },
+        {
+          "process_cpu_seconds": 0.18400400000000072,
+          "wall_seconds": 0.238239625
+        },
+        {
+          "process_cpu_seconds": 0.17726000000000042,
+          "wall_seconds": 0.196322291
+        },
+        {
+          "process_cpu_seconds": 0.16351599999999955,
+          "wall_seconds": 0.189130084
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0019476433300000002,
+        "process_cpu_seconds": 0.0017665600000000036
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 1,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.15121699999999993,
+          "wall_seconds": 0.17802275
+        },
+        {
+          "process_cpu_seconds": 0.12690100000000015,
+          "wall_seconds": 0.1564935
+        },
+        {
+          "process_cpu_seconds": 0.15569900000000025,
+          "wall_seconds": 0.17795375
+        },
+        {
+          "process_cpu_seconds": 0.1581380000000001,
+          "wall_seconds": 0.178631208
+        },
+        {
+          "process_cpu_seconds": 0.1778360000000001,
+          "wall_seconds": 0.202910375
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0017802275,
+        "process_cpu_seconds": 0.0015569900000000025
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 1,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.21690299999999985,
+          "wall_seconds": 0.434007917
+        },
+        {
+          "process_cpu_seconds": 0.23274099999999986,
+          "wall_seconds": 0.480318708
+        },
+        {
+          "process_cpu_seconds": 0.1869019999999999,
+          "wall_seconds": 0.276265834
+        },
+        {
+          "process_cpu_seconds": 0.1784300000000001,
+          "wall_seconds": 0.210596958
+        },
+        {
+          "process_cpu_seconds": 0.17608500000000005,
+          "wall_seconds": 0.218303083
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00276265834,
+        "process_cpu_seconds": 0.001869019999999999
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 1,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.14419199999999943,
+          "wall_seconds": 0.156314375
+        },
+        {
+          "process_cpu_seconds": 0.15559499999999993,
+          "wall_seconds": 0.182842334
+        },
+        {
+          "process_cpu_seconds": 0.16430100000000003,
+          "wall_seconds": 0.18634325
+        },
+        {
+          "process_cpu_seconds": 0.1783929999999998,
+          "wall_seconds": 0.221458
+        },
+        {
+          "process_cpu_seconds": 0.1900189999999995,
+          "wall_seconds": 0.233982625
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0018634324999999999,
+        "process_cpu_seconds": 0.0016430100000000003
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 1,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.19501200000000019,
+          "wall_seconds": 0.384716292
+        },
+        {
+          "process_cpu_seconds": 0.19636999999999993,
+          "wall_seconds": 0.328508458
+        },
+        {
+          "process_cpu_seconds": 0.178226,
+          "wall_seconds": 0.260194416
+        },
+        {
+          "process_cpu_seconds": 0.1933189999999998,
+          "wall_seconds": 0.326527209
+        },
+        {
+          "process_cpu_seconds": 0.15583300000000033,
+          "wall_seconds": 0.185029834
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0032652720899999997,
+        "process_cpu_seconds": 0.001933189999999998
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 1,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.14732699999999976,
+          "wall_seconds": 0.170877958
+        },
+        {
+          "process_cpu_seconds": 0.13139700000000065,
+          "wall_seconds": 0.149467791
+        },
+        {
+          "process_cpu_seconds": 0.12414400000000025,
+          "wall_seconds": 0.153618167
+        },
+        {
+          "process_cpu_seconds": 0.14230900000000002,
+          "wall_seconds": 0.170366166
+        },
+        {
+          "process_cpu_seconds": 0.1590600000000002,
+          "wall_seconds": 0.192556333
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0017036616600000002,
+        "process_cpu_seconds": 0.0014230900000000001
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 2,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.1890719999999999,
+          "wall_seconds": 0.228990125
+        },
+        {
+          "process_cpu_seconds": 0.17366700000000002,
+          "wall_seconds": 0.211710458
+        },
+        {
+          "process_cpu_seconds": 0.16239900000000018,
+          "wall_seconds": 0.175295917
+        },
+        {
+          "process_cpu_seconds": 0.15196699999999996,
+          "wall_seconds": 0.187462958
+        },
+        {
+          "process_cpu_seconds": 0.14525900000000025,
+          "wall_seconds": 0.163223833
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0018746295800000001,
+        "process_cpu_seconds": 0.0016239900000000018
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 2,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.20909400000000034,
+          "wall_seconds": 0.30916825
+        },
+        {
+          "process_cpu_seconds": 0.17998500000000028,
+          "wall_seconds": 0.196356625
+        },
+        {
+          "process_cpu_seconds": 0.1695350000000002,
+          "wall_seconds": 0.2098715
+        },
+        {
+          "process_cpu_seconds": 0.21945900000000007,
+          "wall_seconds": 0.33120325
+        },
+        {
+          "process_cpu_seconds": 0.2172550000000002,
+          "wall_seconds": 0.281284209
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00281284209,
+        "process_cpu_seconds": 0.0020909400000000034
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 2,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.19468999999999959,
+          "wall_seconds": 0.374441542
+        },
+        {
+          "process_cpu_seconds": 0.1782680000000001,
+          "wall_seconds": 0.208398833
+        },
+        {
+          "process_cpu_seconds": 0.15598199999999984,
+          "wall_seconds": 0.193473125
+        },
+        {
+          "process_cpu_seconds": 0.17242800000000003,
+          "wall_seconds": 0.271159
+        },
+        {
+          "process_cpu_seconds": 0.17706599999999995,
+          "wall_seconds": 0.441800125
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00271159,
+        "process_cpu_seconds": 0.0017706599999999994
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 2,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.16537500000000005,
+          "wall_seconds": 0.308860625
+        },
+        {
+          "process_cpu_seconds": 0.1561349999999999,
+          "wall_seconds": 0.245494834
+        },
+        {
+          "process_cpu_seconds": 0.19020199999999932,
+          "wall_seconds": 0.356603958
+        },
+        {
+          "process_cpu_seconds": 0.13883000000000045,
+          "wall_seconds": 0.174561209
+        },
+        {
+          "process_cpu_seconds": 0.16076800000000002,
+          "wall_seconds": 0.346421583
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00308860625,
+        "process_cpu_seconds": 0.0016076800000000002
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 2,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.19098599999999966,
+          "wall_seconds": 0.2899895
+        },
+        {
+          "process_cpu_seconds": 0.17078799999999994,
+          "wall_seconds": 0.72471725
+        },
+        {
+          "process_cpu_seconds": 0.21613799999999994,
+          "wall_seconds": 0.914828417
+        },
+        {
+          "process_cpu_seconds": 0.1421739999999998,
+          "wall_seconds": 0.241834666
+        },
+        {
+          "process_cpu_seconds": 0.21612299999999962,
+          "wall_seconds": 1.006885334
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.007247172499999999,
+        "process_cpu_seconds": 0.0019098599999999965
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 2,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.2387100000000002,
+          "wall_seconds": 0.483496666
+        },
+        {
+          "process_cpu_seconds": 0.23262800000000006,
+          "wall_seconds": 0.877166167
+        },
+        {
+          "process_cpu_seconds": 0.19509500000000024,
+          "wall_seconds": 0.458686792
+        },
+        {
+          "process_cpu_seconds": 0.187176,
+          "wall_seconds": 0.580935667
+        },
+        {
+          "process_cpu_seconds": 0.2444670000000002,
+          "wall_seconds": 0.474184958
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00483496666,
+        "process_cpu_seconds": 0.0023262800000000004
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 2,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18320900000000018,
+          "wall_seconds": 0.329730709
+        },
+        {
+          "process_cpu_seconds": 0.19369000000000014,
+          "wall_seconds": 0.324038084
+        },
+        {
+          "process_cpu_seconds": 0.19171000000000005,
+          "wall_seconds": 0.471402667
+        },
+        {
+          "process_cpu_seconds": 0.18605600000000022,
+          "wall_seconds": 0.281890333
+        },
+        {
+          "process_cpu_seconds": 0.1966670000000006,
+          "wall_seconds": 0.267831917
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00324038084,
+        "process_cpu_seconds": 0.0019171000000000006
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 2,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.16469699999999943,
+          "wall_seconds": 0.251151917
+        },
+        {
+          "process_cpu_seconds": 0.16029099999999996,
+          "wall_seconds": 0.219013167
+        },
+        {
+          "process_cpu_seconds": 0.15247600000000006,
+          "wall_seconds": 0.194600084
+        },
+        {
+          "process_cpu_seconds": 0.15599000000000007,
+          "wall_seconds": 0.228473583
+        },
+        {
+          "process_cpu_seconds": 0.2101810000000004,
+          "wall_seconds": 0.564039333
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00228473583,
+        "process_cpu_seconds": 0.0016029099999999997
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 2,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18974400000000013,
+          "wall_seconds": 0.220832917
+        },
+        {
+          "process_cpu_seconds": 0.18069300000000021,
+          "wall_seconds": 0.257411125
+        },
+        {
+          "process_cpu_seconds": 0.20984999999999987,
+          "wall_seconds": 0.440244542
+        },
+        {
+          "process_cpu_seconds": 0.18750100000000014,
+          "wall_seconds": 0.239506291
+        },
+        {
+          "process_cpu_seconds": 0.21403000000000016,
+          "wall_seconds": 0.306569375
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0025741112500000003,
+        "process_cpu_seconds": 0.0018974400000000013
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 2,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.20008099999999995,
+          "wall_seconds": 0.240043
+        },
+        {
+          "process_cpu_seconds": 0.1680060000000001,
+          "wall_seconds": 0.210600125
+        },
+        {
+          "process_cpu_seconds": 0.18638200000000005,
+          "wall_seconds": 0.245745625
+        },
+        {
+          "process_cpu_seconds": 0.1751170000000002,
+          "wall_seconds": 0.208152417
+        },
+        {
+          "process_cpu_seconds": 0.17837800000000037,
+          "wall_seconds": 0.235820375
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00235820375,
+        "process_cpu_seconds": 0.0017837800000000037
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 3,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.21062400000000014,
+          "wall_seconds": 0.279967417
+        },
+        {
+          "process_cpu_seconds": 0.2309260000000002,
+          "wall_seconds": 0.456490458
+        },
+        {
+          "process_cpu_seconds": 0.2513639999999997,
+          "wall_seconds": 0.388360959
+        },
+        {
+          "process_cpu_seconds": 0.2225900000000003,
+          "wall_seconds": 0.41558575
+        },
+        {
+          "process_cpu_seconds": 0.19995499999999966,
+          "wall_seconds": 0.256489584
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00388360959,
+        "process_cpu_seconds": 0.002225900000000003
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 3,
+      "chunk": 0,
+      "prefix_tokens": 0,
+      "input_tokens": 22,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.22547099999999975,
+          "wall_seconds": 0.666359375
+        },
+        {
+          "process_cpu_seconds": 0.18114199999999991,
+          "wall_seconds": 0.271530916
+        },
+        {
+          "process_cpu_seconds": 0.1855340000000001,
+          "wall_seconds": 0.332668167
+        },
+        {
+          "process_cpu_seconds": 0.18800600000000012,
+          "wall_seconds": 0.326952
+        },
+        {
+          "process_cpu_seconds": 0.19727799999999984,
+          "wall_seconds": 0.288197166
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00326952,
+        "process_cpu_seconds": 0.001880060000000001
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 3,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18729499999999977,
+          "wall_seconds": 0.257605042
+        },
+        {
+          "process_cpu_seconds": 0.19998900000000042,
+          "wall_seconds": 0.273892209
+        },
+        {
+          "process_cpu_seconds": 0.2125250000000003,
+          "wall_seconds": 0.405124833
+        },
+        {
+          "process_cpu_seconds": 0.18348999999999993,
+          "wall_seconds": 0.242168
+        },
+        {
+          "process_cpu_seconds": 0.18918700000000044,
+          "wall_seconds": 0.27458025
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00273892209,
+        "process_cpu_seconds": 0.0018918700000000045
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 3,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18593800000000016,
+          "wall_seconds": 0.238694875
+        },
+        {
+          "process_cpu_seconds": 0.20113300000000045,
+          "wall_seconds": 0.338249333
+        },
+        {
+          "process_cpu_seconds": 0.19150899999999993,
+          "wall_seconds": 0.502080333
+        },
+        {
+          "process_cpu_seconds": 0.1955909999999994,
+          "wall_seconds": 0.26241325
+        },
+        {
+          "process_cpu_seconds": 0.19903199999999988,
+          "wall_seconds": 0.307070833
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0030707083299999997,
+        "process_cpu_seconds": 0.001955909999999994
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 3,
+      "chunk": 1,
+      "prefix_tokens": 0,
+      "input_tokens": 1,
+      "reference_token": 846,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18851499999999977,
+          "wall_seconds": 0.259628667
+        },
+        {
+          "process_cpu_seconds": 0.1729799999999999,
+          "wall_seconds": 0.41016175
+        },
+        {
+          "process_cpu_seconds": 0.18014900000000011,
+          "wall_seconds": 0.486779833
+        },
+        {
+          "process_cpu_seconds": 0.17501500000000014,
+          "wall_seconds": 0.39904625
+        },
+        {
+          "process_cpu_seconds": 0.1611779999999996,
+          "wall_seconds": 0.188746417
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0039904625,
+        "process_cpu_seconds": 0.0017501500000000015
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 3,
+      "chunk": 1,
+      "prefix_tokens": 21,
+      "input_tokens": 1,
+      "reference_token": 17,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.15897800000000029,
+          "wall_seconds": 0.275275167
+        },
+        {
+          "process_cpu_seconds": 0.16394299999999973,
+          "wall_seconds": 0.330908375
+        },
+        {
+          "process_cpu_seconds": 0.14468899999999962,
+          "wall_seconds": 0.169155167
+        },
+        {
+          "process_cpu_seconds": 0.16716099999999923,
+          "wall_seconds": 0.261045375
+        },
+        {
+          "process_cpu_seconds": 0.14920899999999993,
+          "wall_seconds": 0.191040959
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00261045375,
+        "process_cpu_seconds": 0.0015897800000000029
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 3,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.19078399999999984,
+          "wall_seconds": 0.58169125
+        },
+        {
+          "process_cpu_seconds": 0.18236600000000003,
+          "wall_seconds": 0.447272959
+        },
+        {
+          "process_cpu_seconds": 0.2300150000000003,
+          "wall_seconds": 0.626951875
+        },
+        {
+          "process_cpu_seconds": 0.21173399999999987,
+          "wall_seconds": 0.493738291
+        },
+        {
+          "process_cpu_seconds": 0.23880900000000072,
+          "wall_seconds": 1.866660583
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.0058169125,
+        "process_cpu_seconds": 0.002117339999999999
+      }
+    },
+    {
+      "label": "after",
+      "repetition": 3,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.16068000000000016,
+          "wall_seconds": 0.531774292
+        },
+        {
+          "process_cpu_seconds": 0.20322999999999958,
+          "wall_seconds": 0.713050667
+        },
+        {
+          "process_cpu_seconds": 0.17472900000000013,
+          "wall_seconds": 0.720342375
+        },
+        {
+          "process_cpu_seconds": 0.19637000000000082,
+          "wall_seconds": 0.647347167
+        },
+        {
+          "process_cpu_seconds": 0.15273799999999937,
+          "wall_seconds": 0.656692292
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00656692292,
+        "process_cpu_seconds": 0.0017472900000000014
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 3,
+      "chunk": 3,
+      "prefix_tokens": 0,
+      "input_tokens": 3,
+      "reference_token": 3710,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.16521100000000022,
+          "wall_seconds": 0.62238025
+        },
+        {
+          "process_cpu_seconds": 0.1616550000000001,
+          "wall_seconds": 0.809576208
+        },
+        {
+          "process_cpu_seconds": 0.15164,
+          "wall_seconds": 0.439239375
+        },
+        {
+          "process_cpu_seconds": 0.16168400000000016,
+          "wall_seconds": 0.484841334
+        },
+        {
+          "process_cpu_seconds": 0.19719900000000035,
+          "wall_seconds": 0.579108834
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00579108834,
+        "process_cpu_seconds": 0.0016168400000000015
+      }
+    },
+    {
+      "label": "before",
+      "repetition": 3,
+      "chunk": 3,
+      "prefix_tokens": 18,
+      "input_tokens": 3,
+      "reference_token": 198,
+      "samples": [
+        {
+          "process_cpu_seconds": 0.18987599999999993,
+          "wall_seconds": 0.289715625
+        },
+        {
+          "process_cpu_seconds": 0.18564199999999964,
+          "wall_seconds": 0.470105583
+        },
+        {
+          "process_cpu_seconds": 0.18758300000000006,
+          "wall_seconds": 0.690052875
+        },
+        {
+          "process_cpu_seconds": 0.16645999999999983,
+          "wall_seconds": 0.365978916
+        },
+        {
+          "process_cpu_seconds": 0.18062500000000004,
+          "wall_seconds": 0.313667875
+        }
+      ],
+      "process_medians_per_graph": {
+        "wall_seconds": 0.00365978916,
+        "process_cpu_seconds": 0.0018564199999999964
+      }
+    }
+  ],
+  "default_mode_validation": {
+    "verified_at": "2026-11-14T16:10:27.026823+08:00",
+    "status": "passed",
+    "scope": "Two normal-mode full-input workers with one warmup/one sample each; graph diagnostic default off. Four native CLI graph-bound refusals before resource/model initialization. Not performance or tensor validation.",
+    "records": [
+      {
+        "label": "before",
+        "result": {
+          "chunk": 0,
+          "device": "Apple M4",
+          "generation_steps": 8,
+          "graph_construction": [],
+          "graph_repeats": 0,
+          "initialization_mlx_peak_bytes": 2480998166,
+          "input_tokens": 22,
+          "load_seconds": 1.142967041,
+          "max_rss_bytes": 2402058240,
+          "mlx_peak_bytes": 2548382960,
+          "mlx_version": "0.32.4",
+          "process_mlx_peak_bytes": 2548382960,
+          "samples": [
+            {
+              "decode_seconds": 0.028437334,
+              "final_offset": 23,
+              "generated": [
+                17,
+                248046
+              ],
+              "prefill_seconds": 0.092825334,
+              "request_seconds": 0.121262709
+            }
+          ],
+          "schema_version": 1,
+          "timing_breakdown_enabled": false,
+          "warmups": 1
+        }
+      },
+      {
+        "label": "after",
+        "result": {
+          "chunk": 0,
+          "device": "Apple M4",
+          "generation_steps": 8,
+          "graph_construction": [],
+          "graph_repeats": 0,
+          "initialization_mlx_peak_bytes": 2481179646,
+          "input_tokens": 22,
+          "load_seconds": 0.922344208,
+          "max_rss_bytes": 2404073472,
+          "mlx_peak_bytes": 2548694160,
+          "mlx_version": "0.32.4",
+          "process_mlx_peak_bytes": 2548694160,
+          "samples": [
+            {
+              "decode_seconds": 0.032308083,
+              "final_offset": 23,
+              "generated": [
+                17,
+                248046
+              ],
+              "prefill_seconds": 0.092954083,
+              "request_seconds": 0.125262166
+            }
+          ],
+          "schema_version": 1,
+          "timing_breakdown_enabled": false,
+          "warmups": 1
+        }
+      }
+    ],
+    "refusals": [
+      {
+        "label": "before",
+        "value": "9",
+        "exit_code": 1,
+        "stderr": "benchmark failed: graph repetition bound or option invalid\n"
+      },
+      {
+        "label": "before",
+        "value": "201",
+        "exit_code": 1,
+        "stderr": "benchmark failed: graph repetition bound or option invalid\n"
+      },
+      {
+        "label": "after",
+        "value": "9",
+        "exit_code": 1,
+        "stderr": "benchmark failed: graph repetition bound or option invalid\n"
+      },
+      {
+        "label": "after",
+        "value": "201",
+        "exit_code": 1,
+        "stderr": "benchmark failed: graph repetition bound or option invalid\n"
+      }
+    ]
+  },
+  "default_mode_report_sha256": "d0af055e12f820b2504c13c99d273a3346c254bec11ace0aac21f911a2493b18",
+  "interpretation": "In repeated construction/destruction from fixed seeds, whole-input and token-1 first/cached cases have higher after-version CPU time in all four pairs; chunk-3 directions are mixed. CPU median changes +14.19%, +9.10%, +19.52%, +3.84%, -0.33%. This supports additional CPU work for some fixed workloads, not pure Tensor-wrapper cost or inference-throughput regression magnitude. Timed sections include state copy and graph destruction; sources of extra work remain unprofiled.",
+  "next_question": "Profile or subdivide model construction, state copy, allocation and graph teardown to identify the repeatable CPU cost before choosing a local implementation change; retain end-to-end no-observation acceptance separately."
+}
