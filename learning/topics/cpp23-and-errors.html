@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C++23 与错误返回</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
-<h1 id="c23-与错误返回">C++23 与错误返回</h1>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C++ 标准、错误返回与对象生命周期</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<h1 id="c23-与错误返回">C++ 标准、错误返回与对象生命周期</h1>
 <h2 id="stdexpected-是类型不是新的语法"><code>std::expected</code> 是类型，不是新的语法</h2>
 <p><code>std::expected&lt;T, E&gt;</code> 是 C++23 标准库模板，使用普通的 C++ 模板语法，声明在 <code>&lt;expected&gt;</code> 中。它表示一次操作的结果：成功时保存 <code>T</code>，失败时保存 <code>E</code>，两者只存在一种。</p>
 <pre><code class="language-cpp">#include &lt;expected&gt;
@@ -49,11 +49,85 @@ if (result) {
 <p><code>std::expected</code> 提供结果类型，<code>std::println</code> 提供格式化输出。项目选择 C++23 是为了使用合适的现代语言和库能力，但具体能力仍需固定工具链验证；也没有必要为了“使用新标准”重写已有代码。</p>
 <p>对固定环境的小项目，声明标准要求、禁止悄悄降级、编译链接正式代码，通常已经足够。只有需要提前诊断特定兼容问题或选择实现路径时，才值得增加单独的特性探测；逐项探测所有标准特性既不现实，也不证明完整支持。</p>
 <p><code>CheckCXXSourceCompiles</code> 是 CMake 自带模块，提供试编译并链接小程序的命令，不执行程序。它是可选的配置检查手段，不是 C++23 支持的认证。本项目的实际使用要求见 <a href="../../docs/build.md">构建约定</a>。</p>
+<h2 id="object-lifetime">存储与对象生命周期：construct_at、destroy_at、launder</h2>
+<p>这三个函数都是标准库接口，不是新的语言语法，也不是 C++23 才加入。C++23 程序可以使用更早标准引入的接口。</p>
+<table><thead><tr><th>接口</th><th>首次引入</th><th>头文件</th><th>职责</th></tr></thead><tbody>
+<tr><td><code>std::construct_at</code></td><td>C++20</td><td><code>&lt;memory&gt;</code></td><td>在调用者提供的存储中构造对象，返回新对象指针</td></tr>
+<tr><td><code>std::destroy_at</code></td><td>C++17</td><td><code>&lt;memory&gt;</code></td><td>调用析构，结束对象生命周期，保留承载对象的存储</td></tr>
+<tr><td><code>std::launder</code></td><td>C++17</td><td><code>&lt;new&gt;</code></td><td>满足前置条件时，取得指向给定地址处已存活对象的指针</td></tr>
+</tbody></table>
+<p>标准版本依据：<a href="https://timsong-cpp.github.io/cppwp/n4861/specialized.construct">C++20 草案 construct_at</a>、<a href="https://timsong-cpp.github.io/cppwp/n4659/specialized.destroy">C++17 草案 destroy_at</a>、<a href="https://timsong-cpp.github.io/cppwp/n4659/ptr.launder">C++17 草案 launder</a>。<code>destroy_at</code> 在 C++20 增加 constexpr 等能力，不应将能力增强的版本误当成首次出现的版本。</p>
+<h3 id="storage-and-object">有空间与有对象是两件事</h3>
+<p>以包含 <code>std::string</code> 的非平凡类为例，预留足够字节并满足对齐，并不会完成这个类的构造。把存储地址强转成类指针也不会执行构造函数。必须先初始化对象，之后才能访问成员；销毁后，空间仍可能存在，但不能继续按存活对象访问。</p>
+<pre><code>预留大小、对齐正确的存储
+        ↓ construct_at
+对象存活：可以访问成员
+        ↓ destroy_at
+对象生命周期结束，原存储仍在
+        ↓ 可以在其中重新构造对象</code></pre>
+<p>普通 <code>new T(args...)</code> 通常把取得存储和构造结合起来，普通 <code>delete p</code> 把析构和释放存储结合起来。容器、对象池或内联存储可能需要分别控制这两层。</p>
+<h3 id="construct-at">construct_at：在已有空间构造</h3>
+<pre><code>template&lt;class T, class... Args&gt;
+constexpr T* construct_at(T* location, Args&amp;&amp;... args);</code></pre>
+<p>对于这里讨论的非数组类，可以把它理解为标准库形式的 placement new：将参数转发给构造函数，在 <code>location</code> 处建立对象，并返回指向新对象的指针。它不会为该对象另申请一块存储，但构造函数本身仍可能申请内部资源。例如字符串成员可能分配字符缓冲。</p>
+<p>调用者保证大小、对齐、存储可用及正确的复用条件。构造抛异常时，这个对象没有完成构造，不能随后把它当作已构造对象调用析构。constexpr 支持也有条件：不能因为函数带 constexpr，就认为任意字节缓冲和 reinterpret_cast 都能在 C++23 常量求值中使用。设计背景见 <a href="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p0784r7.html">P0784R7</a>，具体运行期效果见 <a href="https://timsong-cpp.github.io/cppwp/n4950/specialized.construct">C++23 草案</a>。</p>
+<h3 id="destroy-at">destroy_at：销毁对象，保留承载空间</h3>
+<p>对非数组类 <code>T</code>，<code>std::destroy_at(p)</code> 的效果相当于 <code>p-&gt;~T()</code>。这会执行析构函数；析构可能释放对象拥有的资源、递减引用计数，但不会替调用者释放传入地址对应的存储。不要把“不释放这个存储槽”理解成“析构不释放任何资源”。依据见 <a href="https://timsong-cpp.github.io/cppwp/n4950/specialized.destroy">C++23 草案 destroy</a>。</p>
+<p>销毁后原来的字节不会因此自动清零。不能继续访问已结束生命周期的对象，也不能重复销毁。普通自动变量如果被手动销毁而没有在离开作用域前正确重建，隐式析构仍可能发生，导致未定义行为。字节数组则不会自动为其中手动构造的类对象补做析构；管理它的代码必须负责配对。</p>
+<h3 id="lifetime-example">三个接口一起使用</h3>
+<pre><code>#include &lt;cstddef&gt;
+#include &lt;memory&gt;
+#include &lt;new&gt;
+#include &lt;string&gt;
+#include &lt;utility&gt;
+
+struct Entry {
+  std::string name;
+  explicit Entry(std::string text) : name(std::move(text)) {}
+};
+
+void example() {
+  alignas(Entry) std::byte storage[sizeof(Entry)];
+
+  auto* first = std::construct_at(
+      reinterpret_cast&lt;Entry*&gt;(storage), &quot;first&quot;);
+  // first-&gt;name 现在可以访问。
+  std::destroy_at(first);
+  // 此时不能读取 first-&gt;name。
+
+  auto* second = std::construct_at(
+      reinterpret_cast&lt;Entry*&gt;(storage), &quot;second&quot;);
+  auto* current = std::launder(reinterpret_cast&lt;Entry*&gt;(storage));
+  // second 与 current 均可访问新对象。
+  (void)second;
+  std::destroy_at(current);
+}</code></pre>
+<p>这里保存 <code>construct_at</code> 返回的指针就足以直接访问对象；另行调用 <code>launder</code> 是为了演示从存储地址重新取得当前对象的指针，不能据此认为所有构造之后都必须 launder。示例中的 <code>Entry</code> 析构时销毁字符串成员，而 <code>storage</code> 仍属于外层作用域。实际工程还要处理构造抛异常和中途退出；这里的直线示例只展示生命周期顺序。</p>
+<h3 id="launder">launder：获取当前对象指针，不创建对象</h3>
+<p><code>std::launder&lt;T&gt;(p)</code> 返回指向地址处已存活、类型与 <code>T</code> 相似的对象的指针。C++ 对指针的约束不仅涉及地址数值，也涉及对象身份和生命周期；存储被重用后，旧指针是否自动指向新对象，由“透明可替换”规则决定。普通的同类型非 const 完整对象替换，在满足规则时可以自动沿用原指针；不是每次重建都需要 launder。</p>
+<p>它的前置条件包括：该地址已有生命周期内的合适对象；结果可达的全部存储都必须原本可通过输入指针到达；<code>T</code> 不能是 void 或函数类型。它不会执行构造，不会使已销毁对象复活，不会放宽越界访问或 const 对象不可修改规则，也不是 CPU 缓存刷新或线程同步操作。通常看不到地址变化，区别在标准对象模型的指向语义。依据见 <a href="https://timsong-cpp.github.io/cppwp/n4950/ptr.launder">C++23 草案 launder</a>。</p>
+<p>下面用动态分配的 const 完整对象展示旧指针不能自动沿用的场景。限定为动态存储很重要：不能据此复用 const 局部变量或 const 静态对象的存储。返回的新指针本身可直接使用；如果要从旧指针取到新对象，则使用 launder。</p>
+<pre><code>struct Value { int number; };
+const Value* old = new const Value{10};
+const Value* fresh = ::new (const_cast&lt;Value*&gt;(old)) const Value{20};
+
+// 不使用 old-&gt;number：原 const 完整对象不能被透明替换。
+int result = std::launder(old)-&gt;number; // 20
+// fresh-&gt;number 也可以直接读取，无须 launder。
+delete fresh;</code></pre>
+<p>应使用当前标准的 <a href="https://timsong-cpp.github.io/cppwp/n4950/basic.life">对象生命周期与透明替换规则</a>判断，而不是笼统认为“含 const 成员就一定需要 launder”，也不能用一次运行得到正确输出代替规则判断。</p>
+<h3 id="tensor-lifetime-mapping">对应到项目 Tensor</h3>
+<p><a href="../../src/compute/tensor.hpp">Tensor 声明</a>用字节数组隐藏实现类型，<a href="../../src/compute/mlx/tensor.cpp">MLX 实现</a>在其中构造 <code>Impl</code>。构造前使用裸存储地址和 construct_at；对象存活后，<code>impl()</code> 通过 launder 取得引用；析构时 destroy_at 销毁 Impl，使其原生数组成员按原生规则释放引用。静态断言核对当前实现的大小、对齐以及复制/移动的 noexcept 条件。这里只内联数组句柄，张量数据不在这个字节数组中。</p>
+<p>赋值先用 <code>replacement</code> 保留新图节点，再销毁旧 Impl，最后移动构造新 Impl。先保留来源用于保护共享图关系；静态核验的非抛异常移动构造避免销毁后重建因异常留下空槽。这里的三个函数服务于封装和生命周期管理，本身不构成模型数学计算或 GPU 算法。</p>
 <h2 id="复习问题">复习问题</h2>
 <ul>
 <li><code>std::expected&lt;int, std::string&gt;</code> 与 <code>std::optional&lt;int&gt;</code> 相比，多表达了什么？</li>
 <li>既然返回类型是 <code>expected</code>，为什么调用 <code>.value()</code> 仍可能抛异常？</li>
 <li>为什么编译器接受 C++23 模式，仍可能找不到某个标准库接口？</li>
+<li>为什么预留字节数组、构造对象和取得对象指针是不同操作？</li>
+<li>destroy_at 为什么既可能释放对象持有的资源，又不释放承载对象的存储？</li>
+<li>construct_at 已返回新对象指针时，为什么通常无须再 launder？</li>
+<li>为什么不能在构造前或销毁后借助 launder 访问对象？</li>
 </ul>
 
 </main></body></html>

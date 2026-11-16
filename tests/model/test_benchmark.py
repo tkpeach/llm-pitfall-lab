@@ -51,6 +51,16 @@ class BenchmarkContract(unittest.TestCase):
     def test_repeated_graphs_are_explicit_and_forwarded(self):
         self.check_protocol("before-after", graph_repeats=100)
 
+    def test_graph_phases_are_explicit_and_forwarded(self):
+        self.check_protocol("before-after", graph_repeats=100, graph_phase_timing=True)
+
+    def test_invalid_graph_phases_fail_without_success_summary(self):
+        for corrupt in ("graph_phase_mode", "graph_phase_calls", "graph_phase_cpu"):
+            with self.subTest(corrupt=corrupt):
+                self.check_protocol("before-after", graph_repeats=100,
+                                    graph_phase_timing=True, corrupt=corrupt)
+        self.check_protocol("before-after", graph_repeats=100, corrupt="unexpected_phases")
+
     def test_invalid_repeated_graphs_fail_without_success_summary(self):
         for corrupt in ("graph_seed", "graph_output", "graph_cpu"):
             with self.subTest(corrupt=corrupt):
@@ -59,12 +69,14 @@ class BenchmarkContract(unittest.TestCase):
     def test_graph_option_bounds_and_conflict_refuse_before_io(self):
         with patch.object(benchmark, "preflight") as preflight:
             for kwargs in ({"graph_repeats": 9}, {"graph_repeats": 201},
-                           {"graph_repeats": 100, "timing_breakdown": True}):
+                           {"graph_repeats": 100, "timing_breakdown": True},
+                           {"graph_phase_timing": True}):
                 with self.assertRaises(ValueError):
                     benchmark.measure(Path("unused"), Path("unused"), Path("unused"), 4, **kwargs)
             preflight.assert_not_called()
 
-    def check_protocol(self, comparison, timing_breakdown=False, corrupt=None, graph_repeats=0):
+    def check_protocol(self, comparison, timing_breakdown=False, corrupt=None, graph_repeats=0,
+                       graph_phase_timing=False):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "sources.json").write_text("{}")
@@ -83,8 +95,11 @@ class BenchmarkContract(unittest.TestCase):
 
             def worker(command, *, timeout):
                 commands.append(command)
-                self.assertEqual(command[8:], ["--graph-repeats", str(graph_repeats)] if graph_repeats
-                                 else (["--timing-breakdown"] if timing_breakdown else []))
+                expected = (["--graph-repeats", str(graph_repeats)] if graph_repeats
+                            else (["--timing-breakdown"] if timing_breakdown else []))
+                if graph_phase_timing:
+                    expected.append("--graph-phase-timing")
+                self.assertEqual(command[8:], expected)
                 chunk = int(command[4])
                 value = {"device": "test-device", "mlx_version": "test-version", "chunk": chunk,
                          "input_tokens": 2, "warmups": 2, "generation_steps": 8, "load_seconds": 1,
@@ -103,6 +118,13 @@ class BenchmarkContract(unittest.TestCase):
                     if chunk == 1:
                         value["graph_construction"].append(dict(value["graph_construction"][0],
                             name="cached", prefix_tokens=1, final_offset=2, seed_offset_after=1))
+                value["graph_phase_timing_enabled"] = graph_phase_timing
+                if graph_phase_timing or corrupt == "unexpected_phases":
+                    for case in value["graph_construction"]:
+                        for batch in case["samples"]:
+                            batch["phases"] = {phase: {"wall_seconds": 0.01,
+                                "process_cpu_seconds": 0.01, "calls": graph_repeats}
+                                for phase in ("state_copy", "forward", "destroy")}
                 value["timing_breakdown_enabled"] = timing_breakdown
                 if timing_breakdown:
                     calls = 1 if chunk == 0 else (2 + chunk - 1) // chunk
@@ -111,7 +133,13 @@ class BenchmarkContract(unittest.TestCase):
                             "prefill_process_cpu_seconds": 0.5,
                             "forward": {"wall_seconds": 0.2, "process_cpu_seconds": 0.2, "calls": calls},
                             "eval": {"wall_seconds": 0.7, "process_cpu_seconds": 0.3, "calls": calls}}
-                if corrupt == "graph_seed":
+                if corrupt == "graph_phase_mode":
+                    value["graph_phase_timing_enabled"] = False
+                elif corrupt == "graph_phase_calls":
+                    value["graph_construction"][0]["samples"][0]["phases"]["state_copy"]["calls"] = 0
+                elif corrupt == "graph_phase_cpu":
+                    value["graph_construction"][0]["samples"][0]["phases"]["destroy"]["process_cpu_seconds"] = float("nan")
+                elif corrupt == "graph_seed":
                     value["graph_construction"][0]["seed_offset_after"] = 100
                 elif corrupt == "graph_output":
                     value["graph_construction"][0]["verified_token"] = 4
@@ -133,17 +161,20 @@ class BenchmarkContract(unittest.TestCase):
                 if corrupt:
                     with self.assertRaises(ValueError):
                         benchmark.measure(root, root, request, 3, comparison=comparison,
-                                          timing_breakdown=timing_breakdown, graph_repeats=graph_repeats)
+                                          timing_breakdown=timing_breakdown, graph_repeats=graph_repeats,
+                                          graph_phase_timing=graph_phase_timing)
                     failed = json.loads((root / "report.json").read_text())
                     self.assertEqual(failed["status"], "failed")
                     self.assertNotIn("summary", failed)
                     return
                 benchmark.measure(root, root, request, 3, comparison=comparison,
-                                  timing_breakdown=timing_breakdown, graph_repeats=graph_repeats)
+                                  timing_breakdown=timing_breakdown, graph_repeats=graph_repeats,
+                                  graph_phase_timing=graph_phase_timing)
             report = json.loads((root / "report.json").read_text())
             self.assertEqual(report["status"], "measurement_complete_review_required")
             self.assertEqual(report["protocol"]["timing_breakdown"], timing_breakdown)
             self.assertEqual(report["protocol"]["graph_repeats"], graph_repeats)
+            self.assertEqual(report["protocol"]["graph_phase_timing"], graph_phase_timing)
             self.assertEqual(len(report["records"]), 18)
             self.assertEqual([(r["label"], r["chunk"]) for r in report["records"][:8]],
                              [("before", 0), ("after", 0), ("before", 1), ("after", 1),

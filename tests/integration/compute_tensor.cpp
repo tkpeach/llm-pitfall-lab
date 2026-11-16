@@ -5,6 +5,7 @@
 #include <cmath>
 #include <filesystem>
 #include <stdexcept>
+#include <utility>
 
 using namespace lab::compute;
 
@@ -20,6 +21,45 @@ int main() {
   const std::array<std::int32_t, 6> integer_values{1, 2, 3, 4, 5, 6};
   const auto matrix = from_f32(matrix_values, {2, 3});
   const auto integer_matrix = from_i32(integer_values, {2, 3});
+  require(matrix.ndim() == 2 && matrix.shape(0) == 2 && matrix.shape(1) == 3,
+          "axis metadata is wrong");
+  auto dimensions = matrix.shape();
+  dimensions[0] = 99;
+  require(matrix.shape(0) == 2, "shape result must not alias native metadata");
+  for (const auto axis : {std::size_t{2}, std::size_t(-1)}) {
+    bool rejected = false;
+    try {
+      (void)matrix.shape(axis);
+    } catch (const std::out_of_range &) {
+      rejected = true;
+    }
+    require(rejected, "axis outside rank must be rejected");
+  }
+
+  // 共享图的别名、移动后重新赋值、容器搬迁与多输出 sibling 都必须保持惰性图存活。
+  auto alias = matrix;
+  auto replaced = alias;
+  replaced = zeros({2, 3}, DType::float32);
+  require(read_f32(alias) == std::vector<float>(matrix_values.begin(), matrix_values.end()),
+          "replacing one alias changed another handle");
+  auto moved = std::move(replaced);
+  replaced = alias;
+  std::vector<Tensor> relocated;
+  relocated.reserve(1);
+  relocated.push_back(replaced);
+  relocated.push_back(std::move(moved));
+  require(read_f32(relocated[0]) == read_f32(matrix) &&
+              read_f32(relocated[1]) == std::vector<float>(6, 0),
+          "moving or relocating handles lost their graph");
+  auto surviving = [&] {
+    auto outputs = split(add(matrix, matrix), 2, 0);
+    auto first = outputs[0];
+    outputs[0] = outputs[1];
+    outputs[1] = std::move(outputs[0]);
+    return first;
+  }();
+  require(read_f32(surviving) == std::vector<float>({2, 4, 6}),
+          "destroying sibling handles lost the retained graph");
   require(read_f32(transpose(matrix, {1, 0})) == std::vector<float>({1, 4, 2, 5, 3, 6}),
           "float host read ignored transpose strides");
   require(read_i32(transpose(integer_matrix, {1, 0})) ==

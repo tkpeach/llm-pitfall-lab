@@ -222,9 +222,11 @@ def paired_timing(records: list[dict]) -> dict:
 
 def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int,
             *, comparison: str = "before-after", timing_breakdown: bool = False,
-            graph_repeats: int = 0) -> None:
+            graph_repeats: int = 0, graph_phase_timing: bool = False) -> None:
     if (graph_repeats != 0 and not 10 <= graph_repeats <= 200) or (graph_repeats and timing_breakdown):
         raise ValueError("graph repeats requires 10..200 and excludes timing breakdown")
+    if graph_phase_timing and not graph_repeats:
+        raise ValueError("graph phase timing requires graph repeats")
     if comparison not in ("before-after", "before-before", "after-after"):
         raise ValueError("invalid binary comparison")
     assignments = dict(zip(("before", "after"), comparison.split("-")))
@@ -255,6 +257,7 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int,
                            "generation_steps": 8, "chunks": [0, 1, 3], "order": "paired AB/BA alternating",
                            "comparison": comparison, "binary_assignments": assignments,
                            "timing_breakdown": timing_breakdown, "graph_repeats": graph_repeats,
+                           "graph_phase_timing": graph_phase_timing,
                            "observer": False, "tensor_export": False,
                            "mlx_peak": "reset after warmup; includes resident weights/allocator cache",
                            "rss": "macOS process lifetime high-water bytes, including load/warmup"},
@@ -276,6 +279,8 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int,
                         command.append("--timing-breakdown")
                     if graph_repeats:
                         command.extend(["--graph-repeats", str(graph_repeats)])
+                    if graph_phase_timing:
+                        command.append("--graph-phase-timing")
                     result = run(command, timeout=90)
                     require_success(result, f"benchmark {label}/{chunk}")
                     value = json.loads(result.stdout)
@@ -290,6 +295,8 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int,
                         raise ValueError("worker diagnostic mode mismatch")
                     if value.get("graph_repeats", 0) != graph_repeats:
                         raise ValueError("worker graph repetition mode mismatch")
+                    if value.get("graph_phase_timing_enabled", False) != graph_phase_timing:
+                        raise ValueError("worker graph phase timing mode mismatch")
                     if graph_repeats:
                         width = min(chunk or len(tokens), len(tokens))
                         late = 0 if chunk == 0 else (len(tokens) // width - 1) * width
@@ -310,6 +317,16 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int,
                                 raise ValueError("graph reference output changed across workers")
                             graph_outputs[key] = signature
                             for batch in case["samples"]:
+                                if graph_phase_timing:
+                                    phases = batch["phases"]
+                                    for phase in ("state_copy", "forward", "destroy"):
+                                        if phases[phase]["calls"] != graph_repeats:
+                                            raise ValueError("graph phase call count mismatch")
+                                        for metric in ("wall_seconds", "process_cpu_seconds"):
+                                            if not 0 <= phases[phase][metric] < float("inf"):
+                                                raise ValueError("invalid graph phase timing")
+                                elif "phases" in batch:
+                                    raise ValueError("unexpected graph phase timing")
                                 for metric in ("wall_seconds", "process_cpu_seconds"):
                                     if not 0 < batch[metric] < float("inf"):
                                         raise ValueError("invalid repeated graph timing")
@@ -343,7 +360,9 @@ def measure(directory: Path, artifact: Path, input_path: Path, repetitions: int,
                             "Optional timing breakdown is diagnostic instrumentation, not an unobserved baseline; "
                             "process CPU time is not GPU execution time.",
                             "Graph repetition includes state copy, graph construction/destruction; "
-                            "no explicit evaluation inside timed batches and no inference-throughput claim."]
+                            "no explicit evaluation inside timed batches and no inference-throughput claim.",
+                            "Graph phase timing adds per-iteration clock/CPU reads and explicit lifetimes; "
+                            "forward includes temporary destruction, destroy releases only remaining logits/state."]
     except BaseException as error:
         report["status"] = "interrupted" if isinstance(error, KeyboardInterrupt) else "failed"
         report["error"] = str(error)
@@ -367,6 +386,8 @@ def main() -> None:
                              help="diagnostic 10..200 graph constructions per batch, without explicit eval")
     diagnostics.add_argument("--timing-breakdown", action="store_true",
                         help="diagnostic prefill forward/eval wall and process CPU measurements")
+    parser.add_argument("--graph-phase-timing", action="store_true",
+                        help="requires graph repeats; instrument state copy, forward and remaining graph destruction")
     args = parser.parse_args()
     try:
         directory = args.directory.resolve()
@@ -381,7 +402,7 @@ def main() -> None:
                 raise ValueError("run requires --input and 3..20 repetitions")
             measure(directory, args.artifact.resolve(), args.input.resolve(), args.repetitions,
                     comparison=args.comparison, timing_breakdown=args.timing_breakdown,
-                    graph_repeats=args.graph_repeats)
+                    graph_repeats=args.graph_repeats, graph_phase_timing=args.graph_phase_timing)
     except (ValueError, OSError, KeyError, subprocess.SubprocessError, AssertionError) as error:
         parser.exit(1, f"benchmark failed: {error}\n")
 

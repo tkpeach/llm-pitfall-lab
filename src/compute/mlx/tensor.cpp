@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <new>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 namespace lab::compute {
@@ -20,17 +22,59 @@ struct Tensor::Impl {
   mx::array native;
 };
 
-Tensor::Tensor(std::shared_ptr<const Impl> value) : value_(std::move(value)) {
+Tensor::Impl &Tensor::impl() noexcept {
+  return *std::launder(reinterpret_cast<Impl *>(storage_));
 }
 
-Tensor::~Tensor() = default;
+const Tensor::Impl &Tensor::impl() const noexcept {
+  return *std::launder(reinterpret_cast<const Impl *>(storage_));
+}
+
+Tensor::Tensor(Impl &&value) {
+  static_assert(sizeof(Impl) <= sizeof(storage_));
+  static_assert(alignof(Impl) <= alignof(Tensor));
+  static_assert(std::is_nothrow_copy_constructible_v<Impl>);
+  static_assert(std::is_nothrow_move_constructible_v<Impl>);
+  std::construct_at(reinterpret_cast<Impl *>(storage_), std::move(value));
+}
+
+Tensor::Tensor(const Tensor &other) noexcept {
+  std::construct_at(reinterpret_cast<Impl *>(storage_), other.impl());
+}
+
+Tensor::Tensor(Tensor &&other) noexcept {
+  std::construct_at(reinterpret_cast<Impl *>(storage_), std::move(other.impl()));
+}
+
+Tensor &Tensor::operator=(const Tensor &other) noexcept {
+  if (this != &other) {
+    // 先持有新图节点，再释放旧节点，保留原生多输出节点的 sibling 生命周期。
+    Impl replacement(other.impl());
+    std::destroy_at(&impl());
+    std::construct_at(reinterpret_cast<Impl *>(storage_), std::move(replacement));
+  }
+  return *this;
+}
+
+Tensor &Tensor::operator=(Tensor &&other) noexcept {
+  if (this != &other) {
+    Impl replacement(std::move(other.impl()));
+    std::destroy_at(&impl());
+    std::construct_at(reinterpret_cast<Impl *>(storage_), std::move(replacement));
+  }
+  return *this;
+}
+
+Tensor::~Tensor() {
+  std::destroy_at(&impl());
+}
 
 Tensor TransformAccess::wrap(mx::array value) {
-  return Tensor(std::make_shared<const Tensor::Impl>(std::move(value)));
+  return Tensor(Tensor::Impl(std::move(value)));
 }
 
 const mx::array &TransformAccess::native(const Tensor &value) {
-  return value.value_->native;
+  return value.impl().native;
 }
 
 namespace {
@@ -61,11 +105,15 @@ Shape Tensor::shape() const {
 }
 
 std::int32_t Tensor::shape(std::size_t axis) const {
-  return shape().at(axis);
+  const auto &dimensions = native(*this).shape();
+  if (axis >= dimensions.size()) {
+    throw std::out_of_range("tensor axis outside shape");
+  }
+  return dimensions[axis];
 }
 
 std::size_t Tensor::ndim() const {
-  return shape().size();
+  return native(*this).ndim();
 }
 
 DType Tensor::dtype() const {

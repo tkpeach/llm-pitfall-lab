@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <stdexcept>
 #include <sys/resource.h>
 
@@ -120,7 +121,8 @@ static Json graph_construction(const lab::model::Qwen35 &model,
                                const std::vector<int> &tokens,
                                int chunk,
                                int repeats,
-                               int samples) {
+                               int samples,
+                               bool phase_timing) {
   const int count = static_cast<int>(tokens.size());
   const int width = chunk == 0 ? count : std::min(chunk, count);
   const int late_prefix = chunk == 0 ? 0 : (count / width - 1) * width;
@@ -156,9 +158,29 @@ static Json graph_construction(const lab::model::Qwen35 &model,
     const int reference = evaluate();
     Json batches = Json::array();
     for (int batch = 0; batch < samples; ++batch) {
+      PhaseTiming copy_timing, forward_timing, destroy_timing;
       const double cpu_start = process_cpu_seconds();
       const auto wall_start = Clock::now();
       for (int repeat = 0; repeat < repeats; ++repeat) {
+        if (phase_timing) {
+          std::optional<lab::model::Qwen35State> state;
+          std::optional<compute::Tensor> logits;
+          copy_timing.measure(true, [&] {
+            state.emplace(seed);
+          });
+          forward_timing.measure(true, [&] {
+            logits.emplace(model.forward(piece, *state));
+          });
+          if (state->offset != prefix + width) {
+            throw std::runtime_error("graph construction changed state progress");
+          }
+          // 与普通循环相同，先释放 logits，再释放状态；seed 继续持有已物化前缀。
+          destroy_timing.measure(true, [&] {
+            logits.reset();
+            state.reset();
+          });
+          continue;
+        }
         auto state = seed;
         auto logits = model.forward(piece, state);
         (void)logits;
@@ -168,7 +190,13 @@ static Json graph_construction(const lab::model::Qwen35 &model,
       }
       const double wall = seconds(wall_start);
       const double cpu = process_cpu_seconds() - cpu_start;
-      batches.push_back(Json{{"wall_seconds", wall}, {"process_cpu_seconds", cpu}});
+      Json measurement{{"wall_seconds", wall}, {"process_cpu_seconds", cpu}};
+      if (phase_timing) {
+        measurement["phases"] = Json{{"state_copy", copy_timing.json()},
+                                     {"forward", forward_timing.json()},
+                                     {"destroy", destroy_timing.json()}};
+      }
+      batches.push_back(measurement);
     }
     const int verified = evaluate();
     if (seed.offset != prefix || reference != verified) {
@@ -188,9 +216,9 @@ static Json graph_construction(const lab::model::Qwen35 &model,
 
 int main(int argc, char **argv) {
   try {
-    if (argc != 8 && argc != 9 && argc != 10) {
+    if (argc < 8 || argc > 11) {
       throw std::runtime_error("usage: benchmark ROOT ARTIFACT INPUT CHUNK STEPS WARMUPS SAMPLES "
-                               "[--timing-breakdown | --graph-repeats N]");
+                               "[--timing-breakdown | --graph-repeats N [--graph-phase-timing]]");
     }
     const bool timing_breakdown = argc == 9;
     if (timing_breakdown && std::string_view(argv[8]) != "--timing-breakdown") {
@@ -206,8 +234,10 @@ int main(int argc, char **argv) {
       return value;
     };
     const int graph_repeats =
-        argc == 10 && std::string_view(argv[8]) == "--graph-repeats" ? integer(argv[9]) : 0;
-    if (argc == 10 && (graph_repeats < 10 || graph_repeats > 200)) {
+        argc >= 10 && std::string_view(argv[8]) == "--graph-repeats" ? integer(argv[9]) : 0;
+    const bool graph_phase_timing = argc == 11;
+    if ((argc >= 10 && (graph_repeats < 10 || graph_repeats > 200)) ||
+        (graph_phase_timing && std::string_view(argv[10]) != "--graph-phase-timing")) {
       throw std::runtime_error("graph repetition bound or option invalid");
     }
     const int chunk = integer(argv[4]), steps = integer(argv[5]);
@@ -254,9 +284,10 @@ int main(int argc, char **argv) {
     for (int n = 0; n < samples; ++n) {
       measurements.push_back(request(model, tokens, chunk, steps, timing_breakdown));
     }
-    const auto graphs = graph_repeats > 0
-                            ? graph_construction(model, tokens, chunk, graph_repeats, samples)
-                            : Json::array();
+    const auto graphs =
+        graph_repeats > 0
+            ? graph_construction(model, tokens, chunk, graph_repeats, samples, graph_phase_timing)
+            : Json::array();
     struct rusage usage{};
     if (getrusage(RUSAGE_SELF, &usage) != 0) {
       throw std::runtime_error("cannot read process RSS");
@@ -270,6 +301,7 @@ int main(int argc, char **argv) {
                       {"warmups", warmups},
                       {"timing_breakdown_enabled", timing_breakdown},
                       {"graph_repeats", graph_repeats},
+                      {"graph_phase_timing_enabled", graph_phase_timing},
                       {"graph_construction", graphs},
                       {"load_seconds", load_seconds},
                       {"initialization_mlx_peak_bytes", initialization_peak},

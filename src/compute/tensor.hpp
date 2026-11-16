@@ -30,10 +30,10 @@ enum class DType {
 class Tensor {
 public:
   // 复制共享不可变计算图节点；替换某个句柄不改变其他别名。移动后的空句柄只能销毁或重新赋值。
-  Tensor(const Tensor &) noexcept = default;
-  Tensor(Tensor &&) noexcept = default;
-  Tensor &operator=(const Tensor &) noexcept = default;
-  Tensor &operator=(Tensor &&) noexcept = default;
+  Tensor(const Tensor &) noexcept;
+  Tensor(Tensor &&) noexcept;
+  Tensor &operator=(const Tensor &) noexcept;
+  Tensor &operator=(Tensor &&) noexcept;
   ~Tensor();
 
   Shape shape() const;
@@ -43,8 +43,12 @@ public:
 
 private:
   struct Impl;
-  explicit Tensor(std::shared_ptr<const Impl> value);
-  std::shared_ptr<const Impl> value_;
+  explicit Tensor(Impl &&value);
+  Impl &impl() noexcept;
+  const Impl &impl() const noexcept;
+  // 只预留原生句柄所需的空间，不暴露其类型；实现中静态核验大小、对齐及复制语义。
+  // 这里存放的是共享图节点的句柄，绝不内联张量数据或绕过原生引用计数。
+  alignas(void *) std::byte storage_[2 * sizeof(void *)];
 
   friend class TransformAccess;
 };
