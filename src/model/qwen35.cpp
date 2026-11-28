@@ -53,17 +53,25 @@ Qwen35State Qwen35::make_state() const {
 // 输入：隐状态 [..., K] 和投影层权重名；输出：量化线性变换 [..., N]。
 // 用途：注意力、线性注意力与 MLP 的投影。
 // 逻辑权重为 [N,K]，按 X·Wᵀ 计算；scale/bias 用于解码 4-bit group-64 权重。
-compute::Tensor Qwen35::linear(const compute::Tensor &x, const std::string &name) const {
+compute::Tensor Qwen35::linear(const compute::Tensor &x,
+                               const std::string &name,
+                               const Qwen35Adapter *adapter) const {
   // 输入最后一维有 K 个特征，权重矩阵 W 的形状是 [N,K]，输出最后一维有 N 个特征。
   // 计算关系为 Y = X · W^T。量化矩阵乘会使用打包权重及其 scale、bias；这里不先展开完整浮点权重。
   // true 表示按 W^T 参与乘法；当前制品使用 4-bit 权重，每 64 个输入特征一组。
-  return compute::quantized_matmul(x,
-                                   weights_.at(name + ".weight"),
-                                   weights_.at(name + ".scales"),
-                                   weights_.at(name + ".biases"),
-                                   true,
-                                   64,
-                                   4);
+  auto result = compute::quantized_matmul(x,
+                                          weights_.at(name + ".weight"),
+                                          weights_.at(name + ".scales"),
+                                          weights_.at(name + ".biases"),
+                                          true,
+                                          64,
+                                          4);
+  if (adapter && adapter->tensors.contains(name + ".lora_a")) {
+    const auto low_rank = compute::matmul(compute::matmul(x, adapter->tensors.at(name + ".lora_a")),
+                                          adapter->tensors.at(name + ".lora_b"));
+    result = result + compute::cast(compute::scalar_f32(adapter->scale) * low_rank, x.dtype());
+  }
+  return result;
 }
 
 compute::Tensor Qwen35::norm(const compute::Tensor &x, const std::string &name) const {
@@ -72,8 +80,11 @@ compute::Tensor Qwen35::norm(const compute::Tensor &x, const std::string &name) 
 
 // 输入：形状 [1,T,hidden] 的隐状态、层号、绝对 token offset 和可变 KV 状态。
 // 输出：形状 [1,T,hidden] 的全注意力投影结果；同时将当前 K/V 追加到缓存。
-compute::Tensor
-Qwen35::attention(const compute::Tensor &x, int i, int offset, AttentionState &state) const {
+compute::Tensor Qwen35::attention(const compute::Tensor &x,
+                                  int i,
+                                  int offset,
+                                  AttentionState &state,
+                                  const Qwen35Adapter *adapter) const {
   const auto &c = config_;
   const auto p = layer_name(i) + "self_attn.";
   const int n = x.shape(1);
@@ -109,13 +120,17 @@ Qwen35::attention(const compute::Tensor &x, int i, int offset, AttentionState &s
   out = compute::reshape(compute::transpose(out, {0, 2, 1, 3}), {1, n, c.heads * c.head_dim});
   // 注意力输出乘以 sigmoid(g)，再经输出投影回到模型 hidden 维度。
   return linear(out * compute::sigmoid(compute::reshape(qg[1], {1, n, c.heads * c.head_dim})),
-                p + "o_proj");
+                p + "o_proj",
+                adapter);
 }
 
 // 输入：形状 [1,T,hidden] 的隐状态、层号、可变卷积/GDN 状态和可选观察器。
 // 输出：形状 [1,T,hidden] 的线性注意力投影结果；状态推进到当前块末尾，观察器可接收命名中间张量。
-compute::Tensor
-Qwen35::delta(const compute::Tensor &x, int i, DeltaState &state, const Observer &observer) const {
+compute::Tensor Qwen35::delta(const compute::Tensor &x,
+                              int i,
+                              DeltaState &state,
+                              const Observer &observer,
+                              const Qwen35Adapter *adapter) const {
   const auto &c = config_;
   const auto p = layer_name(i) + "linear_attn.";
   // kd 是 Q（也等于 K）的宽度，vd 是 V 的宽度；QKV 合并后的总宽度为 2*kd + vd。
@@ -180,11 +195,9 @@ Qwen35::delta(const compute::Tensor &x, int i, DeltaState &state, const Observer
   auto normalized = norm(updated.output, p + "norm");
   trace("normalized", normalized);
   // 门控支路 z 与归一化后的 GDN 输出逐元素相乘，保留原 dtype 后进入输出投影。
-  auto gated = compute::cast(compute::cast(normalized, compute::DType::float32) *
-                                 compute::silu(compute::cast(z, compute::DType::float32)),
-                             x.dtype());
+  auto gated = compute::precise_swiglu(z, normalized);
   trace("gated", gated);
-  auto output = linear(compute::reshape(gated, {1, n, vd}), p + "out_proj");
+  auto output = linear(compute::reshape(gated, {1, n, vd}), p + "out_proj", adapter);
   trace("out", output);
   return output;
 }
@@ -198,7 +211,8 @@ compute::Tensor Qwen35::forward(const std::vector<int> &tokens,
 compute::Tensor Qwen35::forward_impl(const std::vector<int> &tokens,
                                      Qwen35State &state,
                                      const Observer &observer,
-                                     const ResidualPatch *patch) const {
+                                     const ResidualPatch *patch,
+                                     const Qwen35Adapter *adapter) const {
   const auto &c = config_;
   require(!tokens.empty() && tokens.size() <= static_cast<std::size_t>(c.max_positions),
           "invalid token count");
@@ -230,9 +244,10 @@ compute::Tensor Qwen35::forward_impl(const std::vector<int> &tokens,
       observer(trace_prefix + "inputnorm", input);
     }
     // 固定模型按周期交错线性注意力与全注意力；每层分支与其缓存类型一一对应。
-    auto mixed = (i + 1) % c.attention_interval == 0
-                     ? attention(input, i, state.offset, std::get<AttentionState>(state.layers[i]))
-                     : delta(input, i, std::get<DeltaState>(state.layers[i]), observer);
+    auto mixed =
+        (i + 1) % c.attention_interval == 0
+            ? attention(input, i, state.offset, std::get<AttentionState>(state.layers[i]), adapter)
+            : delta(input, i, std::get<DeltaState>(state.layers[i]), observer, adapter);
     x = x + mixed;
     auto h = norm(x, p + "post_attention_layernorm");
     // 第二个子层是 SwiGLU 前馈网络：门控/上投影两路先组合，再由下投影回隐维并残差相加。

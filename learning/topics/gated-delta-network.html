@@ -234,11 +234,9 @@ auto updated = compute::gated_delta(q, k, v, decay, beta, state.recurrent);
 state.recurrent = updated.recurrent_state;
 auto z = compute::reshape(linear(x, p + "in_proj_z"), {1, n, c.value_heads, c.value_dim});
 auto normalized = norm(updated.output, p + "norm");
-auto gated = compute::cast(compute::cast(normalized, compute::DType::float32) *
-                               compute::silu(compute::cast(z, compute::DType::float32)),
-                           x.dtype());
-auto output = linear(compute::reshape(gated, {1, n, vd}), p + "out_proj");</code></pre>
-<p>在 <code>gated_delta</code> 的 BF16 kernel 中，参数名对应为 <code>g=decay</code>、<code>beta=beta</code>（C++ 包装层的后者别名为 <code>b</code>）；逐行递推局部变量名是 <code>local_state</code>、<code>kv_mem</code>、<code>delta</code>、<code>out</code>。固定几何为 Hk=16、Hv=32、Dk=Dv=128、cd=2×Hk×Dk+Hv×Dv=8192。源码：<a href="../../src/model/qwen35.cpp">Qwen35::delta</a>、<a href="../../src/compute/mlx/tensor.cpp">compute_decay</a>、<a href="../../src/compute/mlx/gated_delta.cpp">gated_delta BF16 kernel</a>。</p>
+auto gated = compute::precise_swiglu(z, normalized);
+auto output = linear(compute::reshape(gated, {1, n, vd}), p + "out_proj", adapter);</code></pre>
+<p><code>precise_swiglu</code> 将 z 与 normalized 升为 FP32，在同一编译边界内计算 SiLU(z) × normalized，再回转 z 的 BF16 dtype；adapter 为空时输出投影沿用原基座，非空时加入低秩分支。在 <code>gated_delta</code> 的 BF16 kernel 中，参数名对应为 <code>g=decay</code>、<code>beta=beta</code>（C++ 包装层的后者别名为 <code>b</code>）；逐行递推局部变量名是 <code>local_state</code>、<code>kv_mem</code>、<code>delta</code>、<code>out</code>。固定几何为 Hk=16、Hv=32、Dk=Dv=128、cd=2×Hk×Dk+Hv×Dv=8192。源码：<a href="../../src/model/qwen35.cpp">Qwen35::delta</a>、<a href="../../src/compute/mlx/tensor.cpp">compute_decay</a>、<a href="../../src/compute/mlx/gated_delta.cpp">gated_delta BF16 kernel</a>。</p>
 </details>
 <h3 id="equations">5.3 每个 token 的五步计算</h3>
 <pre><code>① 衰减旧记忆：local_state ← decay_t × local_state       [Dv,Dk]
@@ -280,7 +278,7 @@ auto output = linear(compute::reshape(gated, {1, n, vd}), p + "out_proj");</code
 
 <h2 id="kernel">7. C++ 包装与 Metal kernel 的逐步映射</h2>
 <h3 id="wrapper">7.1 路径选择与输入契约</h3>
-<p><a href="../../src/compute/mlx/gated_delta.cpp">源码第 12～30 行</a> 先按 q dtype 分流：float32 直接使用原生 <code>mx::fast::gated_delta_update</code>；BF16 进入本文的混合精度路径；其他类型拒绝。BF16 路径要求默认设备为 GPU，再检查 rank、形状与 dtype。要求 B/T/Hk/Hv/Dk/Dv 为正，Dk 为 32 的倍数，Hv 为 Hk 的倍数，v/g/β 的 batch 和 token/head 轴与输入相符。未提供 state 则生成 float32 零状态，传入状态必须匹配 [B,Hv,Dv,Dk]。</p>
+<p><a href="../../src/compute/mlx/gated_delta.cpp">源码的 gated_delta 入口</a> 先按 q dtype 分流：float32 直接使用原生 <code>mx::fast::gated_delta_update</code>；BF16 进入本文的混合精度路径；其他类型拒绝。BF16 路径要求默认设备为 GPU，再检查 rank、形状与 dtype。要求 B/T/Hk/Hv/Dk/Dv 为正，Dk 为 32 的倍数，Hv 为 Hk 的倍数，v/g/β 的 batch 和 token/head 轴与输入相符。未提供 state 则生成 float32 零状态，传入状态必须匹配 [B,Hv,Dv,Dk]。</p>
 <p><code>mx::fast::metal_kernel</code> 接收 kernel 名、输入/输出名称与 MSL 源码字符串，构造可调用操作；<code>static const auto operation</code> 避免每次重新创建该包装对象，但不同模板几何的编译和缓存由 MLX 管理，不能据此声称程序只编译一次。当前 SDK 的创建接口默认要求行连续输入，允许源码按扁平下标定位；非连续切片的布局准备由接口负责。</p>
 <h3 id="indexing">7.2 线程坐标与指针</h3>
 <pre><code>n = grid.z 的当前位置
@@ -292,18 +290,18 @@ dv_idx = grid.y 的当前位置
 n_per_t = Dk / 32
 </code></pre>
 <p>n 把 batch 和 value head 展平；dv_idx 决定状态矩阵的行；dk_idx 决定行内由当前线程负责的片段。第 i 个局部元素的列号为 <code>j=n_per_t*dk_idx+i</code>。固定 Dk=128 时，线程 0 处理列 0～3，线程 1 处理 4～7，依次到线程 31 处理 124～127。</p>
-<p>第 38～45 行将 q_/k_ 定位到当前 batch 的 hk_idx、v_/y 定位到 hv_idx，初始 token 均为本块第一个位置；状态行起点为 <code>(n*Dv+dv_idx)*Dk</code>。每个 SIMD 组合作处理一个状态行，相关输入只读，输出各自写入独立位置。</p>
+<p>指针初始化将 q_/k_ 定位到当前 batch 的 hk_idx、v_/y 定位到 hv_idx，初始 token 均为本块第一个位置；状态行起点为 <code>(n*Dv+dv_idx)*Dk</code>。每个 SIMD 组合作处理一个状态行，相关输入只读，输出各自写入独立位置。</p>
 <h3 id="kernel-steps">7.3 从局部状态加载到最终写回</h3>
-<table><thead><tr><th>源码行</th><th>关键操作</th><th>计算意义</th></tr></thead><tbody>
-<tr><td>33～45</td><td>计算 batch/head/行/列分工并偏移指针</td><td>找到本协作组负责的状态行和输入向量</td></tr>
-<tr><td>46～49</td><td>将 Dk/32 个元素装入 float local_state</td><td>读取 S_in 的一部分，跨 token 循环保留于线程局部存储；不能未经编译观察断言必定全部驻留寄存器</td></tr>
-<tr><td>50～52</td><td>定位 g/β；for(t=0;t&lt;T;t++)</td><td>开始按 token 顺序推进同一行状态</td></tr>
-<tr><td>53～59</td><td>local_state *= g；累加 local_state*k；simd_sum</td><td>① 衰减；② 各线程算部分点积，再归约成当前行的 m_t</td></tr>
-<tr><td>60</td><td>delta=(v−kv_mem)*beta</td><td>③ 当前行的修正量 δ_{t,d}</td></tr>
-<tr><td>61～67</td><td>local_state += k*delta；累加 local_state*q；simd_sum</td><td>④ 更新该行；⑤ 从更新后的该行读取 y_{t,d}</td></tr>
-<tr><td>68</td><td>SIMD 组第 0 个线程将 out 转成 InT 写入 y</td><td>只写一次当前输出分量；InT 在此是 BF16</td></tr>
-<tr><td>69～74</td><td>q/k += Hk*Dk；v/y += Hv*Dv；g/β += Hv</td><td>按各张量 token 轴跨度移到下一 token；局部状态不重置</td></tr>
-<tr><td>76～78</td><td>将 local_state 写入 state_out</td><td>所有 T 步结束后保存最终状态，StT 为 float32</td></tr>
+<table><thead><tr><th>源码阶段</th><th>关键操作</th><th>计算意义</th></tr></thead><tbody>
+<tr><td>坐标与指针</td><td>计算 batch/head/行/列分工并偏移指针</td><td>找到本协作组负责的状态行和输入向量</td></tr>
+<tr><td>初态加载</td><td>将 Dk/32 个元素装入 float local_state</td><td>读取 S_in 的一部分，跨 token 循环保留于线程局部存储；不能未经编译观察断言必定全部驻留寄存器</td></tr>
+<tr><td>循环入口</td><td>定位 g/β；for(t=0;t&lt;T;t++)</td><td>开始按 token 顺序推进同一行状态</td></tr>
+<tr><td>衰减与 key 读取</td><td>local_state *= g；累加 local_state*k；simd_sum</td><td>① 衰减；② 各线程算部分点积，再归约成当前行的 m_t</td></tr>
+<tr><td>残差修正</td><td>delta=(v−kv_mem)*beta</td><td>③ 当前行的修正量 δ_{t,d}</td></tr>
+<tr><td>写入与 query 读取</td><td>local_state += k*delta；累加 local_state*q；simd_sum</td><td>④ 更新该行；⑤ 从更新后的该行读取 y_{t,d}</td></tr>
+<tr><td>输出写回</td><td>SIMD 组第 0 个线程将 out 转成 InT 写入 y</td><td>只写一次当前输出分量；InT 在此是 BF16</td></tr>
+<tr><td>指针前移</td><td>q/k += Hk*Dk；v/y += Hv*Dv；g/β += Hv</td><td>按各张量 token 轴跨度移到下一 token；局部状态不重置</td></tr>
+<tr><td>末状态写回</td><td>将 local_state 写入 state_out</td><td>所有 T 步结束后保存最终状态，StT 为 float32</td></tr>
 </tbody></table>
 <p><code>simd_sum</code> 合并 32 个线程的部分和：第一处用于 key 点积，第二处用于 query 点积。不同状态行无需互相归约；每行可以独自推进到下一 token，不需要每个 token 后对整个状态矩阵做全局屏障。</p>
 <h3 id="launch">7.4 操作调用与输出</h3>
@@ -661,7 +659,7 @@ threadgroup：{32,4,1}
 <p>这张表说明概念关系，不承载某个产品当前是否采用某架构的结论；产品和模型发布状态会变化，应以对应厂商或论文资料单独核对。</p>
 <h3 id="implementation-boundaries">10.2 数值、来源与实现边界</h3>
 <p>这份 BF16 kernel 的 q/k/v/β 和输出为 BF16，g 与递推状态为 float32，局部状态和点积累加变量使用 float。输入已经具有 BF16 表示误差，输出又会转为 BF16；float32 累加不表示整个计算无误差。接近 1 的 g 及多步状态累积对精度敏感，改变 dtype、运算次序或归约方式需单独对照。</p>
-<p>float32 输入保留原生 SDK 路径；当前混合精度 Metal 路径仅定义前向，没有据此建立 BF16 递推反向。它来自固定 MLX-LM 0.32.2 内核的改编，许可与来源见 <a href="../../third_party/mlx-lm-gdn/README.md">第三方说明</a>。适配背景、失败尝试和真实模型比较统一保留在 <a href="fixed-model-numerical-validation.html">数值对照笔记</a>；本页不把历史测量重标为新验收。</p>
+<p>float32 输入保留原生 SDK 路径；混合精度路径保留 Metal 前向，通过原生运算递推重放定义一阶 VJP；前向与反向独立实现和验证，不据此声称支持高阶导数。反向的精度与编译边界问题见 <a href="fixed-model-numerical-validation.html#autodiff-primal-and-boundaries">自动微分对照</a>。它来自固定 MLX-LM 0.32.2 内核的改编，许可与来源见 <a href="../../third_party/mlx-lm-gdn/README.md">第三方说明</a>。适配背景、失败尝试和真实模型比较统一保留在 <a href="fixed-model-numerical-validation.html">数值对照笔记</a>；本页不把历史测量重标为新验收。</p>
 <p>kernel 不接收 padding mask，本模型当前短验收也不覆盖带 padding 批量、长上下文或目标训练。公式支持某种几何、包装器接受参数、短测试通过是不同层面的事实。更长时间影响、更多 value head 或更大 token 块的效果与速度，都应在指定模型、硬件和负载下观察。</p>
 <p>继续阅读：<a href="qwen35-components-and-weight-conversion.html">模型组件与制品</a>、<a href="fixed-model-numerical-validation.html">数值诊断与证据</a>、<a href="mlx-and-model-execution.html">MLX/Metal 执行分工</a>；工程当前状态见 <a href="../../docs/status.md">仓库现状</a>。</p>
 </main>

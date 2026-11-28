@@ -322,6 +322,18 @@ Tensor swiglu(const Tensor &gate, const Tensor &value) {
   return TransformAccess::wrap(operation({native(gate), native(value)})[0]);
 }
 
+Tensor precise_swiglu(const Tensor &gate, const Tensor &value) {
+  static auto operation = mx::compile(
+      [](const std::vector<mx::array> &inputs) {
+        auto gate = mx::astype(inputs[0], mx::float32);
+        auto value = mx::astype(inputs[1], mx::float32);
+        return std::vector<mx::array>{
+            mx::astype((gate * mx::sigmoid(gate)) * value, inputs[0].dtype())};
+      },
+      true);
+  return TransformAccess::wrap(operation({native(gate), native(value)})[0]);
+}
+
 Tensor compute_decay(const Tensor &input, const Tensor &bias, const Tensor &log_rate) {
   static auto operation = mx::compile(
       [](const std::vector<mx::array> &inputs) {
@@ -409,6 +421,38 @@ Tensor scaled_dot_product_attention(const Tensor &query,
 
 Tensor argmax(const Tensor &value, std::int32_t axis) {
   return TransformAccess::wrap(mx::argmax(native(value), axis));
+}
+
+Tensor masked_cross_entropy(const Tensor &logits,
+                            std::span<const std::int32_t> labels,
+                            std::span<const float> mask) {
+  if (logits.ndim() != 3 || logits.shape(0) != 1 ||
+      labels.size() != static_cast<std::size_t>(logits.shape(1)) || labels.size() != mask.size()) {
+    throw std::invalid_argument("loss token/label/mask shape mismatch");
+  }
+  float count = 0;
+  for (std::size_t i = 0; i < labels.size(); ++i) {
+    if (labels[i] < 0 || labels[i] >= logits.shape(2) || (mask[i] != 0.f && mask[i] != 1.f)) {
+      throw std::invalid_argument("loss invalid label or mask");
+    }
+    count += mask[i];
+  }
+  if (count == 0) {
+    throw std::invalid_argument("loss has no supervised token");
+  }
+  auto scores = mx::astype(native(logits), mx::float32);
+  auto targets = mx::array(labels.data(), {1, static_cast<int>(labels.size())}, mx::int32);
+  auto weights = mx::array(mask.data(), {1, static_cast<int>(mask.size())}, mx::float32);
+  return TransformAccess::wrap(mx::sum(mx::fast::cross_entropy(scores, targets) * weights) /
+                               mx::array(count));
+}
+
+bool all_finite(std::span<const Tensor> values) {
+  auto finite = mx::array(true);
+  for (const auto &value : values) {
+    finite = mx::logical_and(finite, mx::all(mx::isfinite(native(value))));
+  }
+  return finite.item<bool>();
 }
 
 Tensor random_key(std::uint64_t seed) {

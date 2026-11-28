@@ -49,6 +49,13 @@ using TensorMap = compute::TensorMap;
 // 观察器收到中间张量的稳定名称和只读引用；为空时前向不报告中间值。
 using Observer = std::function<void(std::string_view, const compute::Tensor &)>;
 
+// 低秩参数只包含指定投影的 A/B；基础量化权重始终由模型只读持有。
+struct Qwen35Adapter {
+  int rank;
+  float scale;
+  TensorMap tensors;
+};
+
 struct ResidualPatch;
 class Qwen35Diagnostics;
 
@@ -70,6 +77,17 @@ public:
   compute::Tensor
   forward(const std::vector<int> &tokens, Qwen35State &state, const Observer &observer = {}) const;
 
+  // 创建/校验覆盖全部混合层输出投影的 FP32 adapter；不更改模型基础参数。
+  Qwen35Adapter make_adapter(int rank, float scale, const compute::Tensor &key) const;
+  void validate_adapter(const Qwen35Adapter &adapter) const;
+  compute::Tensor forward_with_adapter(const std::vector<int> &tokens,
+                                       Qwen35State &state,
+                                       const Qwen35Adapter &adapter) const;
+
+  const TensorMap &base_parameters() const noexcept {
+    return weights_;
+  }
+
   // 将已校验的请求缓存导出为稳定名称到 Tensor 的映射；不包含模型权重或请求 offset。
   TensorMap state_tensors(const Qwen35State &state) const;
 
@@ -78,16 +96,25 @@ private:
   compute::Tensor forward_impl(const std::vector<int> &tokens,
                                Qwen35State &state,
                                const Observer &observer,
-                               const ResidualPatch *patch) const;
+                               const ResidualPatch *patch,
+                               const Qwen35Adapter *adapter = nullptr) const;
   Qwen35Config config_;
   TensorMap weights_;
 
-  compute::Tensor linear(const compute::Tensor &input, const std::string &name) const;
+  compute::Tensor linear(const compute::Tensor &input,
+                         const std::string &name,
+                         const Qwen35Adapter *adapter = nullptr) const;
   compute::Tensor norm(const compute::Tensor &input, const std::string &name) const;
-  compute::Tensor
-  attention(const compute::Tensor &input, int layer, int offset, AttentionState &state) const;
-  compute::Tensor
-  delta(const compute::Tensor &input, int layer, DeltaState &state, const Observer &observer) const;
+  compute::Tensor attention(const compute::Tensor &input,
+                            int layer,
+                            int offset,
+                            AttentionState &state,
+                            const Qwen35Adapter *adapter = nullptr) const;
+  compute::Tensor delta(const compute::Tensor &input,
+                        int layer,
+                        DeltaState &state,
+                        const Observer &observer,
+                        const Qwen35Adapter *adapter = nullptr) const;
 };
 
 } // namespace lab::model

@@ -37,6 +37,7 @@ CMake 配置会在仓库根目录建立 `compile_commands.json` 符号链接，�
 | 根 `CMakeLists.txt` | 项目、平台、C++ 标准、SDK、构建信息生成及源码/测试入口 |
 | `cmake/mlx/MLXSDK.cmake`、`cmake/mlx/locate_sdk.py` | MLX 构建集成及固定工具环境的 SDK 定位、校验 |
 | `src/CMakeLists.txt` | 正式模块入口和 CLI 目标 |
+| `src/training/CMakeLists.txt` | 固定目标 LoRA/Adam 更新、语义状态及恢复；复用模型、计算与检查点 |
 | `src/compute/CMakeLists.txt` | 计算模块目标、头文件路径及 MLX 链接依赖 |
 | `src/task/CMakeLists.txt` | 严格任务评估模块与私有 JSON 依赖 |
 | `src/resources/CMakeLists.txt` | 磁盘策略与轻量卷空间预检，私有使用 TOML/JSON 依赖 |
@@ -120,6 +121,10 @@ ctest --test-dir runs/build --output-on-failure --no-tests=error
 | `dependencies.lock` | `uv lock --offline --check`，锁文件过期或离线所需元数据缺失时报错；不自动更新或下载 |
 | `checks.failure_cases` | 用受控错误验证导航、编译标准、SDK、依赖边界及证据清单/哈希检查能拒绝问题 |
 | `cli.contract` | 从无关工作目录验证原生帮助、版本及错误用法 |
+| `training.contracts`、`training.loss` | 样本/优化器拒绝行为、解析 masked loss 与梯度 |
+| `compute.gated_delta_reference` | 独立上游递推参考与六类 GDN 梯度 |
+| `training.worker_lease` | GPU 初始化前拒绝同运行目录并发 worker |
+| `training.target` | 显式固定制品存在时，目标梯度/Adam、adapter 重载、真实暂停、新进程续接及语义拒绝 |
 | `gpu.smoke` | CTest 直接从独立工作目录运行 C++ 集成测试，调用正式初始化后验证 GPU 前向/反向 |
 | `compute.gated_delta` | BF16 混合精度及原生 float32 路径的解析递推和分块状态对照 |
 | `compute.tensor` | 不透明项目 Tensor 的基本运算、形状/dtype、不同输入的 compile 回调、项目类型自动微分、单步参数更新与 tensor 文件往返 |
@@ -160,4 +165,4 @@ ctest --test-dir runs/build -L host --output-on-failure --no-tests=error
 
 构建文件、编译数据库和 CTest 日志存于 `runs/`，不提交 Git。静态边界检查只能发现显式依赖，不能证明任意动态构造的路径都安全；任务契约、资源保护和恢复行为的检查在对应模块建立后接入。
 
-目标模型制品准备与独立数值对照命令见 [固定目标模型短验证](model-validation.md)；小型计算或配置测试通过不能代替 D4 全部验收。
+目标模型制品准备与独立数值对照命令见 [固定目标模型短验证](model-validation.md)；小型计算或配置测试通过不能代替 D4 全部验收。目标训练与恢复的显式准备及运行命令见 [D5 短验证](training-validation.md)。`LAB_QWEN35_ARTIFACT` 同时启用 `training.target`；未配置制品时不注册目标模型用例，不将普通 CTest 通过当作 D4/D5 验收。

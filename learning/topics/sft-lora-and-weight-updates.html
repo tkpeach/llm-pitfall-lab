@@ -53,11 +53,11 @@ B:  [d_out, r]
 <p>adapter 依赖正确的基础模型、权重版本、模块映射、rank 与缩放约定，不能因为 shape 可连接就随意跨模型使用。只加载基础模型不加载 adapter，LoRA 的增量就不会参与。</p>
 <h2 id="4-量化基础模型与-lora">4. 量化基础模型与 LoRA</h2>
 <p>量化 LoRA 的思路是冻结量化基础权重，同时训练浮点 adapter。基础矩阵通过其量化表示参与计算，学习到的主要增量保存在 adapter。QLoRA 展示了这种思路，并包含 NF4、双重量化、分页优化器等具体设计。<a href="https://arxiv.org/abs/2305.14314">QLoRA 原论文</a></p>
-<p>本项目当前基础产物使用 MLX affine 4-bit/group-64，不能仅因为也使用“4-bit + LoRA”就认定完全复现了 QLoRA 的全部算法。当前产物只是经过筛选与量化的推理基座，还没有目标模型 LoRA/SFT 学习增量。</p>
+<p>本项目当前基础产物使用 MLX affine 4-bit/group-64，不能仅因为也使用“4-bit + LoRA”就认定完全复现了 QLoRA 的全部算法。量化基座与训练增量仍是独立材料；短数值实验产生的 adapter 不代表有任务收益的 SFT 成果。</p>
 <p>融合时，通常需要把量化基础值解释为可计算数值，再加上低秩增量；若再量化，会引入新的近似，需要重新核对效果与资源。不能把增量矩阵直接加到 packed uint32 比特模式上，也不能把融合视为默认无损。</p>
 <h2 id="5-adapter-与完整恢复状态也不同">5. adapter 与完整恢复状态也不同</h2>
 <p>adapter 主要描述训练得到的参数增量。要继续同一训练，还需要优化器动量、全局步数、随机状态、数据位置/顺序及配置身份等；只保存 adapter 不构成完整训练恢复。相关机制见 <a href="../../docs/checkpoints.md">检查点约定</a>。</p>
-<p>本项目 D3 的合成 LoRA/Adam 恢复已验证，但它不代表 Qwen3.5 目标训练通过。目标混合精度递推反向、loss/梯度、一次更新与完整恢复仍需 D5 分别验收。</p>
+<p>合成 LoRA/Adam 的恢复不能代替目标模型验证。真实模型还应分别核对混合精度递推反向、loss/梯度、一次更新、冻结基座与 adapter 重载，再以独立进程比较完整恢复。当前有限实现及其验收边界见 <a href="../../docs/training-validation.md">目标训练短验证</a>；前向相同但梯度不同的诊断机制见 <a href="fixed-model-numerical-validation.html#autodiff-primal-and-boundaries">自动微分与编译边界</a>。</p>
 <h2 id="复习问题">复习问题</h2>
 <ul>
 <li>SFT 与 LoRA 分别回答什么问题，为什么可以组合？</li>

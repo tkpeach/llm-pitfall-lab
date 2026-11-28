@@ -370,6 +370,20 @@ s_new   = s_decay + delta</code></pre>
 <p>交替顺序后还应分层看 AB 与 BA。若两个方向的比值相反或差距很大，总体中位数可能隐藏顺序相关变化；这说明需要控制实验或更细的观测，不直接证明温度、后台负载或某个实现是根因。同版本对照有波动，也不排除真实实现回归与波动同时存在。小样本的分层结果用于提出下一项可检验假设，不能当作因果结论。</p>
 <p>MLX 分配峰值和 RSS 也需要说明时间范围。预热后重置 MLX 峰值，可以观察稳态，但会丢失启动阶段的峰值；应另保留启动/预热阶段及总体最大值。进程 RSS 高水位覆盖整个生命周期，不能把它误称为某次请求的新增内存。数值一致、速度、资源和任务效果分别判断，避免以其中一项替代其他项。</p>
 <p>如果版本比较和同版本控制分在不同时间段，可把它们放入相邻的四进程块：ABBA，然后换成 BAAB。每版在同一块各有两个独立进程，先汇总进程内请求，再按块比较两个版本；同版的两次运行也提供局部波动线索。两版占据的执行位置平均相同，在间隔近似一致、系统状态近似线性漂移时，可减轻时间顺序的偏差；交替内外位置则避免总让同一版本占块的中间。它仍不能消除突发负载、非线性变化或进程间差异，也不能把“未检出差异”当成“已经证明等价”。报告应保留全部块、顺序和不确定性，不从同版本噪声临时制定通过容差。</p>
+<h2 id="autodiff-primal-and-boundaries">自动微分对照：先核对前向，再核对导数</h2>
+<p>把同一段模型放进 <code>value_and_grad</code>，不能仅凭代数公式相同就假定它在相同数值点求导。框架可能在追踪微分时选择另一条算子路径，低精度中的融合、类型提升和回转位置也会改变舍入。可靠顺序是：固定参数与输入，分别保存普通前向和微分返回的前向值；先比较 logits 和 loss，再比较梯度。否则最终梯度差可能混入前向差，追查导数公式会走错方向。</p>
+<p>本机固定 MLX 0.32.4 / MLX-LM 0.32.2 的短输入提供了一个实际例子：普通前向的 C++ 与 Python logits 逐项一致；参考使用字符串 <code>"causal"</code> 掩码进入自动微分后，logits 最大差变为 <code>0.75</code>，loss 从 <code>0.00941248</code> 变为 <code>0.00926738</code>，早层 LoRA 梯度相对误差约 6%。逐层观察发现前三层仍相同，第一处差异出现在全注意力层。调用上游掩码接口的 <code>return_array=True</code>，与正式路径同为布尔因果矩阵后，微分前后的 logits 再次严格相同。这说明此环境中两种掩码表示在微分下的实际数值链路不同；没有指令级证据时，不进一步断言具体 Metal 指令是根因，也不推广为所有版本都如此。</p>
+<p>前向一致后还剩约 2.95% 的早层梯度误差。混合门控在数学上写成 <code>SiLU(z.float32) * normalized.float32</code> 后回转 BF16，但“先单独编译 SiLU，再在外部乘与 cast”与“将三者放在一个编译边界内”不保证相同反向舍入。保持上游的整体编译边界后，该固定例的 64 项梯度与一次 Adam 参数/moment 对照误差都为 0。前向 BF16 输出相同，并不证明内部 FP32 中间值或梯度也相同；一次精确匹配同样不构成任意形状与环境的承诺。</p>
+<h3 id="custom-vjp-replay">保留自定义前向，为反向定义重放</h3>
+<p><strong>VJP（vector–Jacobian product，向量–雅可比矩阵乘积）</strong>是反向传播的一步。设输入向量 <code>x</code> 经函数得到输出 <code>y = f(x)</code>，雅可比矩阵 <code>J[i,j] = ∂y[i]/∂x[j]</code>；给定上游梯度 <code>v = ∂L/∂y</code>，VJP 按列向量约定计算 <code>Jᵀv = ∂L/∂x</code>。它通常直接沿计算图传播，无须显式构造完整的 J。输出梯度也称 cotangent；多个输出时，各输出对应的贡献相加。</p>
+<p>例如 <code>f(x₁,x₂) = (x₁x₂, x₁+x₂)</code>，在 <code>(2,3)</code> 处，若上游梯度为 <code>(4,5)</code>，则 <code>J = [[3,2],[1,1]]</code>，VJP 为 <code>Jᵀ(4,5) = (17,13)</code>。训练标量 loss 时，反向传播从 loss 的上游梯度 1 开始，逐层组合 VJP；VJP 本身并不要求输出是标量。</p>
+<p>自定义 Metal 内核通常不能由框架直接推导反向。自定义 VJP 可以保留原来的前向，另外接收各输出的 cotangent，返回各输入的梯度：若内核返回序列输出 <code>y</code> 与末状态 <code>state</code>，反向必须同时考虑 <code>dL/dy</code> 与 <code>dL/dstate</code>。递推重放用可微原生运算重新表达更新，再让框架计算 VJP；它不是用另一条实现替换主前向。</p>
+<p><strong>重放的公式与代码对应。</strong>以单个 batch、value head 和时间步为例，状态 <code>S</code> 的形状是 <code>[value_dim, key_dim]</code>，<code>q/k</code> 是 key 维向量，<code>v/delta/y</code> 是 value 维向量，<code>g</code> 对应该步的 decay。忽略浮点舍入时，<a href="../../src/compute/mlx/gated_delta.cpp">mixed_replay</a> 的单步依次计算 <code>S⁻ = g × S</code>、<code>delta = (v − S⁻ k) × beta</code>、<code>S′ = S⁻ + delta kᵀ</code>、<code>y = S′ q</code>，然后将 y 转回 q 的 dtype。代码分别对应 state 衰减、沿 key 维 sum 的残差、广播外积更新和沿 key 维 sum 的读出；外积的分量为 <code>delta[i] × k[j]</code>，因此形状与 S 相同。</p>
+<p>当 value head 多于 key head，重放沿 head 维重复 q/k，使每组 value head 共享一个 q/k；自动微分会将这些重复分支对原始 q/k 的梯度累加。循环逐步切片，携带更新后的 state，并将各步 y 沿时间维 stack；最终输出是整个 y 序列和末状态。自定义 VJP 将两路输出的 cotangent 传给 <code>mx::vjp(mixed_replay, inputs, cotangents)</code>，框架再沿重放图和时间方向反传，返回 q、k、v、g、beta、初始状态的梯度。重放提供的是约定的一阶反向规则，不意味着 Metal 内核与重放每个浮点中间值逐位相同。</p>
+<p><strong>双输出的梯度如何汇入状态。</strong>以下是忽略浮点舍入的单步推导。设 <code>A = S⁻</code>，<code>r = v − Ak</code>，横杠表示损失梯度。<code>ȳ</code> 来自当前读出，<code>G</code> 是从后续时间步传回 <code>S′</code> 的梯度，末步的 <code>G</code> 由末状态的 cotangent 提供。由 <code>y = S′q</code> 得到合流后的状态梯度 <code>C = G + ȳqᵀ</code>，同时 <code>q̄ = S′ᵀȳ</code>。</p>
+<p>由外积更新得到 <code>δ̄ = Ck</code>，再由 <code>δ = beta · r</code> 得到 <code>u = r̄ = beta · δ̄</code>、<code>betā = rᵀδ̄</code>。因此 <code>v̄ = u</code>、<code>k̄ = Cᵀδ − Aᵀu</code>、<code>Ā = C − ukᵀ</code>。key 的两项分别来自状态写入和残差预测。最后由 <code>A = gS</code> 得到 <code>ḡ = Σᵢⱼ ĀᵢⱼSᵢⱼ</code> 与 <code>S̄ = gĀ</code>，后者成为前一时间步的 <code>G</code>。这也解释了分块接口为何要把末状态作为可微输出：下一块对其初始状态的梯度会传回上一块。</p>
+<p>混合精度重放需要定义操作语义，而不只是实数公式：状态与 decay 保留 FP32，Q/K/V/beta 保留原 BF16 操数并按约定返回输入 dtype 的梯度；单步编译、重复 head、分支累加及乘法顺序均应与参考核对。把全部输入预先升为 FP32，可能改善某种理想精度，却会改变既定混合精度梯度，不能默认为更正确。该一阶梯度遵循框架的浮点训练约定，并不声称对 BF16 离散舍入映射求得经典精确导数。</p>
+<p>验证分三层：解析小算例检查可手算的读出；随机的分组 head、非零初态与两路 cotangent 检查六类梯度；最后用真实模型 loss、全部指定 adapter 梯度与一次更新验证组合链路。任何一层通过都不能代替其他层，完整恢复还须另比较参数、moment、RNG 与数据进度。复现接口与当前判据见 <a href="../../docs/training-validation.md">目标训练短验证</a>，机制实现见 <a href="../../src/compute/mlx/gated_delta.cpp">GDN 计算层</a>及 <a href="../../src/compute/mlx/tensor.cpp">混合门控编译边界</a>。</p>
 <h2 id="复习问题">复习问题</h2>
 <ul>
 <li>为什么相同模型名称、相同 4-bit 位数仍不足以确定同一条执行基线？</li>
@@ -377,6 +391,7 @@ s_new   = s_decay + delta</code></pre>
 <li>完整前向与逐 token 前向一致后，为什么还要增加带历史的多 token 分块？</li>
 <li>如果 embedding 一致、第 0 层开始不同，你会优先检查哪些环节？</li>
 <li>scaled RMSE 很小但生成 token 不同，可能说明什么？</li>
+<li>为什么梯度对照前还要检查自动微分返回的前向 logits？相同 BF16 输出能否保证相同梯度？</li>
 <li>MLX 分配峰值、进程最大 RSS、文件大小分别测量什么，为什么不能相互替代？</li>
 </ul>
 

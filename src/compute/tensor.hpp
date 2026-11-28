@@ -89,6 +89,8 @@ Tensor exp(const Tensor &value);
 Tensor logaddexp(const Tensor &left, const Tensor &right);
 Tensor silu(const Tensor &value);
 Tensor swiglu(const Tensor &gate, const Tensor &value);
+// FP32 SiLU 门控后转回 gate dtype，与混合归一化门控的单次编译边界一致。
+Tensor precise_swiglu(const Tensor &gate, const Tensor &value);
 Tensor compute_decay(const Tensor &input, const Tensor &bias, const Tensor &log_rate);
 
 // 沿最后一维分组做仿射量化：解码值 = 编码值 × scale + bias。编码存于 uint32，scale/bias 保持浮点。
@@ -135,6 +137,12 @@ Tensor causal_mask(std::int32_t offset, std::int32_t query_length);
 Tensor scaled_dot_product_attention(
     const Tensor &query, const Tensor &keys, const Tensor &values, float scale, const Tensor &mask);
 Tensor argmax(const Tensor &value, std::int32_t axis);
+// 单条序列的 FP32 有效 token 均值交叉熵；labels/mask 等长，mask 为 0/1 且非空。
+Tensor masked_cross_entropy(const Tensor &logits,
+                            std::span<const std::int32_t> labels,
+                            std::span<const float> mask);
+// 显式 GPU 归约后读取一个 bool；用于更新/恢复安全边界，不隐藏在普通算子中。
+bool all_finite(std::span<const Tensor> values);
 
 Tensor random_key(std::uint64_t seed);
 Tensor random_split(const Tensor &key, std::int32_t count);
@@ -154,7 +162,7 @@ struct GatedDeltaResult {
 // 初始状态为可选的 [B,Hv,Dv,Dk]；缺省视作全零。返回输出 [B,T,Hv,Dv] 和块末状态，输入状态不变。
 // FP32 使用已有原生算子。
 // 混合 BF16 要求 Q/K/V/beta 为 BF16、decay/状态为 FP32，Dk 为正且可被 32 整除。
-// 该路径在 GPU 上执行，输出 BF16、状态 FP32；当前仅支持前向，自动微分会明确报不支持。
+// 该路径在 GPU 上执行，输出 BF16、状态 FP32；一阶 VJP 重放 FP32 递推并按输入 dtype 返回梯度。
 GatedDeltaResult gated_delta(const Tensor &query,
                              const Tensor &key,
                              const Tensor &value,

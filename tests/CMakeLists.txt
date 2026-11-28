@@ -118,7 +118,7 @@ set_tests_properties(compute.tensor PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIME
 
 add_executable(lab_compute_public_headers integration/public_headers.cpp)
 target_include_directories(lab_compute_public_headers PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_link_libraries(lab_compute_public_headers PRIVATE lab_model)
+target_link_libraries(lab_compute_public_headers PRIVATE lab_training)
 target_compile_options(lab_compute_public_headers PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME compute.public_headers COMMAND "$<TARGET_FILE:lab_compute_public_headers>")
 set_tests_properties(compute.public_headers PROPERTIES LABELS "host")
@@ -172,3 +172,31 @@ endif()
 add_test(NAME conversion.rules COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/checks/test_qwen35_conversion.py")
 set_tests_properties(conversion.rules PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 60)
+
+add_executable(lab_training_contracts training/contracts.cpp)
+target_link_libraries(lab_training_contracts PRIVATE lab_training)
+target_compile_options(lab_training_contracts PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME training.contracts COMMAND lab_training_contracts "${PROJECT_SOURCE_DIR}/fixtures/qwen35-4b/config.json")
+set_tests_properties(training.contracts PROPERTIES LABELS "host" TIMEOUT 30)
+
+add_executable(lab_training_loss training/loss.cpp)
+target_link_libraries(lab_training_loss PRIVATE lab_compute)
+target_compile_options(lab_training_loss PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME training.loss COMMAND lab_training_loss)
+set_tests_properties(training.loss PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 60)
+
+add_test(NAME training.worker_lease COMMAND "${Python3_EXECUTABLE}"
+  "${PROJECT_SOURCE_DIR}/tests/training/test_lease.py" --binary "$<TARGET_FILE:lab_qwen35_training_probe>")
+set_tests_properties(training.worker_lease PROPERTIES LABELS "host" TIMEOUT 15)
+add_test(NAME compute.gated_delta_reference COMMAND "${Python3_EXECUTABLE}"
+  "${PROJECT_SOURCE_DIR}/tools/numerical_validation/qwen35/gdn_backward.py"
+  --root "${PROJECT_SOURCE_DIR}" --binary "$<TARGET_FILE:lab_gdn_backward_probe>"
+  --report "${PROJECT_BINARY_DIR}/gdn-backward-reference.json")
+set_tests_properties(compute.gated_delta_reference PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 120)
+if(LAB_QWEN35_ARTIFACT)
+  add_test(NAME training.target COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/training/test_target.py"
+    --artifact "${LAB_QWEN35_ARTIFACT}" --binary "$<TARGET_FILE:lab_qwen35_training_probe>"
+    --report "${PROJECT_BINARY_DIR}/d5-target.json")
+  set_tests_properties(training.target PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 900)
+endif()

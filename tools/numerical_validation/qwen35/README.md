@@ -7,6 +7,8 @@
 | [compare.py](compare.py) | 接受 `--input` 文本消息 JSON，组织资源预检、独立进程、三种分块方式及数值报告 |
 | [reference.py](reference.py) | 固定 MLX-LM 参考执行和逐层观测，独立进程运行 |
 | [probe.cpp](probe.cpp) | 调用正式 C++ 模型执行输入并导出中间张量、混合状态及短生成 |
+| [gdn_backward.cpp](gdn_backward.cpp)、[gdn_backward.py](gdn_backward.py) | 有界 GDN 六类梯度与独立上游运算参考的对照 |
+| [training.cpp](training.cpp)、[training.py](training.py) | 显式准备 assistant mask；正式目标 loss/LoRA/Adam 的独立数值对照、adapter 重载及真实暂停后的新进程恢复 |
 | [process.py](process.py) | 有限超时的进程执行与失败时终止、回收 |
 
 输入 JSON 包含非空 `messages` 列表，每项提供字符串 `role` 和 `content`；当前只接受无 padding 的短文本请求。原生探针的输入上限为 128 个渲染后 token。工具检查模型数值正确性，输出中的 passed/failed 是本次输入的诊断结论，不自动等于仓库全部设计目标已验收。
@@ -39,3 +41,7 @@
 ## 性能测量工具
 
 [benchmark.cpp](benchmark.cpp) 提供无详细观测的原生测量 worker；[benchmark.py](benchmark.py) 提供来源冻结、隔离构建、交替测量、同版本控制及报告能力。重构比较的固定基线、测量协议、操作说明和实测证据由[决策 0004 附件](../../../decisions/0004-model-compute-boundary/performance.md)维护。工具运行结果不自动代表项目性能验收通过；当前能力与限制见[仓库现状](../../../docs/status.md)。
+
+## 目标训练与完整恢复
+
+训练 worker 调用正式 `src/training/`，保持同一模型前向与既有 BF16 GDN Metal 主路径；Python 只准备数据、运行独立参考和驱动进程。输入上限 128 token、16 条样本，短运行总目标步数 1–8；仅验收两条 23-token 数字回答，不读取候选封存 test。数据、配置和模型身份不符时拒绝，不自动从头训练。完整契约、命令、状态布局、当前证据与限制统一见 [D5 短验证](../../../docs/training-validation.md)。关闭测试仍构建 `lab_gdn_backward_probe` 与 `lab_qwen35_training_probe`；固定验收及状态破坏用例属于 [tests/training/](../../../tests/training/test_target.py)。
