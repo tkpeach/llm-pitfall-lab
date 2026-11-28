@@ -1,14 +1,47 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>纯文本 SFT、LoRA 与权重更新</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>纯文本 SFT、LoRA 与权重更新</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}
+.flow-figure{margin:1.2em 0;padding:.8em;border:1px solid #8393a3;border-radius:8px}
+.flow-figure figcaption{font-weight:600;margin-bottom:.4em}
+.flow-scroll{overflow-x:auto}
+.flow-scroll svg{display:block;width:100%;min-width:650px;max-width:820px;margin:auto}
+.flow-scroll text{fill:currentColor;font:16px -apple-system,BlinkMacSystemFont,sans-serif}
+.flow-scroll rect{fill:none;stroke:currentColor;stroke-opacity:.65}
+.flow-scroll .active{fill:#d9eee9}
+.flow-scroll .edge-line{fill:none;stroke:currentColor;stroke-width:1.6}
+@media(prefers-color-scheme:dark){.flow-scroll .active{fill:#224641}}
+</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
 <h1 id="纯文本-sftlora-与权重更新">纯文本 SFT、LoRA 与权重更新</h1>
-<p>本笔记解释训练目标与参数更新方式的区别，及训练结果如何改变模型行为。这里的公式和尺寸是机制示例，不是本项目已完成的目标模型训练；当前能力见 <a href="../../docs/status.md">仓库现状</a>，目标训练验收见 <a href="../../docs/design.md#%E9%A6%96%E8%BD%AE%E5%85%B3%E5%8F%A3">一期设计</a>。</p>
+<p>本笔记解释训练目标与参数更新方式的区别，及训练结果如何改变模型行为。先用一个预测位置看 loss，再沿一个线性层追踪梯度。文中的列向量公式用于推导，行向量写法对应项目代码。固定模型的验证条件见<a href="../../docs/training-validation.md">目标训练短验证</a>。</p>
 <p>本组内容的阅读顺序见 <a href="model-knowledge-guide.html">模型知识导读</a>；固定 Qwen 的哪些组件参与纯文本训练、量化转换与训练的区别，见 <a href="qwen35-components-and-weight-conversion.html">Qwen3.5-4B 专题</a>。</p>
 <h2 id="1-sft-规定希望模型学到什么">1. SFT 规定希望模型学到什么</h2>
 <p>SFT 是 supervised fine-tuning，即有监督微调：在已有模型上，用输入与目标输出进行继续训练。指令 SFT 的典型样本是“任务/上下文 → 期望回答”。例如结构化抽取任务，可以给出订单文本和符合约定 schema 的目标 JSON，训练模型增加这种回答的概率。<a href="https://huggingface.co/docs/trl/sft_trainer">SFT 方法说明</a></p>
 <p>对目标回答 token 序列 y，常见目标为条件负对数似然：</p>
 <pre><code class="language-text">L = -Σ_t log p(y_t | 输入, 正确回答前缀 y_&lt;t)
 </code></pre>
-<p>训练常用正确回答前缀作为条件，而不是必须先自由生成整段回答再评分。指令 SFT 可只在回答位置计算 loss，提示和 padding 等位置按约定 mask；具体监督范围属于训练配置。然后由反向传播计算梯度，优化器更新被选为可训练的参数。</p>
+<p>训练时把标注回答的前缀喂给模型，让每个位置预测下一个 token。以单 token 回答“2”为例，提示末位的 logits 预测“2”，“2”所在位置的 logits 预测结束符。D5 对这两个预测位置分别计算交叉熵，取算术平均；其余位置的 loss 权重为零。提示 token 仍参与前向计算，为两个预测提供上下文。<a href="../../src/compute/mlx/tensor.cpp">损失实现</a></p>
+<figure class="flow-figure">
+<figcaption>回答监督如何对齐到输入位置</figcaption>
+<div class="flow-scroll" tabindex="0" aria-label="回答监督如何对齐到输入位置，窄屏可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 202" role="img" aria-labelledby="mask-alignment-title mask-alignment-desc">
+<title id="mask-alignment-title">回答监督如何对齐到输入位置</title>
+<desc id="mask-alignment-desc">每一列是同一个 logits 位置。末个提示 token 预测回答，回答 token 预测结束符，只有这两列参与平均。</desc>
+<defs><marker id="mask-alignment-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="currentColor"/></marker></defs>
+<text x="80" y="38" text-anchor="middle" dominant-baseline="central">输入位置</text>
+<text x="80" y="109" text-anchor="middle" dominant-baseline="central">预测目标</text>
+<text x="80" y="174" text-anchor="middle" dominant-baseline="central">loss 权重</text>
+<g><rect x="155" y="17" width="174" height="42" rx="7" class="plain"/><text x="242.0" y="38" text-anchor="middle" dominant-baseline="central">较早提示 token</text></g>
+<path class="edge-line" d="M242 59 v27" marker-end="url(#mask-alignment-arrow)"/>
+<g><rect x="155" y="88" width="174" height="42" rx="7" class="plain"/><text x="242.0" y="109" text-anchor="middle" dominant-baseline="central">下一提示 token</text></g>
+<text x="242" y="174" text-anchor="middle" dominant-baseline="central">0</text>
+<g><rect x="355" y="17" width="174" height="42" rx="7" class="plain"/><text x="442.0" y="38" text-anchor="middle" dominant-baseline="central">末个提示 token</text></g>
+<path class="edge-line" d="M442 59 v27" marker-end="url(#mask-alignment-arrow)"/>
+<g><rect x="355" y="88" width="174" height="42" rx="7" class="active"/><text x="442.0" y="109" text-anchor="middle" dominant-baseline="central">回答 token「2」</text></g>
+<text x="442" y="174" text-anchor="middle" dominant-baseline="central">1</text>
+<g><rect x="555" y="17" width="174" height="42" rx="7" class="plain"/><text x="642.0" y="38" text-anchor="middle" dominant-baseline="central">回答 token「2」</text></g>
+<path class="edge-line" d="M642 59 v27" marker-end="url(#mask-alignment-arrow)"/>
+<g><rect x="555" y="88" width="174" height="42" rx="7" class="active"/><text x="642.0" y="109" text-anchor="middle" dominant-baseline="central">结束符</text></g>
+<text x="642" y="174" text-anchor="middle" dominant-baseline="central">1</text>
+</svg></div></figure>
 <p>“纯文本”说明输入/监督数据属于文本路径，不说明更新了多少参数。SFT 可以配合全参数微调，也可以配合 LoRA。它属于后训练方法之一，强化学习和偏好优化等还可以采用其他目标；后训练不等同于只做 SFT。</p>
 <p>其作用通常是让模型更符合目标任务、输出格式或行为要求。训练 loss 下降不证明独立任务效果提高；仍需检查数据隔离、泛化、遗忘与格式/内容错误。某条样本的更新还可能影响其他输入，不能把它理解为只给一个问句增加一条精确查表规则。</p>
 <h2 id="2-lora-规定哪些参数可以更新">2. LoRA 规定哪些参数可以更新</h2>
@@ -21,6 +54,27 @@ B:  [d_out, r]
 </code></pre>
 <p>r 远小于输入/输出维度，s 为缩放系数，原始 LoRA 的常见约定为 alpha/r。训练时主要更新 A、B，基础 W0 保持冻结；具体选哪些层加 LoRA，由目标模块配置决定。<a href="https://arxiv.org/abs/2106.09685">LoRA 原论文</a></p>
 <p>例如，一个 2560×2560 矩阵有 6,553,600 个参数；若示意取 r=8，A、B 合计 40,960 个参数，约为原矩阵参数量的 0.625%。这是单矩阵示例，并不表示本项目已确定 rank=8 或所有投影都挂载 LoRA。</p>
+<p>读项目代码时把输入看作一行。<code>lora_a</code> 的形状为 <code>[d_in, r]</code>，<code>lora_b</code> 为 <code>[r, d_out]</code>，增量按 <code>scale × ((x A) B)</code> 计算。这里的 <code>scale</code> 已是最终乘数。初始化时 A 随机、B 全零，所以第一次前向的增量为零。反传到 A 的梯度含有 B，第一步为零；传给 B 的梯度取决于 <code>x A</code> 和上游梯度，第一步就可能更新 B。<a href="../../src/model/qwen35_adapter.cpp">参数初始化</a> · <a href="../../src/model/qwen35.cpp">投影实现</a></p>
+<figure class="flow-figure">
+<figcaption>同一个输入沿两条投影路径计算</figcaption>
+<div class="flow-scroll" tabindex="0" aria-label="同一个输入沿两条投影路径计算，窄屏可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 184" role="img" aria-labelledby="lora-paths-title lora-paths-desc">
+<title id="lora-paths-title">同一个输入沿两条投影路径计算</title>
+<desc id="lora-paths-desc">上支路用冻结的基础权重计算，下支路依次右乘 A、B 并缩放，两支路在输出维度相加。</desc>
+<defs><marker id="lora-paths-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="currentColor"/></marker></defs>
+<g><rect x="12" y="69" width="88" height="42" rx="7" class="plain"/><text x="56.0" y="90" text-anchor="middle" dominant-baseline="central">输入 x</text></g>
+<g><rect x="197" y="13" width="260" height="42" rx="7" class="plain"/><text x="327.0" y="34" text-anchor="middle" dominant-baseline="central">冻结的基础投影</text></g>
+<g><rect x="168" y="125" width="105" height="42" rx="7" class="active"/><text x="220.5" y="146" text-anchor="middle" dominant-baseline="central">乘 A</text></g>
+<g><rect x="313" y="125" width="105" height="42" rx="7" class="active"/><text x="365.5" y="146" text-anchor="middle" dominant-baseline="central">乘 B</text></g>
+<g><rect x="458" y="125" width="125" height="42" rx="7" class="active"/><text x="520.5" y="146" text-anchor="middle" dominant-baseline="central">乘 scale</text></g>
+<g><rect x="616" y="69" width="130" height="42" rx="7" class="plain"/><text x="681.0" y="90" text-anchor="middle" dominant-baseline="central">相加得输出</text></g>
+<path class="edge-line" d="M100 90 H130 V34 H195" marker-end="url(#lora-paths-arrow)"/>
+<path class="edge-line" d="M130 90 V146 H166" marker-end="url(#lora-paths-arrow)"/>
+<path class="edge-line" d="M273 146 H311" marker-end="url(#lora-paths-arrow)"/>
+<path class="edge-line" d="M418 146 H456" marker-end="url(#lora-paths-arrow)"/>
+<path class="edge-line" d="M457 34 H680 V67" marker-end="url(#lora-paths-arrow)"/>
+<path class="edge-line" d="M583 146 H680 V113" marker-end="url(#lora-paths-arrow)"/>
+</svg></div></figure>
 <p>冻结权重意味着优化器不更新该参数，不意味着该层不执行。基础计算仍决定激活；为了训练前面或后面的 adapter，梯度也可能需要经过冻结层对输入的导数。LoRA 能减少参数梯度和优化器状态的存储，但不会自动消除基础模型前向、必要反向与激活成本。</p>
 <h2 id="3-为什么不改基础文件也能改变模型行为">3. 为什么不改基础文件，也能改变模型行为</h2>
 <p>LoRA 激活时，模型的有效计算包含 W0 + ΔW。尽管基础文件没有变，输出的 hidden states、logits 和生成结果已经可以变化。因此“基础权重未修改”与“模型函数未改变”不是同一回事。</p>
@@ -40,7 +94,7 @@ B:  [d_out, r]
 </tr>
 <tr>
 <td>未融合 LoRA</td>
-<td>基础权重加 adapter 参数与配置</td>
+<td>adapter 文件保存低秩参数与配置，推理时另行加载匹配的基础权重</td>
 <td>在选定层计算基础项和低秩增量</td>
 </tr>
 <tr>

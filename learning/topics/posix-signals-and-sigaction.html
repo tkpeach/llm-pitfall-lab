@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>POSIX 信号与 `sigaction`</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>POSIX 信号与 `sigaction`</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}
+.flow-figure{margin:1.2em 0;padding:.8em;border:1px solid #8393a3;border-radius:8px}
+.flow-figure figcaption{font-weight:600;margin-bottom:.4em}
+.flow-scroll{overflow-x:auto}
+.flow-scroll svg{display:block;width:100%;min-width:650px;max-width:820px;margin:auto}
+.flow-scroll text{fill:currentColor;font:16px -apple-system,BlinkMacSystemFont,sans-serif}
+.flow-scroll rect{fill:none;stroke:currentColor;stroke-opacity:.65}
+.flow-scroll .active{fill:#d9eee9}
+.flow-scroll .edge-line{fill:none;stroke:currentColor;stroke-width:1.6}
+@media(prefers-color-scheme:dark){.flow-scroll .active{fill:#224641}}
+</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
 <h1 id="posix-信号与-sigaction">POSIX 信号与 <code>sigaction</code></h1>
 <h2 id="信号是通知不是函数调用">信号是通知，不是函数调用</h2>
 <p>信号是操作系统向进程或线程报告事件的一种机制。终端通常把 Ctrl+C 转成 SIGINT 发给前台进程组；其他进程可请求向目标进程发送 SIGTERM；某些硬件异常则会关联到发生异常的线程。</p>
 <p>每种信号都有一个处理规则，称为 disposition：执行默认动作、忽略，或运行程序注册的处理函数。<code>sigaction()</code> 用来查询或更改这个规则；它不负责发送信号。SIGKILL 和 SIGSTOP 不能被捕获、忽略或屏蔽。</p>
-<p>POSIX 进程收到可递送的信号时，系统会转到程序的处理函数运行。处理函数返回后，程序通常从被打断的执行上下文继续。被屏蔽的信号会保持 pending，直到可以递送。信号递送类似异步中断，不应把它当作普通代码在某一行主动调用了回调。参见 <a href="https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/sigaction.2.html">Apple <code>sigaction</code> 手册</a> 和 <a href="https://pubs.opengroup.org/onlinepubs/9799919799/functions/sigaction.html">POSIX <code>sigaction</code> 规范</a>。</p>
+<p>当信号可以递送，且程序已为它注册处理函数时，系统才会在接收线程上调用该函数。默认处置的效果取决于信号种类，例如 SIGTERM 的默认动作是终止进程。处理函数返回后，程序通常从被打断的执行上下文继续。被屏蔽的信号会保持 pending，直到可以递送。信号递送类似异步中断，不应把它当作普通代码在某一行主动调用了回调。参见 <a href="https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/sigaction.2.html">Apple <code>sigaction</code> 手册</a> 和 <a href="https://pubs.opengroup.org/onlinepubs/9799919799/functions/sigaction.html">POSIX <code>sigaction</code> 规范</a>。</p>
 <h2 id="注册处理规则">注册处理规则</h2>
 <pre><code class="language-c">#include &lt;signal.h&gt;
 #include &lt;stdio.h&gt;
@@ -83,7 +93,33 @@ int main(void) {
 后续：普通程序检查标志 → 完成安全边界工作
 </code></pre>
 <p>处理函数只适合做非常小的异步响应。暂停训练、保存检查点、刷新复杂日志或安全退出，应在训练循环的完整更新边界处理。</p>
-<p>本仓库的通用实现见 <a href="../../src/runner/control.cpp">runner 控制模块</a>：处理函数只设置 <code>sig_atomic_t</code> 标志；runner 在完整更新回调返回后检查标志，再执行检查点回调。合成连续/暂停/恢复验证见 <a href="../../tests/integration/training_lifecycle.cpp">生命周期测试</a>。</p>
+<figure class="flow-figure">
+<figcaption>训练更新进行中收到暂停信号</figcaption>
+<div class="flow-scroll" tabindex="0" aria-label="训练更新进行中收到暂停信号，窄屏可横向滚动">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 334" role="img" aria-labelledby="pause-boundary-title pause-boundary-desc">
+<title id="pause-boundary-title">训练更新进行中收到暂停信号</title>
+<desc id="pause-boundary-desc">上方为信号处理函数，下方为训练主流程。处理函数设置标志；训练完成当前更新后读取标志，在普通控制流保存，成功才报告已暂停。</desc>
+<defs><marker id="pause-boundary-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="currentColor"/></marker></defs>
+<g><rect x="18" y="20" width="155" height="42" rx="7" class="plain"/><text x="95.5" y="41" text-anchor="middle" dominant-baseline="central">收到 SIGINT</text></g>
+<g><rect x="214" y="20" width="215" height="42" rx="7" class="active"/><text x="321.5" y="41" text-anchor="middle" dominant-baseline="central">处理函数设置暂停标志</text></g>
+<path class="edge-line" d="M173 41 H212" marker-end="url(#pause-boundary-arrow)"/>
+<g><rect x="18" y="106" width="155" height="42" rx="7" class="plain"/><text x="95.5" y="127" text-anchor="middle" dominant-baseline="central">执行本次更新</text></g>
+<g><rect x="213" y="106" width="215" height="42" rx="7" class="plain"/><text x="320.5" y="127" text-anchor="middle" dominant-baseline="central">提交参数、步数与 RNG</text></g>
+<g><rect x="493" y="106" width="236" height="42" rx="7" class="active"/><text x="611.0" y="127" text-anchor="middle" dominant-baseline="central">在安全边界读取标志</text></g>
+<path class="edge-line" d="M173 127 H211" marker-end="url(#pause-boundary-arrow)"/>
+<path class="edge-line" d="M428 127 H491" marker-end="url(#pause-boundary-arrow)"/>
+<path class="edge-line" d="M429 41 H610 V104" marker-end="url(#pause-boundary-arrow)"/>
+<g><rect x="473" y="198" width="255" height="42" rx="7" class="plain"/><text x="600.5" y="219" text-anchor="middle" dominant-baseline="central">保存完整检查点</text></g>
+<path class="edge-line" d="M610 148 V196" marker-end="url(#pause-boundary-arrow)"/>
+<text x="663" y="174" text-anchor="middle" dominant-baseline="central">已请求</text>
+<g><rect x="217" y="271" width="179" height="42" rx="7" class="plain"/><text x="306.5" y="292" text-anchor="middle" dominant-baseline="central">返回保存错误</text></g>
+<g><rect x="512" y="271" width="179" height="42" rx="7" class="plain"/><text x="601.5" y="292" text-anchor="middle" dominant-baseline="central">报告已暂停</text></g>
+<path class="edge-line" d="M473 219 H307 V269" marker-end="url(#pause-boundary-arrow)"/>
+<text x="408" y="205" text-anchor="middle" dominant-baseline="central">失败</text>
+<path class="edge-line" d="M601 240 V269" marker-end="url(#pause-boundary-arrow)"/>
+<text x="645" y="254" text-anchor="middle" dominant-baseline="central">成功</text>
+</svg></div></figure>
+<p>本仓库的通用实现见 <a href="../../src/runner/control.cpp">runner 控制模块</a>：处理函数只设置 <code>sig_atomic_t</code> 标志；runner 在首次更新前及每次完整更新后检查标志，再执行检查点回调。合成连续/暂停/恢复验证见 <a href="../../tests/integration/training_lifecycle.cpp">生命周期测试</a>。</p>
 <h2 id="复习问题">复习问题</h2>
 <ul>
 <li><code>sigaction()</code> 更改什么？它会不会自己发送信号？</li>

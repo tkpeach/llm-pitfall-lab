@@ -169,6 +169,7 @@ static void update_validated(const model::Qwen35 &model,
                              std::span<const Sample> samples,
                              const AdamConfig &o) {
   const auto selection = select_sample(state, samples.size());
+  // 抽样先得到候选 RNG 状态；本步成功后才随参数提交，失败重试仍从原 key 抽样。
   const auto id = selection.index;
   const auto next_key = selection.next_key;
   const auto differentiated = gradient(model, state.adapter, samples[id]);

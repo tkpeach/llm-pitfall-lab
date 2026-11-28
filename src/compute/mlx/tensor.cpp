@@ -430,6 +430,7 @@ Tensor masked_cross_entropy(const Tensor &logits,
       labels.size() != static_cast<std::size_t>(logits.shape(1)) || labels.size() != mask.size()) {
     throw std::invalid_argument("loss token/label/mask shape mismatch");
   }
+  // labels 已与预测位置对齐：logits[t] 预测下一 token。分母只计入参与监督的位置。
   float count = 0;
   for (std::size_t i = 0; i < labels.size(); ++i) {
     if (labels[i] < 0 || labels[i] >= logits.shape(2) || (mask[i] != 0.f && mask[i] != 1.f)) {

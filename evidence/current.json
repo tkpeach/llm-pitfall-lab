@@ -49,7 +49,7 @@
     "src/compute/gated_delta.hpp": "a7ec2e86dca2c754c4841a7512f9b8046c23484f8c62c5ad7d4e11dbea8a9815",
     "src/compute/mlx/gated_delta.cpp": "ad0f38aa143a2617cbf15f2038556bde64587f95c7975362a5c387457f1b4c51",
     "src/compute/mlx/runtime.cpp": "df3dcd5fd9ff8afefa793a08fcd2e71bf5fcae0f77b5188f89507046ca97d683",
-    "src/compute/mlx/tensor.cpp": "73da2533f3e8aa45e37c03d7e034cee2559b2882311cb74564eec565fea7499e",
+    "src/compute/mlx/tensor.cpp": "c5cf14d37ec11d36668e4a59a482f0e1ce55614207737b75dde5c72c12000e90",
     "src/compute/mlx/tensor_access.hpp": "229e5ed8af3100962c4f164bdb3264187e512c83ff222e60f60d45e207a43278",
     "src/compute/mlx_runtime.hpp": "42e61dba6bfea2a388adc3d1d5f2fef7890d53025edc33637fa2d1c232b16723",
     "src/compute/tensor.hpp": "39ec915138faa98045383b3c9daa33b2fa749d04e42b5f75dca259a876d2c4c5",
@@ -57,7 +57,7 @@
     "src/model/CMakeLists.txt": "f3b839a8ab81d2ffe25ac2dc20c1906f8436f6dac044cc5771a64ec31004a7a5",
     "src/model/qwen35.cpp": "9908e2526b4c939e368dd851304fc622d1dd703d2b1b7376aa13798b2c1780ad",
     "src/model/qwen35.hpp": "bfa962ac9abd4f38a2389408ed432d3c79f384ea7e46603f6fa9044521020704",
-    "src/model/qwen35_adapter.cpp": "101e97d3247d5d449f00683e7682b7edb2f2fdf9d8b0cf3f7e75123a0fc5dadf",
+    "src/model/qwen35_adapter.cpp": "d211d44d5a16f5b13740878395f329d1b2b340d27480deba0467c133fcbe603f",
     "src/model/qwen35_config.cpp": "d64f2223f53910369438c0ab6e004431aba6db0973520ac04f153f31750df46c",
     "src/model/qwen35_diagnostics.hpp": "8668c44cf78ac81bf518c5af04b356fe8a42abb3569a2a3c2c028c61f30af626",
     "src/model/qwen35_loader.cpp": "225b68be15355f9cc2f5881657d701f511f3ca5d9b2e73e71ba1a7c2d6a98e39",
@@ -80,7 +80,7 @@
     "src/training/CMakeLists.txt": "1b061333dfbed67af8131dbc9afc20e4dbdbd66e143f3d2ff6324f36ef1f6806",
     "src/training/checkpoint.cpp": "da3cc76448282b0501890de9bde4311fccaafb26a32eb064a8b95a4d94aabf42",
     "src/training/checkpoint_space.hpp": "98f41a2f0308929abdf2bdfd27b9468aa3c5725b477d2ac760497ace0625c49b",
-    "src/training/qwen35.cpp": "e28c3632a00d7aedfe77a0721ff7536fca5dfaf12dfa189b6cb1fdece0c871fc",
+    "src/training/qwen35.cpp": "82f0962e7e502e4539b4ccedc6bcc2809e02b0f06fd2b8d6d390a3b41e6f6018",
     "src/training/qwen35.hpp": "b57279036531d40c40ae68e96259a4d486275a782c2abc951611e04a83998eef",
     "tests/.DS_Store": "a7eeb3acfb94e0a9b83cfc31d4e3adaaf06ee14cb085558291b90b136913d4c3",
     "tests/CMakeLists.txt": "6f07ebb315549661d1f15bf9e9307d8042e9c8f290511bd8bbf5dfe3995e7040",
@@ -406,7 +406,16 @@
     "method": "Manual claim/coverage review plus project.evidence inventory/hash check; neither proves natural-language semantics or arbitrary runtime safety.",
     "hash_scope": "source_inventory in tests/checks/check_project.py: cmake/src/tests/tools/configs/fixtures/third_party excluding __pycache__ and .pyc, plus .clang-format, .python-version, CMakeLists.txt, pyproject.toml, uv.lock. Root/formal documentation, decisions, learning, research and evidence are excluded.",
     "result": "Current 35/35 host/Metal CTest, standalone Release D5 and draft dev task baseline. Historical standalone D4 and performance measurements retain original verification identities.",
-    "last_current_review": "2026-11-28T11:27:16.050630+08:00"
+    "last_current_review": "2026-11-28T11:27:16.050630+08:00",
+    "comment_only_source_update": {
+      "base": "41685b80509bb822a375170cbddde546a3d86e09",
+      "files": [
+        "src/compute/mlx/tensor.cpp",
+        "src/model/qwen35_adapter.cpp",
+        "src/training/qwen35.cpp"
+      ],
+      "verification": "Only full-line comments changed. D4/D5 measurements retain the recorded execution identity."
+    }
   },
   "raw_report": "runs/build/review-complete.xml",
   "documentation_validation": {

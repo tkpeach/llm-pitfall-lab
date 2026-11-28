@@ -27,6 +27,7 @@ Qwen35Adapter Qwen35::make_adapter(int rank, float scale, const c::Tensor &key) 
   for (int layer = 0; layer < config_.layers; ++layer) {
     const auto name = target(layer);
     const auto &weight = weights_.at(name + ".weight");
+    // 权重的第二维按 uint32 打包，每个字容纳 8 个 4-bit 值；A 使用解包后的输入宽度。
     const int input = weight.shape(1) * 8, output = weight.shape(0);
     const std::array<std::int32_t, 1> index{layer};
     auto subkey = c::take(keys, c::from_i32(index, {}), 0);
