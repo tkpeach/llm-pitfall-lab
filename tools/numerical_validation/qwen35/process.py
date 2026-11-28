@@ -28,3 +28,9 @@ def require_success(result: subprocess.CompletedProcess[str], label: str) -> Non
     """将非零退出转换为包含 stdout/stderr 的诊断失败。"""
     if result.returncode != 0:
         raise AssertionError(f"{label} failed ({result.returncode})\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+
+
+def require(condition, detail):
+    """验收条件在普通模式和优化模式下均须执行。"""
+    if not condition:
+        raise AssertionError(detail)

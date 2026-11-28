@@ -150,10 +150,10 @@ SampleSelection select_sample(const State &state, std::size_t sample_count) {
   return {index, take_key(keys, 0)};
 }
 
-void update(const model::Qwen35 &model,
-            State &state,
-            std::span<const Sample> samples,
-            const AdamConfig &o) {
+static void validate_run(const model::Qwen35 &model,
+                         const State &state,
+                         std::span<const Sample> samples,
+                         const AdamConfig &o) {
   validate_optimizer(o);
   if (samples.empty() || samples.size() > 1024) {
     throw std::invalid_argument("training data count");
@@ -162,9 +162,12 @@ void update(const model::Qwen35 &model,
   for (const auto &s : samples) {
     validate_sample(model.config(), s);
   }
-  if (state.step != state.sample_ids.size() || state.step != state.losses.size()) {
-    throw std::invalid_argument("training update progress mismatch");
-  }
+}
+
+static void update_validated(const model::Qwen35 &model,
+                             State &state,
+                             std::span<const Sample> samples,
+                             const AdamConfig &o) {
   const auto selection = select_sample(state, samples.size());
   const auto id = selection.index;
   const auto next_key = selection.next_key;
@@ -178,7 +181,8 @@ void update(const model::Qwen35 &model,
   if (!c::all_finite(pending)) {
     throw std::runtime_error("training loss/gradient nonfinite");
   }
-  State next = state;
+  State next{
+      state.adapter, state.first_moment, state.second_moment, next_key, state.step + 1, {}, {}};
   for (const auto &[name, g] : differentiated.tensors) {
     auto m = c::scalar_f32(o.beta1) * state.first_moment.at(name) + c::scalar_f32(1 - o.beta1) * g;
     auto v = c::scalar_f32(o.beta2) * state.second_moment.at(name) +
@@ -197,11 +201,37 @@ void update(const model::Qwen35 &model,
   if (!c::all_finite(pending)) {
     throw std::runtime_error("training update nonfinite");
   }
-  next.rng_key = next_key;
-  ++next.step;
-  next.sample_ids.push_back(id);
-  next.losses.push_back(c::read_f32(differentiated.loss).front());
+  const float value = c::read_f32(differentiated.loss).front();
+  state.sample_ids.push_back(id);
+  try {
+    state.losses.push_back(value);
+  } catch (...) {
+    state.sample_ids.pop_back();
+    throw;
+  }
+  next.sample_ids.swap(state.sample_ids);
+  next.losses.swap(state.losses);
   state = std::move(next);
+}
+
+void update(const model::Qwen35 &model,
+            State &state,
+            std::span<const Sample> samples,
+            const AdamConfig &optimizer) {
+  validate_run(model, state, samples, optimizer);
+  update_validated(model, state, samples, optimizer);
+}
+
+TrainingRun::TrainingRun(const model::Qwen35 &model,
+                         State state,
+                         std::vector<Sample> samples,
+                         AdamConfig optimizer)
+    : model_(model), state_(std::move(state)), samples_(std::move(samples)), optimizer_(optimizer) {
+  validate_run(model_, state_, samples_, optimizer_);
+}
+
+void TrainingRun::update() {
+  update_validated(model_, state_, samples_, optimizer_);
 }
 
 c::TensorMap state_tensors(const State &state) {

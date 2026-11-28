@@ -21,13 +21,14 @@ int main() {
         return c::masked_cross_entropy(x[0], labels, mask);
       },
       {0})(values);
-  if (std::abs(c::read_f32(result.value).front() - std::log(3.f)) > 1e-6f) {
+  const float loss = c::read_f32(result.value).front();
+  if (!std::isfinite(loss) || std::abs(loss - std::log(3.f)) > 1e-6f) {
     throw std::runtime_error("masked CE analytic loss");
   }
   const auto gradient = c::read_f32(result.gradients[0]);
   const std::array<float, 6> expected{1.f / 3, -2.f / 3, 1.f / 3, 0, 0, 0};
   for (std::size_t i = 0; i < 6; ++i) {
-    if (std::abs(gradient[i] - expected[i]) > 1e-6f) {
+    if (!std::isfinite(gradient[i]) || std::abs(gradient[i] - expected[i]) > 1e-6f) {
       throw std::runtime_error("masked CE analytic gradient");
     }
   }

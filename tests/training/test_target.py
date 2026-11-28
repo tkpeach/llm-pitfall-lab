@@ -10,7 +10,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/numerical_validation/qwen35'))
-from process import run,require_success
+from process import require,run,require_success
 
 
 def rejections(directory,artifact,binary,report):
@@ -51,11 +51,35 @@ def rejections(directory,artifact,binary,report):
     request=directory/(case+'.request.json');output=directory/(case+'.safetensors')
     request.write_text(json.dumps({'action':'restore','resume':published.name,'output':str(output)}))
     completed=run([str(binary),str(ROOT),str(artifact),str(directory/'data.json'),str(directory/'config.json'),str(request)],timeout=90)
-    assert completed.returncode!=0 and not output.exists(),(case,completed.stdout,completed.stderr)
-    assert expected in completed.stderr,(case,completed.stderr)
+    require(completed.returncode!=0 and not output.exists(), (case,completed.stdout,completed.stderr))
+    require(expected in completed.stderr, (case,completed.stderr))
     result[case]={'returncode':completed.returncode,'stderr':completed.stderr.strip()}
    finally:shutil.rmtree(published)
  return result
+
+
+def verify_tolerance_rejection(directory):
+ import mlx.core as mx
+ expected = directory / 'tolerance-reference.safetensors'
+ actual = directory / 'tolerance-mismatch.safetensors'
+ mx.save_safetensors(str(expected), {'weight': mx.array([1.0])})
+ mx.save_safetensors(str(actual), {'weight': mx.array([2.0])})
+ script = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from training import compare_tensors
+try:
+    compare_tensors(sys.argv[2], sys.argv[3], relative=.01, absolute=.01)
+except AssertionError as error:
+    if error.args[0][0] != "weight":
+        raise
+else:
+    raise RuntimeError("out-of-tolerance tensor passed")
+"""
+ for flags in ([], ['-O']):
+  completed = run([sys.executable, *flags, '-c', script,
+                   str(ROOT/'tools/numerical_validation/qwen35'), str(actual), str(expected)])
+  require_success(completed, 'tensor tolerance rejection')
 
 
 def main():
@@ -68,22 +92,23 @@ def main():
  for action in ('prepare','run'):
   completed=run([sys.executable,str(tool),action,'--directory',str(directory),'--artifact',str(a.artifact),'--binary',str(a.binary)],timeout=600)
   require_success(completed,'D5 '+action)
- report=json.loads((directory/'report.json').read_text());assert report['status']=='passed'
+ verify_tolerance_rejection(directory)
+ report=json.loads((directory/'report.json').read_text());require(report['status']=='passed', 'D5 report failed')
  samples=json.loads((directory/'data.json').read_text())['samples']
- assert len(samples)==2 and all(len(s['tokens'])==23 and s['prompt_length']==22 and s['mask']==[0.0]*21+[1.0,1.0] for s in samples)
- checks=report['checks'];assert len(checks['reference_gradient'])==65 and len(checks['reference_update'])==195
- assert len(checks['adapter_reload'])==130 and len(checks['new_process_resume'])==195
- assert report['workers']['paused']['result']['step']==1
- assert report['workers']['continuous']['result']['step']==report['workers']['resumed']['result']['step']==3
- assert report['workers']['step']['result']['frozen_parameters_equal']==924
+ require(len(samples)==2 and all(len(s['tokens'])==23 and s['prompt_length']==22 and s['mask']==[0.0]*21+[1.0,1.0] for s in samples), 'unexpected D5 supervised sample layout')
+ checks=report['checks'];require(len(checks['reference_gradient'])==65 and len(checks['reference_update'])==195, 'missing gradient or update comparisons')
+ require(len(checks['adapter_reload'])==130 and len(checks['new_process_resume'])==195, 'missing reload or resume comparisons')
+ require(report['workers']['paused']['result']['step']==1, 'expected pause at step one')
+ require(report['workers']['continuous']['result']['step']==report['workers']['resumed']['result']['step']==3, 'expected both runs to finish at step three')
+ require(report['workers']['step']['result']['frozen_parameters_equal']==924, 'frozen parameters changed')
  import mlx.core as mx
  initial=mx.load(str(directory/'initial.safetensors'));trained=mx.load(str(directory/'continuous.safetensors'))
  gradients=mx.load(str(directory/'step.safetensors.grad.safetensors'))
  for name,value in initial.items():
-  if name.endswith('.lora_a'):assert mx.all(gradients[name]==0).item(),name
-  else:assert mx.all(value==0).item() and mx.any(gradients[name]!=0).item(),name
+  if name.endswith('.lora_a'):require(mx.all(gradients[name]==0).item(), name)
+  else:require(mx.all(value==0).item() and mx.any(gradients[name]!=0).item(), name)
  for name,value in initial.items():
-  assert not mx.array_equal(value,trained['adapter.'+name]).item(),name
+  require(not mx.array_equal(value,trained['adapter.'+name]).item(), name)
  report['checks']['both_factors_updated']=64
  report['checks']['semantic_restore_rejections']=rejections(directory,a.artifact,a.binary,report)
  a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')

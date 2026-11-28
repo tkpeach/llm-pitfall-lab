@@ -1,4 +1,5 @@
 // 训练数据/优化器的确定性拒绝行为；不初始化 GPU 或加载目标权重。
+#include "training/checkpoint_space.hpp"
 #include "training/qwen35.hpp"
 #include <fstream>
 #include <limits>
@@ -59,6 +60,18 @@ int main(int argc, char **argv) {
       t::validate_sample(config, sample);
     });
   }
+  // 模拟恰够两阶段写入的卷：暂存后的第二次检查只为发布预留。
+  const lab::resources::Policy policy{1000, 800, 200, {}};
+  constexpr auto payload = 4 * 1024 * 1024;
+  const auto available = policy.min_free_bytes + t::staging_peak(payload);
+  const auto source_size = payload + t::checkpoint_metadata_room;
+  auto allowed = [&](auto free_bytes, auto peak) {
+    return lab::resources::assess(policy, {std::nullopt, free_bytes}, peak).value().allowed;
+  };
+  require(allowed(available, t::staging_peak(payload)));
+  require(allowed(available - source_size, t::publish_peak(source_size)));
+  require(!allowed(available - source_size - 1, t::publish_peak(source_size)));
+
   t::validate_optimizer({});
   for (int kind = 0; kind < 5; ++kind) {
     t::AdamConfig adam;

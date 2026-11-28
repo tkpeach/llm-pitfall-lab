@@ -45,6 +45,28 @@ compute::Tensor loss(const model::Qwen35 &, const model::Qwen35Adapter &, const 
 Gradient gradient(const model::Qwen35 &, const model::Qwen35Adapter &, const Sample &);
 // 完整更新并求值、检查非有限后一次性替换状态；失败不提交 RNG 或训练进度。
 void update(const model::Qwen35 &, State &, std::span<const Sample>, const AdamConfig &);
+
+// 持有经过校验的状态和样本，连续更新期间外部只读。
+class TrainingRun {
+public:
+  TrainingRun(const model::Qwen35 &, State, std::vector<Sample>, AdamConfig);
+  void update();
+
+  const State &state() const {
+    return state_;
+  }
+
+  const std::vector<Sample> &samples() const {
+    return samples_;
+  }
+
+private:
+  const model::Qwen35 &model_;
+  State state_;
+  std::vector<Sample> samples_;
+  AdamConfig optimizer_;
+};
+
 // 张量导出用于数值观察与完整状态序列化；不包含冻结基座。
 compute::TensorMap state_tensors(const State &);
 // 保存走正式写入/检查点容器；恢复校验身份、布局、配置与数据进度，不自动回退。

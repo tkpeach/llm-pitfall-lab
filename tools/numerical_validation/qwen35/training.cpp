@@ -121,7 +121,6 @@ int main(int argc, char **argv) {
       samples.push_back({s.at("tokens").get<std::vector<std::int32_t>>(),
                          s.at("labels").get<std::vector<std::int32_t>>(),
                          s.at("mask").get<std::vector<float>>()});
-      t::validate_sample(model.config(), samples.back());
     }
     if (samples.empty() || samples.size() > 16) {
       throw std::invalid_argument("short training data count");
@@ -148,12 +147,15 @@ int main(int argc, char **argv) {
                 {"model_artifact_sha256", manifest_sha}};
     fs::create_directories(output.parent_path());
     if (action == "reload_adapter") {
+      for (const auto &sample : samples) {
+        t::validate_sample(model.config(), sample);
+      }
       auto adapter = t::load_adapter(
           root, request.at("adapter_checkpoint").get<std::string>(), identity, model);
       dump(output, observe(model, adapter, samples.at(0)));
       result["adapter_parameters"] = adapter.tensors.size();
     } else {
-      auto state =
+      auto initial_state =
           request.contains("resume")
               ? t::restore(root,
                            request.at("resume").get<std::string>(),
@@ -162,7 +164,19 @@ int main(int argc, char **argv) {
                            optimizer,
                            samples.size())
               : t::initialize(model, config.at("rank"), config.at("scale"), config.at("seed"));
-      t::validate_state(model, state, samples.size());
+      const auto validation_start = std::chrono::steady_clock::now();
+      t::TrainingRun training(model, std::move(initial_state), std::move(samples), optimizer);
+      const auto &state = training.state();
+      result["validation_seconds"] =
+          std::chrono::duration<double>(std::chrono::steady_clock::now() - validation_start)
+              .count();
+      result["update_seconds"] = Json::array();
+      auto update = [&] {
+        const auto start = std::chrono::steady_clock::now();
+        training.update();
+        result["update_seconds"].push_back(
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+      };
       if (state.adapter.rank != config.at("rank") || state.adapter.scale != config.at("scale")) {
         throw std::invalid_argument("adapter configuration differs");
       }
@@ -170,24 +184,25 @@ int main(int argc, char **argv) {
         dump(output, state.adapter.tensors);
         dump(output.string() + ".state.safetensors", t::state_tensors(state));
         dump(output.string() + ".forward.safetensors",
-             observe(model, state.adapter, samples.at(0)));
+             observe(model, state.adapter, training.samples().at(0)));
         auto no_adapter = model.make_state();
-        auto normal =
-            model.forward({samples[0].tokens.begin(), samples[0].tokens.end()}, no_adapter);
-        if (!c::equal(normal, observe(model, state.adapter, samples[0]).at("logits"))) {
+        auto normal = model.forward(
+            {training.samples()[0].tokens.begin(), training.samples()[0].tokens.end()}, no_adapter);
+        if (!c::equal(normal, observe(model, state.adapter, training.samples()[0]).at("logits"))) {
           throw std::runtime_error("zero adapter changed base logits");
         }
         result["zero_adapter_logits_equal"] = true;
       } else if (action == "step") {
-        const auto selection = t::select_sample(state, samples.size());
-        const auto differentiated = t::gradient(model, state.adapter, samples.at(selection.index));
+        const auto selection = t::select_sample(state, training.samples().size());
+        const auto differentiated =
+            t::gradient(model, state.adapter, training.samples().at(selection.index));
         c::TensorMap gradients = differentiated.tensors;
         gradients.emplace("loss", differentiated.loss);
         dump(output.string() + ".grad.safetensors", gradients);
-        t::update(model, state, samples, optimizer);
+        update();
         dump(output, t::state_tensors(state));
         dump(output.string() + ".forward.safetensors",
-             observe(model, state.adapter, samples.at(0)));
+             observe(model, state.adapter, training.samples().at(0)));
         result["sample_id"] = selection.index;
         result["adapter_checkpoint"] =
             t::save(
@@ -200,7 +215,7 @@ int main(int argc, char **argv) {
             steps,
             [&]() -> std::expected<void, std::string> {
               try {
-                t::update(model, state, samples, optimizer);
+                update();
                 if (request.value("pause_after", -1) == static_cast<int>(state.step)) {
                   std::ofstream ready(request.at("ready").get<std::string>());
                   ready << state.step;

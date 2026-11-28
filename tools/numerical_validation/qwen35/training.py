@@ -10,7 +10,7 @@ import signal
 import subprocess
 import sys
 import time
-from process import run,require_success,worker
+from process import require,run,require_success,worker
 
 ROOT=Path(__file__).resolve().parents[3]
 ARTIFACT=ROOT/'runs/models/qwen35-4b-text-4bit'
@@ -35,7 +35,7 @@ def prepare(directory,artifact):
   prompt=tokenizer.apply_chat_template(messages,tokenize=False,add_generation_prompt=True,enable_thinking=False)
   prefix=tokenizer.encode(prompt,add_special_tokens=False);text=prompt+answer+'<|im_end|>'
   ids=tokenizer.encode(text,add_special_tokens=False)
-  assert ids[:len(prefix)]==prefix and ids[-1]==248046
+  require(ids[:len(prefix)]==prefix and ids[-1]==248046, 'tokenizer changed the supervised suffix')
   samples.append({'messages':messages,'answer':answer,'rendered':text,'prompt_length':len(prefix),
                   'tokens':ids[:-1],'labels':ids[1:],'mask':[float(i>=len(prefix)-1) for i in range(len(ids)-1)]})
  directory.mkdir(parents=True)
@@ -86,7 +86,7 @@ def reference(directory,artifact):
  model.freeze()
  for lora in loras:lora.unfreeze(recurse=False,keys=['lora_a','lora_b'])
  model.eval()
- assert set(dict(tree_flatten(model.trainable_parameters())))==set(initial)
+ require(set(dict(tree_flatten(model.trainable_parameters())))==set(initial), 'unexpected trainable parameter set')
  keys=mx.random.split(native_state['rng_key'],2)
  selected=int(mx.random.randint(0,len(samples),(1,),key=keys[1]).item());sample=samples[selected]
  def objective(model):
@@ -96,7 +96,7 @@ def reference(directory,artifact):
   return (ce*mask).sum()/mask.sum(),logits
  normal_loss,normal_logits=objective(model);mx.eval(normal_loss,normal_logits)
  (loss,ad_logits),gradients=nn.value_and_grad(model,objective)(model)
- assert mx.array_equal(normal_logits,ad_logits).item() and normal_loss.item()==loss.item(),'AD changed reference primal'
+ require(mx.array_equal(normal_logits,ad_logits).item() and normal_loss.item()==loss.item(), 'AD changed reference primal')
  flat_grad=dict(tree_flatten(gradients));mx.eval(loss,gradients)
  mx.save_safetensors(str(directory/'reference.grad.safetensors'),flat_grad|{'loss':loss})
  optimizer=optim.Adam(learning_rate=config['optimizer']['learning_rate'],betas=(0.9,0.999),eps=1e-8,bias_correction=False)
@@ -113,20 +113,20 @@ def reference(directory,artifact):
 
 def compare_tensors(native_path,reference_path,*,relative,absolute,exact=False):
  import mlx.core as mx
- a,b=mx.load(str(native_path)),mx.load(str(reference_path));assert set(a)==set(b),(set(a)-set(b),set(b)-set(a))
+ a,b=mx.load(str(native_path)),mx.load(str(reference_path));require(set(a)==set(b), (set(a)-set(b),set(b)-set(a)))
  metrics={}
  for name in sorted(a):
-  actual,expected=a[name],b[name];assert actual.shape==expected.shape and actual.dtype==expected.dtype,name
+  actual,expected=a[name],b[name];require(actual.shape==expected.shape and actual.dtype==expected.dtype, name)
   if exact:
-   assert mx.array_equal(actual,expected).item(),name
+   require(mx.array_equal(actual,expected).item(), name)
    metrics[name]={'exact':True};continue
   x=actual.astype(mx.float32);y=expected.astype(mx.float32)
   maximum=mx.max(mx.abs(x-y)).item() if x.size else 0.0
   rms=mx.sqrt(mx.mean(mx.square(y))).item() if x.size else 0.0
   rmse=mx.sqrt(mx.mean(mx.square(x-y))).item() if x.size else 0.0
   scaled=rmse/rms if rms else rmse
-  if name=='loss':assert maximum<=0.001,(name,maximum)
-  else:assert maximum<=absolute and scaled<=relative,(name,maximum,scaled)
+  if name=='loss':require(maximum<=0.001, (name,maximum))
+  else:require(maximum<=absolute and scaled<=relative, (name,maximum,scaled))
   metrics[name]={'max_absolute_error':maximum,'scaled_rmse':scaled,'reference_rms':rms}
  return metrics
 
@@ -135,7 +135,7 @@ def validate(directory,artifact,binary):
  report_path=directory/'report.json'
  if report_path.exists():raise ValueError('D5 report exists; prepare a fresh directory')
  prep=json.loads((directory/'preparation.json').read_text())
- assert sha(directory/'data.json')==prep['data_sha256'] and sha(directory/'config.json')==prep['config_sha256'] and sha(artifact/'artifact.json')==prep['artifact_manifest_sha256']
+ require(sha(directory/'data.json')==prep['data_sha256'] and sha(directory/'config.json')==prep['config_sha256'] and sha(artifact/'artifact.json')==prep['artifact_manifest_sha256'], 'prepared inputs or model identity changed')
  report={'status':'running','started_at':datetime.now().astimezone().isoformat(),'preparation':prep,
          'binary_sha256':sha(binary),'tolerances':{'gradient_scaled_rmse':.03,'gradient_max_absolute':.01,'update_scaled_rmse':.01,'update_max_absolute':.00001,'loss_max_absolute':.001,'reload_resume':'exact'},'workers':{},'checks':{}}
  suffix=directory.name+'-'+str(int(time.time()));prefix='d5-'+suffix
@@ -157,7 +157,7 @@ def validate(directory,artifact,binary):
   if success:
    require_success(result,name);record['result']=json.loads(result.stdout)
    if latency is not None:record['pause_latency_seconds']=latency
-  else:assert result.returncode!=0,name
+  else:require(result.returncode!=0, name)
   report['workers'][name]=record;write(report_path,report)
   return output
  try:
@@ -166,16 +166,16 @@ def validate(directory,artifact,binary):
   step=execute('step',{'action':'step','adapter_checkpoint':prefix+'-adapter','verify_frozen':True})
   report['checks']['reference_gradient']=compare_tensors(str(step)+'.grad.safetensors',directory/'reference.grad.safetensors',relative=.03,absolute=.01)
   report['checks']['reference_update']=compare_tensors(step,directory/'reference.state.safetensors',relative=.01,absolute=.00001)
-  ref=json.loads((directory/'reference.json').read_text());assert ref['sample_id']==report['workers']['step']['result']['sample_id']
-  assert report['workers']['initial']['result']['zero_adapter_logits_equal'] and report['workers']['step']['result']['frozen_parameters_equal']==924
+  ref=json.loads((directory/'reference.json').read_text());require(ref['sample_id']==report['workers']['step']['result']['sample_id'], 'sample selection differs from reference')
+  require(report['workers']['initial']['result']['zero_adapter_logits_equal'] and report['workers']['step']['result']['frozen_parameters_equal']==924, 'frozen parameter or zero-adapter check failed')
   reload=execute('reload',{'action':'reload_adapter','adapter_checkpoint':prefix+'-adapter'})
   report['checks']['adapter_reload']=compare_tensors(reload,str(step)+'.forward.safetensors',relative=0,absolute=0,exact=True)
   continuous=execute('continuous',{'action':'train','steps':3,'checkpoint':prefix+'-continuous'})
   paused=execute('paused',{'action':'train','steps':3,'checkpoint':prefix+'-split','pause_after':1,'ready':str(directory/'ready')},pause=True)
-  assert report['workers']['paused']['result']['paused'] and report['workers']['paused']['result']['step']==1
+  require(report['workers']['paused']['result']['paused'] and report['workers']['paused']['result']['step']==1, 'pause did not stop at step one')
   resumed=execute('resumed',{'action':'train','steps':3,'resume':prefix+'-split','checkpoint':prefix+'-resumed'})
   report['checks']['new_process_resume']=compare_tensors(resumed,continuous,relative=0,absolute=0,exact=True)
-  assert report['workers']['resumed']['result']['losses']==report['workers']['continuous']['result']['losses']
+  require(report['workers']['resumed']['result']['losses']==report['workers']['continuous']['result']['losses'], 'resumed loss history differs')
   changed=json.loads((directory/'config.json').read_text());changed['optimizer']['learning_rate']*=2;write(directory/'wrong-config.json',changed)
   execute('wrong-identity',{'action':'restore','resume':prefix+'-split'},config_path=directory/'wrong-config.json',success=False)
   report['status']='passed'

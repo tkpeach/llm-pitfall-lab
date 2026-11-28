@@ -68,11 +68,11 @@ int main(int argc, char **argv) {
     const bool observed = request.value("observed", true);
     const int generate = request.value("generate", 0);
     const auto generation_tokens = request.value("generation_tokens", tokens);
-    require(!tokens.empty() && tokens.size() <= 128 && !candidates.empty() &&
-                candidates.size() <= 3,
+    require(!tokens.empty() && tokens.size() <= (candidates.empty() ? 512 : 128) &&
+                (!candidates.empty() || (generate > 0 && !observed)) && candidates.size() <= 3,
             "invalid scoring work bound");
     require(generate >= 0 && generate <= 128 && !generation_tokens.empty() &&
-                generation_tokens.size() <= 128,
+                generation_tokens.size() <= (candidates.empty() ? 512 : 128),
             "invalid generation work bound");
     for (const auto &answer : candidates) {
       require(!answer.empty() && answer.size() <= 8 && tokens.size() + answer.size() - 1 <= 128,

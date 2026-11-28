@@ -45,3 +45,5 @@
 ## 目标训练与完整恢复
 
 训练 worker 调用正式 `src/training/`，保持同一模型前向与既有 BF16 GDN Metal 主路径；Python 只准备数据、运行独立参考和驱动进程。输入上限 128 token、16 条样本，短运行总目标步数 1–8；仅验收两条 23-token 数字回答，不读取候选封存 test。数据、配置和模型身份不符时拒绝，不自动从头训练。完整契约、命令、状态布局、当前证据与限制统一见 [D5 短验证](../../../docs/training-validation.md)。关闭测试仍构建 `lab_gdn_backward_probe` 与 `lab_qwen35_training_probe`；固定验收及状态破坏用例属于 [tests/training/](../../../tests/training/test_target.py)。
+
+候选 dev 中文订单零样本生成、严格评分和订单分组报告见[任务基线](../../../docs/task-spec.md#候选开发集的固定-4b-基线)。

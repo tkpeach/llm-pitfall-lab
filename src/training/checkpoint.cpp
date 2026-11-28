@@ -1,5 +1,6 @@
 // 目标训练的语义状态与 adapter 发布；复用原有资源预检、写入会话和检查点容器。
 #include "storage/writer.hpp"
+#include "training/checkpoint_space.hpp"
 #include "training/qwen35.hpp"
 #include <chrono>
 #include <cmath>
@@ -75,7 +76,7 @@ checkpoint::Verified save(const std::filesystem::path &root,
     bytes += count * 4;
   }
   require(c::all_finite(values), "training save nonfinite");
-  const auto peak = 3 * bytes + 1024 * 1024;
+  const auto peak = staging_peak(bytes);
   const auto snapshot = resources::inspect(root, policy);
   if (!snapshot) {
     throw std::runtime_error(snapshot.error());
@@ -110,8 +111,11 @@ checkpoint::Verified save(const std::filesystem::path &root,
                   {"scale", state.adapter.scale},
                   {"step", state.step},
                   {"optimizer", optimizer(o)}};
-    checkpoint::Request request{
-        std::move(name), identity, metadata.dump(), {{filename, source}}, peak};
+    checkpoint::Request request{std::move(name),
+                                identity,
+                                metadata.dump(),
+                                {{filename, source}},
+                                publish_peak(std::filesystem::file_size(source))};
     const auto published = checkpoint::save(root, policy, request);
     session.discard_directory(stage);
     if (!published) {

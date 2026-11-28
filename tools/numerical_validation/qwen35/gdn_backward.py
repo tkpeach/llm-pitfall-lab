@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
-from process import run,require_success
+from process import require,run,require_success
 
 NAMES=('q','k','v','decay','beta','initial')
 
@@ -39,12 +39,12 @@ def main():
     actual=mx.load(str(out));metrics={}
     for name,target in expected.items():
      observed=actual[name]
-     assert target.shape==observed.shape and target.dtype==observed.dtype,name
+     require(target.shape==observed.shape and target.dtype==observed.dtype, name)
      diff=observed.astype(mx.float32)-target.astype(mx.float32)
      maximum=mx.max(mx.abs(diff)).item();rms=mx.sqrt(mx.mean(mx.square(target.astype(mx.float32)))).item()
      rmse=mx.sqrt(mx.mean(mx.square(diff))).item();scaled=rmse/rms if rms else rmse
      metrics[name]={'max_absolute_error':maximum,'scaled_rmse':scaled}
-     assert maximum<=0.01 and scaled<=0.03,(name,metrics[name])
+     require(maximum<=0.01 and scaled<=0.03, (name,metrics[name]))
     report['cases'].append({'shape_parameters':[batch,time,hk,hv,dk,dv],'metrics':metrics})
   report['status']='passed'
  except BaseException as error:
