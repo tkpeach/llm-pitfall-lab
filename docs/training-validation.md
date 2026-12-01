@@ -17,7 +17,7 @@
 | --- | --- |
 | dtype、shape、可训练名称及标签/mask | 严格相同；输入非法、梯度或状态非有限必须拒绝 |
 | 小型 GDN 梯度 | 每项 scaled RMSE ≤ 0.03，最大绝对误差 ≤ 0.01；另外通过解析读出及整段/分块梯度检查 |
-| 目标 loss | 绝对误差 ≤ 0.001 |
+| 目标 loss（含一步更新状态中的 loss 历史） | 绝对误差 ≤ 0.001；同一步的 RNG 与样本 ID 保持原整数类型、逐项严格相同 |
 | 目标 adapter 梯度 | 每个张量 scaled RMSE ≤ 0.03，最大绝对误差 ≤ 0.01；预期零梯度单独检查，首步 B=0 时 A 梯度为零不算能力缺失 |
 | 一次 Adam 更新及两个 moment | 每项 scaled RMSE ≤ 0.01，最大绝对误差 ≤ 0.00001 |
 | adapter 保存后新进程重载 | 参数逐项严格相同，同输入 logits/状态及 loss 严格相同 |
@@ -71,7 +71,7 @@ cmake --build runs/d5/release -j 2
 
 - `training.contracts` 检查非法 tokens/labels/mask 与 Adam 参数；`training.loss` 对照均匀分布的解析 loss/梯度和零监督位置。
 - `compute.gated_delta` 检查解析、六类梯度及分块；`compute.gated_delta_reference` 以两组分组 head、非零初态和双 cotangent 对照独立上游运算参考。
-- 显式设置 `LAB_QWEN35_ARTIFACT` 后注册 `training.target`：64 项梯度、195 项一次更新状态、924 项冻结基座、130 项 adapter 重载观测、195 项连续/新进程恢复状态，以及错误身份和八类语义破坏的拒绝；三步后全部 A/B 均已改变。语义破坏用例重算容器摘要，确保由训练层拒绝，不以摘要失配代替。
+- 显式设置 `LAB_QWEN35_ARTIFACT` 后注册 `training.target`：64 项梯度、195 项一次更新状态、924 项冻结基座、130 项 adapter 重载观测、195 项连续/新进程恢复状态，以及错误身份和八类语义破坏的拒绝；三步后全部 A/B 均已改变。语义破坏用例重算容器摘要，确保由训练层拒绝，不以摘要失配代替。该用例的暂存目录在通过后删除，报告写到构建目录；失败时保留暂存目录供诊断，需人工清理。
 - `training.worker_lease` 在不初始化 GPU 的情况下验证并发拒绝。worker 与 Python 子进程均有超时和失败回收；进程已退出才启动下一阶段。
 
 当前固定 4B、两条 23-token 样本、每条最后两个 token 监督的 D5 短关口已通过目标行为验证。loss 与 64 项梯度、一次更新及 moment 的独立参考误差为 0；真实信号暂停后新进程续接与连续三步严格一致。实际代码身份、报告、全部检查结果和资源由 [当前快照](../evidence/current.json)维护。此结论不代表长序列、长训练、任务收益、完整 SFT/RL 或完整一期已完成。

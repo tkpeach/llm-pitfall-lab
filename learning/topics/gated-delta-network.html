@@ -15,7 +15,7 @@ html{color-scheme:light dark}body{overflow-wrap:anywhere;font-family:-apple-syst
 <main>
 <h1 id="gdn">Gated Delta Network：计算链、状态与 Metal kernel</h1>
 <p>Gated Delta Network（GDN，门控 Delta 网络）是一种线性注意力风格的序列模块。它用固定形状的状态矩阵持续汇总历史关联：每个 token 到来时，先衰减旧状态，再比较旧状态对当前 key 的响应与当前 value，按差值修正状态，最后由 query 读取输出。它与标准 Softmax Attention 都使用 Q/K/V，但保存和检索历史的算法不同；GDN 不是“窗口变短的全注意力”。</p>
-<p>本篇整合了<a href="https://chatgpt.com/c/6ae59f7c-232c-83ea-a4f9-55ccc9c29d92">GDN 全面介绍与架构比较</a>、<a href="https://chatgpt.com/c/6ae7fd93-c4e8-83e8-bff5-17c7bdd36b46">GDN 门控、数值例子与关联记忆问答</a>，以及本仓库 Qwen3.5 源码走读。聊天中的概念解释在下文按机制重组；具体实现以链接的仓库源码为准。</p>
+<p>本篇把两轮关于 GDN 的讨论（架构比较；门控、数值例子与关联记忆）和本仓库 Qwen3.5 源码走读按机制重组。阅读不依赖原聊天记录；具体实现以链接的仓库源码为准。</p>
 <p>具体案例为固定 Qwen3.5-4B 的纯文本实现：调用方 <a href="../../src/model/qwen35.cpp">Qwen35::delta / attention / forward</a>，计算接口 <a href="../../src/compute/gated_delta.hpp">gated_delta.hpp</a>，BF16 内核 <a href="../../src/compute/mlx/gated_delta.cpp">gated_delta.cpp</a>。固定数值只适用于该模型；下文线程布局只描述这份 BF16 前向 kernel，不自动适用于原生 float32 路径或其他 GDN 算法。</p>
 <p>线程网格、threadgroup、Metal 内建线程坐标以及 MLX <code>CustomKernelFunction</code> 的通用概念已单独整理在 <a href="gpu-kernel-fundamentals.html">GPU kernel 基础专题</a>；本篇只讲这些机制如何映射到 GDN 的张量和状态计算。</p>
 <nav aria-label="本页目录"><ul>

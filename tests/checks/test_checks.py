@@ -41,6 +41,69 @@ class RepositoryChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source inventory differs"):
             check_evidence(self.root)
 
+    def test_evidence_inventory_ignores_finder_metadata(self):
+        # .DS_Store 由 Finder 在本机生成且不入 Git；它既不能进入清单，也不能让核对失败。
+        self.evidence_fixture()
+        (self.root / "src/.DS_Store").write_bytes(b"finder metadata")
+        self.assertNotIn("src/.DS_Store", source_inventory(self.root))
+        check_evidence(self.root)
+
+    def learning_fixture(self):
+        (self.root / "learning/topics").mkdir(parents=True)
+        (self.root / "learning/README.html").write_text(
+            '<h1 id="index">目录</h1><a href="topics/note.html#机制">笔记</a>\n')
+        note = self.root / "learning/topics/note.html"
+        note.write_text('<h2 id="机制">机制</h2><a href="../README.html#index">目录</a>'
+                        '<a href="../../docs/design.md#%E8%BE%B9%E7%95%8C">设计</a>'
+                        '<a href="https://example.org/missing#x">外部</a>\n')
+        return note
+
+    def test_learning_local_links_and_anchors_are_accepted(self):
+        self.learning_fixture()
+        check_docs(self.root)
+
+    def test_learning_broken_link_is_rejected(self):
+        note = self.learning_fixture()
+        note.write_text(note.read_text().replace("../README.html#index", "../missing.html"))
+        with self.assertRaisesRegex(ValueError, "broken"):
+            check_docs(self.root)
+
+    def test_learning_missing_anchor_is_rejected(self):
+        note = self.learning_fixture()
+        note.write_text(note.read_text().replace("../README.html#index", "../README.html#absent"))
+        with self.assertRaisesRegex(ValueError, "missing anchor"):
+            check_docs(self.root)
+        note.write_text(note.read_text().replace("../README.html#absent", "../README.html#index")
+                        .replace("design.md#%E8%BE%B9%E7%95%8C", "design.md#absent"))
+        with self.assertRaisesRegex(ValueError, "missing heading"):
+            check_docs(self.root)
+
+    def test_learning_single_quoted_broken_link_is_rejected(self):
+        note = self.learning_fixture()
+        note.write_text(note.read_text() + "<a href='missing.html'>失效</a>")
+        with self.assertRaisesRegex(ValueError, "broken"):
+            check_docs(self.root)
+
+    def test_learning_comment_cannot_define_anchor(self):
+        note = self.learning_fixture()
+        note.write_text(note.read_text() + '<!-- <i id="ghost"></i> --><a href="#ghost">幽灵</a>')
+        with self.assertRaisesRegex(ValueError, "missing anchor"):
+            check_docs(self.root)
+
+    def test_learning_commented_link_is_ignored(self):
+        note = self.learning_fixture()
+        note.write_text(note.read_text() + '<!-- <a href="missing.html">已移除</a> -->')
+        check_docs(self.root)
+
+    def test_learning_real_href_is_distinct_from_data_href(self):
+        note = self.learning_fixture()
+        original = note.read_text()
+        note.write_text(original + '<a data-href="missing.html" href="#机制">机制</a>')
+        check_docs(self.root)
+        note.write_text(original + '<a data-href="#机制" href="missing.html">失效</a>')
+        with self.assertRaisesRegex(ValueError, "broken"):
+            check_docs(self.root)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

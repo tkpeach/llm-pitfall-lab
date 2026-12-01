@@ -1,6 +1,7 @@
 """D0 仓库检查；静态边界检查用于补充运行验证，不能替代运行测试。"""
 import argparse
 import hashlib
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -10,7 +11,11 @@ from urllib.parse import unquote, urlsplit
 
 
 def source_inventory(root: Path) -> dict[str, str]:
-    """仅收集运行/构建输入；正式文档和验收证据由独立规则检查。"""
+    """仅收集运行/构建输入；正式文档和验收证据由独立规则检查。
+
+    排除解释器缓存和 Finder 的 .DS_Store：它们由本机生成且不入 Git，
+    纳入后会让换机器检出或一次目录浏览改变源码身份。
+    """
     root = root.resolve()
     files = {root / name for name in
              (".clang-format", ".python-version", "CMakeLists.txt", "pyproject.toml", "uv.lock")
@@ -18,7 +23,7 @@ def source_inventory(root: Path) -> dict[str, str]:
     for directory in ("cmake", "src", "tests", "tools", "configs", "fixtures", "third_party"):
         files.update(path for path in (root / directory).rglob("*")
                      if path.is_file() and "__pycache__" not in path.parts
-                     and path.suffix != ".pyc")
+                     and path.suffix != ".pyc" and path.name != ".DS_Store")
     return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(files)}
 
@@ -48,6 +53,49 @@ def heading_ids(text: str):
         ids.add(base if not suffix else f"{base}-{suffix}")
         counts[base] = suffix + 1
     return ids
+
+
+class HtmlNavigation(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.targets = []
+        self.ids = set()
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name == "href" and tag == "a" and value:
+                self.targets.append(value)
+            elif name == "id" and value:
+                self.ids.add(value)
+
+
+def check_learning(root: Path):
+    """学习笔记的本地链接与锚点；不校验远端网页，也不判断内容是否与源码一致。"""
+    pages = {}
+
+    def page(path):
+        if path not in pages:
+            parser = HtmlNavigation()
+            parser.feed(path.read_text())
+            parser.close()
+            pages[path] = parser
+        return pages[path]
+
+    for file in sorted((root / "learning").rglob("*.html")):
+        for target in page(file).targets:
+            url = urlsplit(target)
+            if url.scheme or url.netloc:
+                continue
+            path = (file.parent / unquote(url.path)).resolve() if url.path else file
+            if not path.is_relative_to(root) or not path.exists():
+                raise ValueError(f"broken or out-of-repository link: {file.relative_to(root)} -> {target}")
+            fragment = unquote(url.fragment)
+            if not fragment:
+                continue
+            if path.suffix == ".html" and fragment not in page(path).ids:
+                raise ValueError(f"missing anchor: {file.relative_to(root)} -> {target}")
+            if path.suffix == ".md" and fragment not in heading_ids(path.read_text()):
+                raise ValueError(f"missing heading: {file.relative_to(root)} -> {target}")
 
 
 def check_docs(root: Path):
@@ -107,6 +155,7 @@ def check_docs(root: Path):
     missing = set((root / "docs").glob("*.md")) - indexed - {index}
     if missing:
         raise ValueError(f"formal documents missing from docs/README.md: {sorted(map(str, missing))}")
+    check_learning(root)
 
 
 def check_commands(root: Path, commands: list[dict]):

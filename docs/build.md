@@ -114,17 +114,18 @@ ctest --test-dir runs/build --output-on-failure --no-tests=error
 
 | 测试 | 检查内容 |
 | --- | --- |
-| `project.docs` | 正式文档的本地内联链接、标题锚点和总入口索引覆盖；不校验远端网页 |
+| `project.docs` | 正式文档的本地内联链接、标题锚点和总入口索引覆盖，以及 `learning/` 下 HTML 的本地链接与锚点；不校验远端网页，不判断笔记内容是否与源码一致 |
 | `project.build_boundary` | 实际编译数据库中的 C++23、研究目录依赖边界，以及原生 CLI 和 GPU 集成测试的直接动态链接 |
-| `project.evidence` | 当前源码清单及 SHA-256 与快照一致；拒绝新增、删除、内容变化和正式文档混入，不判断验收结论是否充分 |
+| `project.evidence` | 当前源码清单及 SHA-256 与快照一致；拒绝新增、删除、内容变化和正式文档混入，不判断验收结论是否充分。清单不含解释器缓存和 Finder 的 `.DS_Store` |
 | `dependencies.sdk` | 所选辅助环境与 SDK 文件及版本 |
 | `dependencies.lock` | `uv lock --offline --check`，锁文件过期或离线所需元数据缺失时报错；不自动更新或下载 |
 | `checks.failure_cases` | 用受控错误验证导航、编译标准、SDK、依赖边界及证据清单/哈希检查能拒绝问题 |
 | `cli.contract` | 从无关工作目录验证原生帮助、版本及错误用法 |
 | `training.contracts`、`training.loss` | 样本/优化器拒绝行为、解析 masked loss 与梯度 |
 | `compute.gated_delta_reference` | 独立上游递推参考与六类 GDN 梯度 |
+| `training.scratch_cleanup`、`training.validation_guards` | 不加载模型，检查暂存目录的清理与失败保留，以及优化模式下张量比较和错误身份拒绝的判据 |
 | `training.worker_lease` | GPU 初始化前拒绝同运行目录并发 worker |
-| `training.target` | 显式固定制品存在时，目标梯度/Adam、adapter 重载、真实暂停、新进程续接及语义拒绝 |
+| `training.target` | 显式固定制品存在时，目标梯度/Adam、adapter 重载、真实暂停、新进程续接及语义拒绝。每次在 `runs/d5-target-*` 新建约 220 MB 暂存目录，通过后删除，失败时保留供诊断；`runs/checkpoints/` 下每次发布的约 16 MB 检查点不自动清理 |
 | `gpu.smoke` | CTest 直接从独立工作目录运行 C++ 集成测试，调用正式初始化后验证 GPU 前向/反向 |
 | `compute.gated_delta` | BF16 混合精度及原生 float32 路径的解析递推和分块状态对照 |
 | `compute.tensor` | 不透明项目 Tensor 的基本运算、形状/dtype、不同输入的 compile 回调、项目类型自动微分、单步参数更新与 tensor 文件往返 |

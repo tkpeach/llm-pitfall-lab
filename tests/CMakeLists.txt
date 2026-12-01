@@ -185,6 +185,13 @@ target_compile_options(lab_training_loss PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME training.loss COMMAND lab_training_loss)
 set_tests_properties(training.loss PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 60)
 
+add_test(NAME training.scratch_cleanup COMMAND "${Python3_EXECUTABLE}"
+  "${PROJECT_SOURCE_DIR}/tests/training/test_scratch.py")
+set_tests_properties(training.scratch_cleanup PROPERTIES LABELS "host" TIMEOUT 15)
+add_test(NAME training.validation_guards COMMAND "${Python3_EXECUTABLE}" -O
+  "${PROJECT_SOURCE_DIR}/tests/training/test_validation_guards.py")
+set_tests_properties(training.validation_guards PROPERTIES LABELS "host" TIMEOUT 30)
+
 add_test(NAME training.worker_lease COMMAND "${Python3_EXECUTABLE}"
   "${PROJECT_SOURCE_DIR}/tests/training/test_lease.py" --binary "$<TARGET_FILE:lab_qwen35_training_probe>")
 set_tests_properties(training.worker_lease PROPERTIES LABELS "host" TIMEOUT 15)

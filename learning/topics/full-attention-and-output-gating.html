@@ -251,14 +251,14 @@ qg[1] = G：   [1,T,16,256]
 <tr><td>GQA 读取</td><td>scaled_dot_product_attention(q,k,v,1/16,mask)</td><td>out=[1,16,T,256]</td></tr>
 <tr><td>合并 head</td><td>transpose → reshape</td><td>out=[1,T,4096]，对应 C</td></tr>
 <tr><td>输出门控</td><td>out * sigmoid(reshape(qg[1],{1,n,4096}))</td><td>Gate 与 out 对齐，[1,T,4096] 逐元素相乘</td></tr>
-<tr><td>输出投影</td><td>linear(...,p+"o_proj")</td><td>W<sub>o</sub>=[2560,4096]；返回 [1,T,2560]</td></tr>
+<tr><td>输出投影</td><td>linear(...,p+"o_proj",adapter)</td><td>W<sub>o</sub>=[2560,4096]；返回 [1,T,2560]。adapter 为空时只有基座投影；非空时在同一输出上加低秩分支</td></tr>
 </tbody></table></div>
 <p>完整函数见 <a href="../../src/model/qwen35.cpp">Qwen35::attention</a>；Norm、RoPE、mask 与 SDPA 的底层封装见 <a href="../../src/compute/mlx/tensor.cpp">MLX Tensor 实现</a>。底层 mx::fast::scaled_dot_product_attention 支持不同数量的 Q/KV head，无需在调用方显式复制 K/V；其 softmax 使用 FP32。公式不保证完整分数矩阵一定被分配，实际融合与数值实现由后端选择。接口语义参见 <a href="https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.fast.scaled_dot_product_attention.html">MLX 文档</a>。</p>
 <h3>9.4 函数外的状态约束与残差</h3>
-<p>attention 的四个参数是当前块 x、层号 i、绝对起点 offset 和可变 AttentionState。调用前 forward 使用 <a href="../../src/model/qwen35_state.cpp">validate_state</a> 校验每层历史 K/V 同时存在、形状为 [1,4,P,256]、BF16 dtype 与 offset 一致；首次 P=0 时缓存为空。attention 只更新本层 KV，不自行推进公共 offset，forward 完成本块全部层后再增加 T。</p>
+<p>attention 有五个参数：当前块 x、层号 i、绝对起点 offset、可变 AttentionState，以及默认为空的 adapter 指针。普通推理不传 adapter；训练路径传入后，只有最后的 o_proj 多出 LoRA 低秩分支 <code>scale × ((x A) B)</code>，Q/K/V 投影、归一化、RoPE 和缓存都不变，细节见 <a href="sft-lora-and-weight-updates.html">SFT、LoRA 与权重更新</a>。调用前 forward 使用 <a href="../../src/model/qwen35_state.cpp">validate_state</a> 校验每层历史 K/V 同时存在、形状为 [1,4,P,256]、BF16 dtype 与 offset 一致；首次 P=0 时缓存为空。attention 只更新本层 KV，不自行推进公共 offset，forward 完成本块全部层后再增加 T。</p>
 <pre><code>// 以 U 表示进入当前整个模型层的隐藏状态
 X = norm(U, input_layernorm)
-Y = attention(X, i, offset, layer_state)
+Y = attention(X, i, offset, layer_state, adapter)   // 推理时 adapter 为空
 U1 = U + Y
 H = norm(U1, post_attention_layernorm)
 U2 = U1 + MLP(H)</code></pre>
