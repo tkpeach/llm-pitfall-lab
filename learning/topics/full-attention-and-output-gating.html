@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全注意力：QKV、多头、缓存与输出门控</title>
+<link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#fafafa;--fg:#222;--muted:#526173;--panel:#edf1f5;--line:#bbc4cf;--link:#205ab1;--soft:#eff4fb;--node:#fff;--yes:#e4f1e8;--no:#eee}
 *{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:1080px;margin:auto;padding:24px;background:var(--bg);color:var(--fg)}a{color:var(--link)}h1,h2,h3{line-height:1.4;scroll-margin-top:1em}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.35em}code,.equation{font-family:ui-monospace,monospace}code{overflow-wrap:anywhere}pre{overflow:auto;background:var(--panel);padding:1em;border-radius:8px}pre code{overflow-wrap:normal}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid var(--line);padding:.5em;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:var(--panel)}.table-scroll{overflow-x:auto}.equation{background:var(--panel);padding:.8em 1em;margin:1em 0;overflow-wrap:anywhere}.equation .line{display:block;margin:.3em 0}.note{border-left:4px solid var(--link);background:var(--soft);padding:.8em 1em}.example{border-left:3px solid var(--line);padding-left:1em}figure{margin:1.4em 0;padding:1em;background:var(--soft);border-radius:10px}figcaption{color:var(--muted);margin-top:.8em}.flow{display:grid;gap:.5em;text-align:center}.node{border:1px solid var(--line);border-radius:7px;padding:.65em;background:var(--node);overflow-wrap:anywhere}.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}.branches.triple{grid-template-columns:repeat(3,minmax(0,1fr))}.branch{display:grid;gap:.4em;align-content:start}.arrow{color:var(--muted);text-align:center}.join{font-weight:600}.mask td,.mask th{text-align:center}.allow{background:var(--yes)}.deny{background:var(--no)}nav ul{display:flex;flex-wrap:wrap;gap:.3em 1.4em;padding-left:1.3em}.compact{font-size:.92em}.sources li{margin-bottom:.5em}
@@ -13,7 +15,7 @@
 </head>
 <body>
 <nav><a href="../README.html">学习笔记</a> · <a href="model-knowledge-guide.html">模型知识导读</a> · <a href="gated-delta-network.html">GDN 对照</a></nav>
-<main>
+<main data-copy-code>
 <h1>全注意力：QKV、多头、缓存与输出门控</h1>
 <p>注意力把当前查询与允许访问的位置逐一匹配，再加权组合这些位置携带的信息。本篇从这一机制出发，依次建立投影、多头、位置、因果约束、缓存和输出门控的联系，最后用 Qwen3.5-4B 与仓库实现说明公式怎样落到权重、张量和代码上。</p>
 <p class="note">标准缩放点积注意力是 <strong>O = softmax(QKᵀ / √d + M)V</strong>。输出门控是模型可以增加的结构：在得到 O 后，逐特征乘以 sigmoid(G)，再经输出投影。它不是标准注意力公式本身必有的部分。</p>

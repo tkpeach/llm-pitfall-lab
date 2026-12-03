@@ -1,6 +1,14 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C++ 标准、错误返回与对象生命周期</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>C++ 标准、错误返回与对象生命周期</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+</head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main data-copy-code>
 <h1 id="c23-与错误返回">C++ 标准、错误返回与对象生命周期</h1>
+<nav aria-label="本页目录"><ul>
+<li><a href="#stdexpected-是类型不是新的语法">std::expected 是类型，不是新的语法</a></li>
+<li><a href="#为什么-c23-不等于所有特性都可用">为什么 C++23 不等于所有特性都可用</a></li>
+<li><a href="#object-lifetime">存储与对象生命周期：construct_at、destroy_at、launder</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="stdexpected-是类型不是新的语法"><code>std::expected</code> 是类型，不是新的语法</h2>
 <p><code>std::expected&lt;T, E&gt;</code> 是 C++23 标准库模板，使用普通的 C++ 模板语法，声明在 <code>&lt;expected&gt;</code> 中。它表示一次操作的结果：成功时保存 <code>T</code>，失败时保存 <code>E</code>，两者只存在一种。</p>
 <pre><code class="language-cpp">#include &lt;expected&gt;

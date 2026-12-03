@@ -1,10 +1,23 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>固定模型数值对照：从执行制品到混合缓存</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>固定模型数值对照：从执行制品到混合缓存</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+</head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main data-copy-code>
 <h1 id="固定模型数值对照从执行制品到混合缓存">固定模型数值对照：从执行制品到混合缓存</h1>
 <p>这份笔记记录一次真实模型接入中，如何从分析形成假设、设计验证、解释观察并调整实现。示例使用 Qwen3.5-4B、MLX 0.32.4、MLX-LM 0.32.2 和 Apple M4 / 24 GiB。实验开始于 2026-10-27，仍在推进的验证明确标为待执行；不会把代码已写好等同于已经正确。</p>
 <p>概念背景见 <a href="mlx-and-model-execution.html">MLX、Metal 与模型执行</a>。正式模型身份、操作命令和当前完成情况分别由 <a href="../../docs/model-plan.md">模型路线</a>、<a href="../../docs/model-validation.md">短验证入口</a>、<a href="../../docs/status.md">仓库现状</a> 维护；本页解释验证思路和实验中有学习价值的发现。</p>
 <p>GDN 的计算公式、门控、head 分组与 kernel 步骤集中见 <a href="gated-delta-network.html">GDN 计算专题</a>；与本页实验结论分开维护。</p>
 <p>模型知识的整体阅读路线见 <a href="model-knowledge-guide.html">导读</a>。Qwen 的组件、模块可选性、不同任务路径与转换语义集中见 <a href="qwen35-components-and-weight-conversion.html">Qwen3.5-4B 专题</a>；本页保留这些机制在真实接入中如何被检查和诊断的实验过程。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#1-为什么先固定身份再讨论数值">1. 为什么先固定身份，再讨论数值</a></li>
+<li><a href="#2-从模型结构推导要观察哪些状态">2. 从模型结构推导要观察哪些状态</a></li>
+<li><a href="#3-一个已验证的小问题bf16-接口不一定保留-float32-衰减">3. 一个已验证的小问题：BF16 接口不一定保留 float32 衰减</a></li>
+<li><a href="#4-为什么要在中间层比较而不是只看最终文字">4. 为什么要在中间层比较，而不是只看最终文字</a></li>
+<li><a href="#5-如何理解本次预先设定的判据">5. 如何理解本次预先设定的判据</a></li>
+<li><a href="#6-真实模型中的误差定位与验证设计调整">6. 真实模型中的误差定位与验证设计调整</a></li>
+<li><a href="#performance-measurement">从数值正确到可信计时</a></li>
+<li><a href="#autodiff-primal-and-boundaries">自动微分对照：先核对前向，再核对导数</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="1-为什么先固定身份再讨论数值">1. 为什么先固定身份，再讨论数值</h2>
 <p>模型名称只确定大致对象。执行行为还取决于具体权重 revision、量化格式、权重布局、tokenizer、聊天模板，以及计算代码版本。</p>
 <p>例如，同样叫“4-bit”，仍可能有不同的分组大小、缩放系数、零点/偏置和打包顺序。原始参数为 <code>[输出维度, 输入维度]</code>，在这里每个 uint32 打包八个 4-bit 数值；group size 64 意味着每 64 个输入元素共享一组缩放与偏置。只看文件大小或权重名，不能证明执行方式一致。</p>

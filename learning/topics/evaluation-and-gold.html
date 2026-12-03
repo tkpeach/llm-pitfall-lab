@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>为什么可以用 gold 评估 LLM，又为什么不能只看严格匹配</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>为什么可以用 gold 评估 LLM，又为什么不能只看严格匹配</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+<style>
 .flow-figure{margin:1.2em 0;padding:.8em;border:1px solid #8393a3;border-radius:8px}
 .flow-figure figcaption{font-weight:600;margin-bottom:.4em}
 .flow-scroll{overflow-x:auto}
@@ -12,6 +14,14 @@
 </style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
 <h1 id="为什么可以用-gold-评估-llm又为什么不能只看严格匹配">为什么可以用 gold 评估 LLM，又为什么不能只看严格匹配</h1>
 <p>同一条预测可以通过 JSON 校验、答对五个字段，却在整条评分中得零分。读分数时，先确认比较的单位和分母，再回到原文核对分歧。订单任务的字段和计分规则见 <a href="../../docs/task-spec.md">任务契约</a>。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#gold-不是要求模型背答案">Gold 不是要求模型背答案</a></li>
+<li><a href="#代表性工作如何做">代表性工作如何做</a></li>
+<li><a href="#相等规则应该由字段决定">相等规则应该由字段决定</a></li>
+<li><a href="#当前方法能预期测出什么">当前方法能预期测出什么</a></li>
+<li><a href="#值得进一步完善的评估组合">值得进一步完善的评估组合</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="gold-不是要求模型背答案">Gold 不是要求模型背答案</h2>
 <p>Gold 是给定输入及任务规则下的参考标注。模型看到输入和输出要求，不看到测试答案；评估器在生成结束后比较。能否可靠评分，取决于输入是否足以确定答案、标注是否正确、测试是否独立，以及“什么算相等”是否符合任务。</p>
 <figure class="flow-figure">

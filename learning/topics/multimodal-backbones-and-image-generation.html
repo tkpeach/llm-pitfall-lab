@@ -1,7 +1,20 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>多模态主干、视觉理解与图像生成</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}} .graph-scroll{overflow-x:auto}.graph-scroll svg{display:block;max-width:none}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>多模态主干、视觉理解与图像生成</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+<style>
+.graph-scroll{overflow-x:auto}.graph-scroll svg{display:block;max-width:none}
+</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main data-copy-code>
 <h1 id="多模态主干视觉理解与图像生成">多模态主干、视觉理解与图像生成</h1>
 <p>本笔记整理“图文是否只共享一个主干”“生成图片时模块如何连接”“两种模态是否只在 embedding 上不同”。这里讨论通用机制与几种已公开架构；没有在本项目中执行图像生成实验。整体阅读顺序见 <a href="model-knowledge-guide.html">模型知识导读</a>，固定模型的组成、任务路径与转换集中见 <a href="qwen35-components-and-weight-conversion.html">Qwen3.5-4B 专题</a>。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#1-先明确说的是哪一个主干">1. 先明确说的是哪一个主干</a></li>
+<li><a href="#2-图像生成可以有独立的生成主干">2. 图像生成可以有独立的生成主干</a></li>
+<li><a href="#3-也可以共享主干分别输出文字与图像代码">3. 也可以共享主干，分别输出文字与图像代码</a></li>
+<li><a href="#4-共享主干也不要求图片离散化">4. 共享主干也不要求图片离散化</a></li>
+<li><a href="#5-两种模态的差别贯穿整条链路">5. 两种模态的差别贯穿整条链路</a></li>
+<li><a href="#6-训练目标为何也不同">6. 训练目标为何也不同</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="1-先明确说的是哪一个主干">1. 先明确说的是哪一个主干</h2>
 <p>“主干”指承担主要表征处理的核心网络，不表示整个系统只剩一个神经网络。一个完整多模态模型可以同时有视觉编码主干、共享的语言/多模态主干，以及输入映射和输出解码网络。</p>
 <p>例如，视觉编码网络和特征合并组件可以接到一套共享语言主干上。因此，共享语言主干只有一套，完整模型仍包含多个有参数的计算组件。Qwen 的具体层数和连接见上述专题。</p>

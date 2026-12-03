@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPU kernel 基础：线程网格、线程组与 MLX CustomKernelFunction</title>
+<link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
 <style>
 html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:1080px;margin:auto;padding:24px;background:#fafafa;color:#222}a{color:#205ab1}h1,h2,h3{line-height:1.4;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto;margin:1em 0}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}figure{margin:1.2em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:12px}figcaption{margin-top:.7em}nav ul{display:flex;flex-wrap:wrap;gap:.4em 1.4em;padding-left:1.4em}.note{padding:.8em 1em;border-left:4px solid #6d91bb;background:#eef4fa}@media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}td,th{border-color:#56616f}figure,.note{background:#222c38;border-color:#45556b}}
 </style>
 </head>
 <body>
 <nav><a href="../README.html">学习笔记</a> · <a href="model-knowledge-guide.html">模型知识导读</a> · <a href="gated-delta-network.html">GDN 专题</a></nav>
-<main>
+<main data-copy-code>
 <h1 id="gpu-kernel">GPU kernel 基础：线程网格、线程组与 MLX CustomKernelFunction</h1>
 <p>这篇笔记解释 GPU kernel 如何从 CPU 侧的一次调用变成 GPU 上的一批工作：调用方准备数据和输出规格，给出逻辑线程布局；Metal 为线程提供坐标；GPU 调度线程组执行；kernel 使用坐标计算每个线程读写的数据位置。重点案例是仓库的 MLX/Metal GDN kernel，但线程布局与函数对象的概念也适用于其他自定义 GPU kernel。</p>
 <p>“kernel”在这里指 GPU 上运行的计算函数，不是 CPU kernel（操作系统内核）。CPU 代码负责准备和提交工作；实际 kernel 函数体由 GPU 执行。</p>

@@ -1,8 +1,21 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Qwen3.5-4B 专题：组件、任务路径与权重转换</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}} .graph-scroll{overflow-x:auto}.graph-scroll svg{display:block;max-width:none}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Qwen3.5-4B 专题：组件、任务路径与权重转换</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+<style>
+.graph-scroll{overflow-x:auto}.graph-scroll svg{display:block;max-width:none}
+</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main data-copy-code>
 <h1 id="qwen35-4b-专题组件任务路径与权重转换">Qwen3.5-4B 专题：组件、任务路径与权重转换</h1>
 <p>本页集中解释本轮针对 Qwen 的问题。范围限定为 <code>Qwen/Qwen3.5-4B</code>、revision <code>851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a</code>，不能把这里的层数、参数命名或转换规则推广到整个 Qwen 家族。结构依据为 <a href="https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json">固定官方配置</a>、原始权重索引和固定版本的加载实现。</p>
 <p>通用多模态机制见 <a href="multimodal-backbones-and-image-generation.html">多模态笔记</a>，训练机制见 <a href="sft-lora-and-weight-updates.html">SFT/LoRA 笔记</a>；本页用具体模型串联它们。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#1-一个完整模型为什么会有多个组件">1. 一个完整模型为什么会有多个组件</a></li>
+<li><a href="#2-不同目的会用到哪些组件">2. 不同目的会用到哪些组件</a></li>
+<li><a href="#3-为什么能精确选出-text-部分还能不加载视觉mtp">3. 为什么能精确选出 text 部分，还能不加载视觉/MTP</a></li>
+<li><a href="#4-本项目下载和使用的是哪些部分">4. 本项目下载和使用的是哪些部分</a></li>
+<li><a href="#5-名称布局与数值表示为什么改变">5. 名称、布局与数值表示为什么改变</a></li>
+<li><a href="#6-怎样让转换过程可审查可复现">6. 怎样让转换过程可审查、可复现</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="1-一个完整模型为什么会有多个组件">1. 一个完整模型为什么会有多个组件</h2>
 <p>完整权重包含语言网络、视觉编码与合并组件，以及 MTP 辅助分支。它们有可区分的参数，却不是两个或三个各自独立回答问题的聊天模型。</p>
 <table>

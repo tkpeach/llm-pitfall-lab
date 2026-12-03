@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>POSIX 信号与 `sigaction`</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>POSIX 信号与 `sigaction`</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+<style>
 .flow-figure{margin:1.2em 0;padding:.8em;border:1px solid #8393a3;border-radius:8px}
 .flow-figure figcaption{font-weight:600;margin-bottom:.4em}
 .flow-scroll{overflow-x:auto}
@@ -9,8 +11,17 @@
 .flow-scroll .active{fill:#d9eee9}
 .flow-scroll .edge-line{fill:none;stroke:currentColor;stroke-width:1.6}
 @media(prefers-color-scheme:dark){.flow-scroll .active{fill:#224641}}
-</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main data-copy-code>
 <h1 id="posix-信号与-sigaction">POSIX 信号与 <code>sigaction</code></h1>
+<nav aria-label="本页目录"><ul>
+<li><a href="#信号是通知不是函数调用">信号是通知，不是函数调用</a></li>
+<li><a href="#注册处理规则">注册处理规则</a></li>
+<li><a href="#struct-sigaction-的字段">struct sigaction 的字段</a></li>
+<li><a href="#为什么处理函数要短">为什么处理函数要短</a></li>
+<li><a href="#多线程进程的信号">多线程进程的信号</a></li>
+<li><a href="#常见执行顺序">常见执行顺序</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="信号是通知不是函数调用">信号是通知，不是函数调用</h2>
 <p>信号是操作系统向进程或线程报告事件的一种机制。终端通常把 Ctrl+C 转成 SIGINT 发给前台进程组；其他进程可请求向目标进程发送 SIGTERM；某些硬件异常则会关联到发生异常的线程。</p>
 <p>每种信号都有一个处理规则，称为 disposition：执行默认动作、忽略，或运行程序注册的处理函数。<code>sigaction()</code> 用来查询或更改这个规则；它不负责发送信号。SIGKILL 和 SIGSTOP 不能被捕获、忽略或屏蔽。</p>

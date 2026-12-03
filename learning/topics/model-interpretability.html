@@ -1,8 +1,20 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>模型内部与行为的可解释性</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>模型内部与行为的可解释性</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+</head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
 
 <h1 id="model-interpretability">模型内部与行为的可解释性</h1>
 <p>本专题回答：怎样操作已有方法观察模型内部与输出的关系，怎样在没有正结果时仍交付可信的实验报告？这里整理方法、判断边界及 <a href="#initial-report-plan">初步报告实验计划</a>，以固定模型作为学习实践环境。首轮实测结果见 <a href="#initial-report-v1">初步报告</a>；实验方案与实际结果分别保留。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#evidence">能看到张量，不等于能解释行为</a></li>
+<li><a href="#mature-methods">成熟方法调研：哪些结论有依据，哪些仍有争议</a></li>
+<li><a href="#methods">三层方法怎样配合</a></li>
+<li><a href="#metrics">怎样读分数和负结果</a></li>
+<li><a href="#report">一份合格的初步报告</a></li>
+<li><a href="#initial-report-plan">初步报告实验计划</a></li>
+<li><a href="#initial-report-v1">首轮观察报告入口</a></li>
+<li><a href="#review">复习问题</a></li>
+</ul></nav>
 <h2 id="evidence">能看到张量，不等于能解释行为</h2>
 <p>运行可观测性关心耗时、内存、日志和计算是否执行；模型可解释性关心某个内部表征或计算与指定行为有什么关系。例如，订单数量从“二本”变为“三本”，既可能改变正确答案，也会改变大量激活。看到激活变化只是事实；认为某层“识别了数量”是解释假设；在控制条件下替换该处激活并使数量偏好相应改变，才增加有限的干预证据。三者需要分别记录。</p>
 <p>“没有可观察性”至少有四种不同含义：采集工具没能工作；指定行为本身没有稳定出现；读出器没读到稳定信号；做了有效干预却没有测到预期效果。前一种是测量缺口，后几种是带条件的实验结果。它们都不能推出模型不存在可解释机制。</p>

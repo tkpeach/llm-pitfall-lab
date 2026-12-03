@@ -1,7 +1,14 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>学习笔记</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>学习笔记</title><link rel="stylesheet" href="assets/reading.css">
+<script defer src="assets/reading.js"></script>
+</head><body><main>
 <h1 id="学习笔记">学习笔记</h1>
 <p>这里整理你在项目中提出的问题及讨论出的知识点，帮助理解、复习和继续追问。项目做到哪里看 <a href="../docs/status.md">仓库现状</a>，如何构建和运行看 <a href="../docs/build.md">操作指南</a>。本目录关注知识内容，不重复维护项目状态。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#主题索引">主题索引</a></li>
+<li><a href="#维护方式">维护方式</a></li>
+<li><a href="#pitfall-记录要求">pitfall 记录要求</a></li>
+</ul></nav>
 <h2 id="主题索引">主题索引</h2>
 <p>模型相关内容统一从 <a href="topics/model-knowledge-guide.html">模型知识导读</a> 阅读：先理解通用组件与任务路径，再看 Qwen3.5-4B 专题、SFT/LoRA 和数值诊断实践。下表保留各篇直接入口。</p>
 <table>
@@ -58,6 +65,7 @@
 <p>这些内容已在讨论中解释，不据此推断你已经掌握或亲手实践；笔记末尾的问题可用于自查，有疑问时继续补充解释。</p>
 <h2 id="维护方式">维护方式</h2>
 <p><strong>格式：</strong> <code>learning/</code> 下新增和维护的学习文档、索引及案例统一使用 HTML 格式；已有主题直接维护 HTML，不另建 Markdown 副本。新增主题或案例时更新对应索引，保持相对链接与章节锚点可用；<code>project.docs</code> 检查会拒绝失效的本地链接和锚点，但不判断内容是否仍与源码一致。图示应支持本地离线浏览。正式文档链接直接指向 Markdown 源文件。</p>
+<p>学习页可直接用浏览器离线打开。长页提供章节跳转、阅读进度和返回顶部，示例页支持浏览器许可下的复制。编辑页面时参考 <a href="../docs/maintenance.md#文档可读性与设计">文档可读性与设计</a>。</p>
 <ul>
 <li><strong>观察报告：</strong>实际学习观察遵循 <a href="experiments/README.html#report-contract">分方法观察报告约定</a>：后续每种不同观察方法均单独维护 HTML 过程文件，整体过程与综合结论另设文件；从 <a href="experiments/README.html">观察报告索引</a> 进入。JSON 附件不替代逐步过程、实际结果和解释。</li>
 <li><strong>自动筛选范围：</strong> 本仓库对话中，每当用户追问“是什么、为什么、如何工作”，或讨论了可迁移的技术原理、API/系统机制、方法取舍与适用边界，助手应自动判断是否值得固化；用户明确要求整理时直接执行。无需等用户再次提出“记笔记”。</li>

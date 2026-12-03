@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>纯文本 SFT、LoRA 与权重更新</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>纯文本 SFT、LoRA 与权重更新</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+<style>
 .flow-figure{margin:1.2em 0;padding:.8em;border:1px solid #8393a3;border-radius:8px}
 .flow-figure figcaption{font-weight:600;margin-bottom:.4em}
 .flow-scroll{overflow-x:auto}
@@ -9,10 +11,18 @@
 .flow-scroll .active{fill:#d9eee9}
 .flow-scroll .edge-line{fill:none;stroke:currentColor;stroke-width:1.6}
 @media(prefers-color-scheme:dark){.flow-scroll .active{fill:#224641}}
-</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main data-copy-code>
 <h1 id="纯文本-sftlora-与权重更新">纯文本 SFT、LoRA 与权重更新</h1>
 <p>本笔记解释训练目标与参数更新方式的区别，及训练结果如何改变模型行为。先用一个预测位置看 loss，再沿一个线性层追踪梯度。文中的列向量公式用于推导，行向量写法对应项目代码。固定模型的验证条件见<a href="../../docs/training-validation.md">目标训练短验证</a>。</p>
 <p>本组内容的阅读顺序见 <a href="model-knowledge-guide.html">模型知识导读</a>；固定 Qwen 的哪些组件参与纯文本训练、量化转换与训练的区别，见 <a href="qwen35-components-and-weight-conversion.html">Qwen3.5-4B 专题</a>。</p>
+<nav aria-label="本页目录"><ul>
+<li><a href="#1-sft-规定希望模型学到什么">1. SFT 规定希望模型学到什么</a></li>
+<li><a href="#2-lora-规定哪些参数可以更新">2. LoRA 规定哪些参数可以更新</a></li>
+<li><a href="#3-为什么不改基础文件也能改变模型行为">3. 为什么不改基础文件，也能改变模型行为</a></li>
+<li><a href="#4-量化基础模型与-lora">4. 量化基础模型与 LoRA</a></li>
+<li><a href="#5-adapter-与完整恢复状态也不同">5. adapter 与完整恢复状态也不同</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="1-sft-规定希望模型学到什么">1. SFT 规定希望模型学到什么</h2>
 <p>SFT 是 supervised fine-tuning，即有监督微调：在已有模型上，用输入与目标输出进行继续训练。指令 SFT 的典型样本是“任务/上下文 → 期望回答”。例如结构化抽取任务，可以给出订单文本和符合约定 schema 的目标 JSON，训练模型增加这种回答的概率。<a href="https://huggingface.co/docs/trl/sft_trainer">SFT 方法说明</a></p>
 <p>对目标回答 token 序列 y，常见目标为条件负对数似然：</p>
@@ -120,5 +130,15 @@ B:  [d_out, r]
 <li>量化转换与有监督训练都改变了参数数值，二者目的和依据有什么不同？</li>
 <li>adapter、融合权重和完整训练检查点分别包含什么？</li>
 </ul>
+<details class="hint">
+<summary>用一个暂停场景自查 adapter 与检查点</summary>
+<p>同一基座和训练配置使用 Adam。进程在完整第 3 步后退出，只留下这一步的 A/B 参数。用两三句话说明这些参数能用于什么，以及准确续接第 4 步还需要哪些状态。</p>
+<ul>
+<li><strong>初始状态：</strong>考虑退出时已经累积的 Adam moment 和数据位置。</li>
+<li><strong>判据：</strong>比较新进程与连续运行在第 4 步使用的样本、更新前状态和更新结果。</li>
+<li><strong>反例：</strong>设想 A/B 相同，但重启后把 Adam moment 和步数归零。此时下一步计算的哪些输入发生了变化？</li>
+<li><strong>核对：</strong>对照 <a href="../../docs/training-validation.md#完整恢复状态与运行边界">D5 的完整恢复状态</a>。</li>
+</ul>
+</details>
 
 </main></body></html>

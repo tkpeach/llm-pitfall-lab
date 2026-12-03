@@ -4,23 +4,16 @@
 
 ## 阅读顺序与内容归属
 
-先读取根 `AGENTS.md` 和本文件，再读仓库现状；其余文档按任务选择，涉及跨模块变更时扩展阅读相关规范。
+接手项目先读 [AGENTS.md](../AGENTS.md)，再到 [仓库现状](status.md) 核对已验证能力、证据和下一步。复习机制与实验从 [学习记录](../learning/README.html) 进入，模型相关笔记见 [模型知识导读](../learning/topics/model-knowledge-guide.html)。
 
-接手或快速熟悉仓库时，接着读取 [仓库现状](status.md)，核对当前能力、代码入口、证据和下一步；涉及长期取舍时按需阅读 [重要决策](../decisions/README.md)；复习已学内容与复现问题从 [学习记录](../learning/README.html) 进入。模型讨论的通用机制、Qwen 专题与训练/验证实践由 [模型知识导读](../learning/topics/model-knowledge-guide.html) 串联。
-
-| 序号 | 文档 | 负责回答的问题 |
-| --- | --- | --- |
-| 1 | [学习规格](learning-spec.md) | 项目要学什么、交付什么、如何验收，各期范围和限制是什么 |
-| 2 | [模型路线](model-plan.md) | 每期固定哪个模型、原始权重身份是什么、迁移边界是什么 |
-| 3 | [资源规则](resource-policy.md) | 磁盘预算、产物保留、安全暂停与恢复必须满足什么 |
-| 4 | [实现约定](implementation.md) | C++23、MLX、MLX-LM、Metal 和 Python 如何分工，自研与复用边界、构建、环境及配置如何组织 |
-| 5 | [任务契约](task-spec.md) | 中文抽取任务的字段、归一化、数据边界和评估规则是什么 |
-| 6 | [一期设计](design.md) | 模块如何划分、计算和状态如何流动、如何分段数值对照及通过验证关口 |
-| 7 | [构建与检查](build.md) | 如何准备工具环境、构建原生程序、运行 GPU 小检查与 CTest |
-| 8 | [维护约定](maintenance.md) | 何时更新文档，如何审查现状与证据、执行变更检查 |
-| 9 | [受控写入与检查点](checkpoints.md) | 写入如何协调预算，检查点如何发布、核验身份及处理失败 |
-| 10 | [固定目标模型短验证](model-validation.md) | D4 如何判定完成、制品如何准备、C++ 模型如何执行与独立参考对照 |
-| 11 | [目标训练与恢复短验证](training-validation.md) | D5 的 loss、梯度、LoRA 更新、adapter 重载与完整恢复如何对照验收 |
+| 要做的事 | 阅读入口 |
+| --- | --- |
+| 确认学习范围、模型和任务 | [学习规格](learning-spec.md) · [模型路线](model-plan.md) · [任务契约](task-spec.md) |
+| 构建程序或执行日常检查 | [构建与检查](build.md) · [资源规则](resource-policy.md) |
+| 修改模块或设计验证 | [一期设计](design.md) · [实现约定](implementation.md) · [重要决策](../decisions/README.md) |
+| 准备语言模型制品并比对前向 | [固定目标模型短验证（D4）](model-validation.md) |
+| 对照短训练、暂停和恢复 | [目标训练与恢复短验证（D5）](training-validation.md) · [受控写入与检查点](checkpoints.md) |
+| 更新文档或审查验收证据 | [维护约定](maintenance.md) |
 
 各文档分别维护所属领域的具体规则，本入口不重复定义。需求和约束决定设计，设计不能自行放宽需求。若文件间出现冲突，应核对用户已确认要求并修正文档，不从历史调研或旧代码中任选一个版本作为当前规范。
 
@@ -42,7 +35,7 @@
 | `third_party/` | 固定版本的原生依赖及其来源、许可证与校验信息；当前包括 JSON、TOML 库及混合精度 GDN 内核的来源与许可 |
 | `docs/status.md` | 当前实现、验证边界、代码入口与下一步；逐项审查证据是否足以支持状态结论 |
 | `evidence/current.json` | 唯一当前验收快照，记录当前结论、代码身份、环境和必要检查证据；决策相关的测量与复验过程随对应决策保存，普通版本历史由 Git 管理 |
-| `learning/` | 面向用户的 HTML 主题知识笔记与[按方法组织的观察报告](../learning/experiments/README.html)；按[学习索引](../learning/README.html)阅读。观察过程、逐步结果与综合结论归学习专题，不作为项目主线需求；仅收录有分量的真实问题案例，不记录 agent 操作流水 |
+| `learning/` | [HTML 学习笔记](../learning/README.html)、[按方法组织的观察报告](../learning/experiments/README.html)与有复习价值的真实问题案例；`assets/` 提供离线阅读样式和交互 |
 | 根 `pyproject.toml`、`uv.lock`、`.python-version` | MLX C++ SDK 供应与 Python 辅助工具环境，不是正式 Python 应用 |
 | `.venv/`、`.cache/` | 本机环境和缓存，不提交 Git，占用计入项目预算 |
 | `decisions/` | 重要决策的理由、取舍、演变及其附属证据；组织与导航见[决策记录](../decisions/README.md) |

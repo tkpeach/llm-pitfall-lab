@@ -1,6 +1,16 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MLX、Metal 与模型执行</title><style>html{color-scheme:light dark}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.75;margin:0 auto;max-width:1050px;padding:24px;color:#222;background:#fafafa}a{color:#205ab1}h1,h2,h3,h4{line-height:1.35;scroll-margin-top:1em}h2{border-bottom:1px solid #ccd3dc;padding-bottom:.35em;margin-top:2em}pre{overflow:auto;padding:1em;background:#edf1f5;border-radius:8px}code{font-family:ui-monospace,monospace}table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid #bbc4cf;padding:.5em;vertical-align:top}th{background:#e7edf3}blockquote{border-left:4px solid #b1bdcc;padding-left:1em;color:#555}.diagram{margin:1em 0;padding:1em;background:#eff4fb;border:1px solid #c4d2e2;border-radius:8px}.diagram-edges{display:grid;gap:.55em}.edge{display:flex;align-items:center;gap:.6em}.node{display:inline-block;border:1px solid #819cba;border-radius:7px;background:#fff;padding:.35em .7em;min-width:7em;text-align:center}.arrow{color:#305c8c;display:flex;flex-direction:column;text-align:center}.arrow small{font-size:.75em}details{margin-top:.8em;font-size:.85em} @media(prefers-color-scheme:dark){body{background:#171a1f;color:#e4e8ee}a{color:#9dc2ff}pre,th{background:#262c34}blockquote{color:#b6beca}.diagram{background:#222c38;border-color:#45556b}.node{background:#202831;border-color:#68809d}.arrow{color:#a1c9ff}}</style></head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MLX、Metal 与模型执行</title><link rel="stylesheet" href="../assets/reading.css">
+<script defer src="../assets/reading.js"></script>
+</head><body><nav><a href="../README.html">← 学习笔记目录</a></nav><main data-copy-code>
 <h1 id="mlxmetal-与模型执行">MLX、Metal 与模型执行</h1>
+<nav aria-label="本页目录"><ul>
+<li><a href="#mlx-不是-python-实现的计算核心">MLX 不是 Python 实现的计算核心</a></li>
+<li><a href="#metal-为什么会出现在项目中">Metal 为什么会出现在项目中</a></li>
+<li><a href="#模型与硬件隔离的两层含义">模型与硬件隔离的两层含义</a></li>
+<li><a href="#mlx-与-mlx-lm-的区别">MLX 与 MLX-LM 的区别</a></li>
+<li><a href="#为什么仍有-python-环境和锁文件">为什么仍有 Python 环境和锁文件</a></li>
+<li><a href="#复习问题">复习问题</a></li>
+</ul></nav>
 <h2 id="mlx-不是-python-实现的计算核心">MLX 不是 Python 实现的计算核心</h2>
 <p>MLX 的计算核心使用 C++，Apple GPU 执行通过 Metal 后端实现。Python 绑定和 C++ 接口提供不同的调用入口：</p>
 <pre><code class="language-text">Python 程序 → Python 绑定 ─┐
